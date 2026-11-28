@@ -45,7 +45,11 @@ document.getElementById("remove").addEventListener("click", () => {
     if (titleEl.value.trim()) plot();
 });
 
-document.getElementById("showResiduals").addEventListener("change", () => { if (drawn.length) draw(drawn); });
+document.getElementById("showResiduals").addEventListener("change", () => {
+    syncPngResiduals();
+    if (drawn.length) draw(drawn);
+});
+syncPngResiduals();
 document.getElementById("meanBand").addEventListener("change", () => { if (drawn.length) draw(drawn); });
 document.getElementById("predictionBand").addEventListener("change", () => { if (drawn.length) draw(drawn); });
 legendEl.addEventListener("change", () => {
@@ -65,7 +69,7 @@ themeButton.addEventListener("click", () => {
 pngButton.addEventListener("click", () => {
     if (!chart) return;
     const link = document.createElement("a");
-    link.href = chart.toBase64Image("image/png", 1);
+    link.href = scatterPng();
     link.download = fileStem() + ".png";
     link.click();
 });
@@ -520,6 +524,32 @@ function formatP(value) {
     if (value === 0) return "0";
     if (value < 0.001) return Number(value).toExponential(3);
     return Number(value).toFixed(4);
+}
+
+function syncPngResiduals() {
+    document.getElementById("pngResiduals").disabled = !document.getElementById("showResiduals").checked;
+}
+
+function scatterPng() {
+    const includeResiduals = document.getElementById("pngResiduals").checked
+        && document.getElementById("showResiduals").checked
+        && residualChart
+        && !document.getElementById("residualBox").hidden;
+    if (!includeResiduals) return chart.toBase64Image("image/png", 1);
+
+    const top = chart.canvas;
+    const bottom = residualChart.canvas;
+    const width = top.width;
+    const bottomHeight = Math.round(bottom.height * (width / bottom.width));
+    const out = document.createElement("canvas");
+    out.width = width;
+    out.height = top.height + bottomHeight;
+    const ctx = out.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(top, 0, 0, width, top.height);
+    ctx.drawImage(bottom, 0, top.height, width, bottomHeight);
+    return out.toDataURL("image/png");
 }
 
 function fileStem() {
