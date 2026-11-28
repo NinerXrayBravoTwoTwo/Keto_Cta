@@ -1,11 +1,17 @@
 using MineReports;
 
-// Content root follows the executable. A published folder then serves wwwroot and finds
-// Data/ even when the process was started from another directory.
+// A published folder has wwwroot beside the executable, so that folder is the content root
+// even if the process was started somewhere else. `dotnet run` does not copy wwwroot into
+// bin/, and without a launch profile the environment is Production, so the static-asset
+// manifest is not used. In that case keep the current directory (the project folder).
+var besideExecutable = AppContext.BaseDirectory;
+var contentRoot = Directory.Exists(Path.Combine(besideExecutable, "wwwroot"))
+    ? besideExecutable
+    : Directory.GetCurrentDirectory();
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
-    ContentRootPath = AppContext.BaseDirectory
+    ContentRootPath = contentRoot
 });
 var maxTitles = builder.Configuration.GetValue("Mining:MaxTitles", 20000);
 builder.Services.AddSingleton(sp =>
