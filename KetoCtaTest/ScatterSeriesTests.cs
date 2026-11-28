@@ -39,6 +39,43 @@ public class ScatterSeriesTests
     }
 
     [Fact]
+    public void ResidualsMatchTheLibraryOnASmallSetAndOnBeta()
+    {
+        var points = new List<(double x, double y)> { (1, 2), (2, 3), (3, 5), (4, 4), (5, 6) };
+        var ids = new[] { "a", "b", "c", "d", "e" };
+        var regression = new RegressionPvalue(points);
+        var rows = ScatterSeries.ResidualRows(ids, regression);
+        var expected = regression.Residuals();
+
+        Assert.Equal(expected.Count, rows.Count);
+        for (var i = 0; i < expected.Count; i++)
+        {
+            Assert.Equal(ids[i], rows[i].Id);
+            Assert.Equal(expected[i].X, rows[i].X);
+            Assert.Equal(expected[i].Y, rows[i].Y);
+            Assert.Equal(expected[i].Fit, rows[i].Fit);
+            Assert.Equal(expected[i].Residual, rows[i].Residual);
+            Assert.Equal(expected[i].Standardized, rows[i].Standardized);
+            Assert.Equal(expected[i].Studentized, rows[i].Studentized);
+            Assert.Equal(expected[i].Leverage, rows[i].Leverage);
+            Assert.Equal(expected[i].CooksDistance, rows[i].CooksDistance);
+        }
+
+        var miner = new GoldMiner(Quant, Qangio);
+        var series = ScatterSeries.Build(miner, "LnNcpv1 vs. LnCac0", "Beta");
+        var again = new RegressionPvalue(series.Points.Select(point => (point.X, point.Y)).ToList());
+        var beta = again.Residuals();
+        Assert.Equal(beta.Count, series.Residuals.Count);
+        Assert.Equal(series.Points.Select(point => point.Id), series.Residuals.Select(point => point.Id));
+        for (var i = 0; i < beta.Count; i++)
+        {
+            Assert.Equal(beta[i].X, series.Residuals[i].X);
+            Assert.Equal(beta[i].Standardized, series.Residuals[i].Standardized);
+            Assert.Equal(beta[i].Residual, series.Residuals[i].Residual);
+        }
+    }
+
+    [Fact]
     public void ZetaMatchesItsOwnDustAndIsNotBeta()
     {
         var miner = new GoldMiner(Quant, Qangio);

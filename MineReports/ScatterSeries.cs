@@ -48,6 +48,7 @@ public static class ScatterSeries
         // A fresh regression from the plotted points. Add/Dec would change the sums and leave DataPoints behind.
         var fromPoints = new RegressionPvalue(points.Select(point => (point.X, point.Y)).ToList());
         var (meanBand, predictionBand) = Intervals(fromPoints, level);
+        var residuals = ResidualRows(points.Select(point => point.Id).ToArray(), fromPoints);
 
         return new ScatterResult(
             chartTitle,
@@ -64,7 +65,29 @@ public static class ScatterSeries
                 Finite(interval.StandardError)),
             level,
             meanBand,
-            predictionBand);
+            predictionBand,
+            residuals);
+    }
+
+    /// <summary>
+    /// Diagnostics from a regression built on the plotted points. Ids follow DataPoints order.
+    /// </summary>
+    public static IReadOnlyList<ScatterResidual> ResidualRows(IReadOnlyList<string> ids, RegressionPvalue regression)
+    {
+        ArgumentNullException.ThrowIfNull(regression);
+        ids ??= [];
+        return regression.Residuals()
+            .Select((point, index) => new ScatterResidual(
+                index < ids.Count ? ids[index] : "",
+                point.X,
+                point.Y,
+                Finite(point.Fit),
+                Finite(point.Residual),
+                Finite(point.Standardized),
+                Finite(point.Studentized),
+                Finite(point.Leverage),
+                Finite(point.CooksDistance)))
+            .ToArray();
     }
 
     /// <summary>
@@ -129,6 +152,17 @@ public sealed record ScatterFit(
 
 public sealed record ScatterBandPoint(double X, double Fit, double Lower, double Upper);
 
+public sealed record ScatterResidual(
+    string Id,
+    double X,
+    double Y,
+    double? Fit,
+    double? Residual,
+    double? Standardized,
+    double? Studentized,
+    double? Leverage,
+    double? CooksDistance);
+
 public sealed record ScatterResult(
     string Title,
     string Set,
@@ -138,4 +172,5 @@ public sealed record ScatterResult(
     ScatterFit Fit,
     double Level,
     IReadOnlyList<ScatterBandPoint>? MeanBand,
-    IReadOnlyList<ScatterBandPoint>? PredictionBand);
+    IReadOnlyList<ScatterBandPoint>? PredictionBand,
+    IReadOnlyList<ScatterResidual> Residuals);

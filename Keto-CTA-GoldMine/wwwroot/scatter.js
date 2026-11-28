@@ -20,6 +20,7 @@ const canvas = document.getElementById("scatter");
 const legendEl = document.getElementById("legend");
 
 let chart;
+let residualChart;
 let drawn = [];
 let levelParam = new URLSearchParams(location.search).get("level");
 
@@ -44,6 +45,7 @@ document.getElementById("remove").addEventListener("click", () => {
     if (titleEl.value.trim()) plot();
 });
 
+document.getElementById("showResiduals").addEventListener("change", () => { if (drawn.length) draw(drawn); });
 document.getElementById("meanBand").addEventListener("change", () => { if (drawn.length) draw(drawn); });
 document.getElementById("predictionBand").addEventListener("change", () => { if (drawn.length) draw(drawn); });
 legendEl.addEventListener("change", () => {
@@ -225,6 +227,97 @@ function draw(series) {
     });
     pngButton.disabled = false;
     csvButton.disabled = false;
+    drawResiduals(series);
+}
+
+function drawResiduals(series) {
+    const box = document.getElementById("residualBox");
+    const show = document.getElementById("showResiduals").checked;
+    box.hidden = !show;
+    if (!show) {
+        if (residualChart) residualChart.destroy();
+        residualChart = null;
+        return;
+    }
+
+    const theme = currentTheme();
+    const place = legendPlace();
+    const datasets = [];
+    let minX = Infinity;
+    let maxX = -Infinity;
+    series.forEach((item, index) => {
+        const color = colors[index % colors.length];
+        const label = item.title === series[0].title ? item.set : `${item.title} — ${item.set}`;
+        const data = (item.residuals || [])
+            .filter(point => point.standardized != null && Number.isFinite(point.standardized))
+            .map(point => ({ x: point.x, y: point.standardized, id: point.id }));
+        data.forEach(point => {
+            minX = Math.min(minX, point.x);
+            maxX = Math.max(maxX, point.x);
+        });
+        datasets.push({
+            type: "scatter",
+            label,
+            data,
+            backgroundColor: color,
+            borderColor: color,
+            pointRadius: 4,
+            pointHoverRadius: 6
+        });
+    });
+    if (minX < maxX) {
+        datasets.unshift({
+            type: "line",
+            label: "zero",
+            data: [{ x: minX, y: 0 }, { x: maxX, y: 0 }],
+            borderColor: theme.muted,
+            borderDash: [5, 4],
+            borderWidth: 1,
+            pointRadius: 0,
+            pointHitRadius: 0
+        });
+    }
+
+    if (residualChart) residualChart.destroy();
+    residualChart = new Chart(document.getElementById("residualChart"), {
+        type: "scatter",
+        data: { datasets },
+        options: {
+            animation: false,
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: place.position,
+                    align: place.align,
+                    labels: {
+                        color: theme.text,
+                        filter: item => item.text !== "zero"
+                    }
+                },
+                title: {
+                    display: true,
+                    color: theme.text,
+                    font: { size: 16 },
+                    text: "Standardized residual"
+                },
+                tooltip: {
+                    filter: item => item.raw && item.raw.id != null,
+                    callbacks: {
+                        label(context) {
+                            const point = context.raw;
+                            return `${point.id}: (${formatNumber(point.x)}, ${formatNumber(point.y)})`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: axis(series[0].xLabel, theme),
+                y: axis("Standardized residual", theme)
+            }
+        },
+        plugins: [backgroundPlugin]
+    });
 }
 
 function bandDatasets(item, color, label) {

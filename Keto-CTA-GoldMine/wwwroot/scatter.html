@@ -40,9 +40,14 @@
         </section>
         <section class="panel">
             <div class="chart-box tall"><canvas id="scatter"></canvas></div>
+            <div id="residualBox">
+                <h2>Standardized residuals</h2>
+                <div class="chart-box residual"><canvas id="residualChart"></canvas></div>
+            </div>
             <div class="actions">
                 <label class="check"><input id="meanBand" type="checkbox" checked> Mean band</label>
                 <label class="check"><input id="predictionBand" type="checkbox"> Prediction band</label>
+                <label class="check"><input id="showResiduals" type="checkbox" checked> Residuals</label>
                 <label>Legend
                     <select id="legend">
                         <option value="tl">Top left</option>
