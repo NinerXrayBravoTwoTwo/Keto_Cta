@@ -112,6 +112,9 @@ button:disabled { opacity: 0.55; cursor: wait; }
 
 .chart-box { height: 320px; }
 .chart-box.tall { height: 560px; }
+.chart-box.residual { height: 280px; }
+#residualBox { margin-top: 1rem; }
+#residualBox h2 { margin-top: 0; }
 .chart-box canvas { width: 100% !important; height: 100% !important; }
 
 .legend { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0.25rem 0 0; }
