@@ -81,7 +81,7 @@ namespace KetoCtaTest
             var goldMiner = new GoldMiner(filePath);
 
             var result = goldMiner.AuDust(SetName.Omega, "DNcpv vs. DCac");
-            testOutputHelper.WriteLine(result?.Regression.ToString());
+            testOutputHelper.WriteLine(result?.Regression.ToString() ?? "");
         }
 
         [Fact]

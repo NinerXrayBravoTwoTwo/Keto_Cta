@@ -5,7 +5,7 @@ using static Xunit.Assert;
 
 namespace KetoCtaTest
 {
-    public class DustTest(ITestOutputHelper testOutputHelper)
+    public class DustTest
     {
         [Fact]
         public void CreateDustTestItGuid()
