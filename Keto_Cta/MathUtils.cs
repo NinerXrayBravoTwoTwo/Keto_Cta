@@ -34,10 +34,10 @@ public static class MathUtils
     {
 
         // infinite time to double or half life is actually just a signal of no change to the v2 value
-        if (Math.Abs(v1 - v2) < 0.00000001) return (td: 0.0, isInfinite: true);
+        if (Math.Abs(v1 - v2) < 0.00000001) return (Td: 0.0, isInfinite: true);
 
         // And into the weeds we go ... :) Log ratios are undefined for zero/negative values, use inverse sqr time for those cases
-        if (v1 <= 0 || v2 <= 0) return (td: double.NaN, isInfinite: false); // Invalid for log ratio
+        if (v1 <= 0 || v2 <= 0) return (Td: double.NaN, isInfinite: false); // Invalid for log ratio
 
         double ratio = v2 / v1;
 

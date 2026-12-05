@@ -210,8 +210,11 @@ public partial class GoldMiner
     /// <param name="setName"></param>
     /// <param name="chartTitle"></param>
     /// <returns></returns>
-    public Dust? AuDust(SetName setName, string chartTitle)
+    public Dust? AuDust(SetName setName, string? chartTitle)
     {
+        if (chartTitle is null)
+            throw new NullReferenceException();
+
         if (!_setNameToData.TryGetValue(setName, out var data) || data.Length == 0)
         {
             Console.WriteLine($"No data for set {setName} in chart {chartTitle}");
