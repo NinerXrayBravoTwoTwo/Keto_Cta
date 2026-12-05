@@ -29,13 +29,27 @@ public class ScatterSeriesTests
         Assert.Equal(dust.Regression.RSquared, series.Fit.RSquared);
         Assert.Equal(dust.Regression.PValue, series.Fit.P);
         Assert.Equal((int)dust.Regression.N, series.Fit.N);
-        Assert.Equal(dust.Regression.ConfidenceIntervalPlus().StandardError, series.Fit.SlopeStandardError);
+        Assert.Equal(dust.Regression.SlopeStandardError, series.Fit.SlopeStandardError);
         Assert.Equal("LnNcpv1", series.YLabel);
         Assert.Equal("LnCac0", series.XLabel);
         Assert.Equal(dust.Regression.DataPoints.Select(point => point.x), series.Points.Select(point => point.X));
         Assert.Equal(dust.Regression.DataPoints.Select(point => point.y), series.Points.Select(point => point.Y));
         Assert.Equal(dust.Regression.IdPoints, series.Points.Select(point => point.Id));
         Assert.Equal(series.Fit.N, series.Points.Count);
+    }
+
+    [Fact]
+    public void SlopeStandardErrorMatchesTheFreshRegressionForBeta()
+    {
+        var miner = new GoldMiner(Quant, Qangio);
+        var series = ScatterSeries.Build(miner, "LnNcpv1 vs. LnCac0", "Beta");
+        var fresh = new RegressionPvalue(series.Points.Select(point => (point.X, point.Y)).ToList());
+        var interval = fresh.ConfidenceIntervalPlus(series.Level);
+
+        Assert.Equal(fresh.SlopeStandardError, series.Fit.SlopeStandardError);
+        Assert.Equal(interval.Lower, series.Fit.SlopeCiLower);
+        Assert.Equal(interval.Upper, series.Fit.SlopeCiUpper);
+        Assert.Equal(0.95, series.Level);
     }
 
     [Fact]

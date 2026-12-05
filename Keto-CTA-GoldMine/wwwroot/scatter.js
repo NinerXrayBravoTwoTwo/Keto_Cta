@@ -436,8 +436,9 @@ const statsPlugin = {
             const name = item.title === series[0].title ? item.set : `${item.set}: ${item.title}`;
             lines.push({ color, text: name });
             lines.push({ color, text: `${formatLevel(item.level)} band` });
-            lines.push({ color, text: `Slope ${formatNumber(fit.slope)}    N = ${fit.n}` });
-            lines.push({ color, text: `y-int ${formatNumber(fit.intercept)}    SE ${formatNumber(fit.slopeStandardError)}` });
+            lines.push({ color, text: `slope ${formatNumber(fit.slope)} ± ${formatNumber(fit.slopeStandardError)}    N = ${fit.n}` });
+            lines.push({ color, text: `${formatLevel(item.level)} CI ${formatNumber(fit.slopeCiLower)} to ${formatNumber(fit.slopeCiUpper)}` });
+            lines.push({ color, text: `y-int ${formatNumber(fit.intercept)}` });
             lines.push({ color, text: `R² ${formatNumber(fit.rSquared)}` });
             lines.push({ color, text: `p ${formatP(fit.p)}` });
         });
