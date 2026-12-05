@@ -3,9 +3,9 @@
 namespace DataMiner;
 
 
-public class RankSelector()
+public class RankSelector
 {
-    public RankSelector(CreateSelector selector, Element[] elements) : this()
+    public RankSelector(CreateSelector selector, Element[] elements)
     {
         Selector = selector;
         Elements = elements;
