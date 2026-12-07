@@ -86,11 +86,4 @@ public static class MathUtils
         double product = values.Aggregate(1.0, (acc, v) => acc * Math.Abs(v));
         return Math.Pow(product, 1.0 / values.Length);
     }
-
-    //// Half-life as a separate wrapper (positive value for regression cases)
-    //public static double HalfLife(double v1, double v2, double dt = 1.0)
-    //{
-    //    double td = Td(v1, v2, dt);
-    //    return td < 0 ? -td : double.NaN; // Only meaningful for regression
-    //}
 }

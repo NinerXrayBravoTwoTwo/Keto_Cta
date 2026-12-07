@@ -115,38 +115,5 @@ public class MazeTwistyPassages
         return parsed;
     }
 
-    //public static object? GetElementPropertyValue(Element element, string path)
-    //{
-    //    if (element == null || string.IsNullOrWhiteSpace(path))
-    //        return null;
-    //    // Handle direct properties of Element
-    //    if (path == "PropertyName")
-    //        return element.PropertyName;
-    //    // Handle Visits array with index
-    //    if (path.StartsWith("Visits[") && path.EndsWith("].PropertyName"))
-    //    {
-    //        var indexStart = path.IndexOf('[') + 1;
-    //        var indexEnd = path.IndexOf(']');
-    //        if (int.TryParse(path.Substring(indexStart, indexEnd - indexStart), out int index))
-    //        {
-    //            if (index >= 0 && index < element.Visits.Length)
-    //                return element.Visits[index]?.PropertyName;
-    //        }
-    //    }
-    //    // Path not supported
-    //    return null;
-    //}
-
-
-    //private static object? GetElementPropertyValue(object? obj, string propertyPath)
-    //{
-    //    var 
-    //}
-
-    //private static object? GetVisitPropertyValue(object? string propertyPath)
-    //{
-
-    //}
-
     #endregion
 }

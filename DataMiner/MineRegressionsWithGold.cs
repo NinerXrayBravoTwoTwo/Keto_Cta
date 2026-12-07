@@ -129,7 +129,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             foreach (var num in visitAttributes.Where(a => !a.StartsWith("Ln")))
                 foreach (var den in visitAttributes.Where(a => !a.StartsWith("Ln")))
                 {
-                    //for (var x = 0; x < 2; x++)
                     for (var y = 0; y < 2; y++)
                         for (var z = 0; z < 2; z++)
                         {
@@ -144,8 +143,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
                 foreach (var den in elementAttributes.Where(a => !a.StartsWith("Ln")))
                 {
                     for (var x = 0; x < 2; x++)
-                    //for (var y = 0; y < 2; y++)
-                    //for (var z = 0; z < 2; z++)
                     {
                         permutations.Add($"{num}{x}/{den} vs. {reg}");
                         permutations.Add($"Ln({num}{x}/{den}) vs. {reg}");
@@ -158,9 +155,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
                 {
                     if (!num.Equals(den))
                     {
-                        //for (var x = 0; x < 2; x++)
-                        //for (var y = 0; y < 2; y++)
-                        //for (var z = 0; z < 2; z++)
                         if (!num.Equals(den))
                         {
                             permutations.Add($"{num}/{den} vs. {reg}");
@@ -174,10 +168,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             foreach (var num in visitAttributes.Where(a => !a.StartsWith("Ln")))
                 foreach (var den in elementAttributes.Where(a => !a.StartsWith("Ln")))
                 {
-
-                    //for (var x = 0; x < 2; x++)
                     for (var y = 0; y < 2; y++)
-                    //for (var z = 0; z < 2; z++)
                     {
                         permutations.Add($"{num}/{den}{y} vs. {reg}");
                         permutations.Add($"Ln({num}/{den}{y}) vs. {reg}");
@@ -241,9 +232,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
                     foreach (var regD in elementAttributes.Where(a => !a.StartsWith("Ln")))
                     {
                         for (var x = 0; x < 2; x++)
-                            //for (var y = 0; y < 2; y++)
                             for (var z = 0; z < 2; z++)
-                            //  for (var o = 0; o < 2; o++)
                             {
                                 if (!$"{depD}{x}".Equals($"{depN}") && !$"{regN}{z}".Equals($"{regD}"))
                                 {
@@ -263,9 +252,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
                 foreach (var regN in elementAttributes.Where(a => !a.StartsWith("Ln")))
                     foreach (var regD in visitAttributes.Where(a => !a.StartsWith("Ln")))
                     {
-                        //for (var x = 0; x < 2; x++)
                         for (var y = 0; y < 2; y++)
-                            //for (var z = 0; z < 2; z++)
                             for (var o = 0; o < 2; o++)
                             {
                                 if (!$"{depD}".Equals($"{depN}{y}") && !$"{regN}".Equals($"{regD}{o}"))
@@ -288,8 +275,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
                     {
                         for (var x = 0; x < 2; x++)
                             for (var y = 0; y < 2; y++)
-                            //for (var z = 0; z < 2; z++)
-                            //for (var o = 0; o < 2; o++)
                             {
                                 if (!$"{depD}{x}".Equals($"{depN}{y}") && !$"{regN}".Equals($"{regD}"))
                                 {
@@ -310,8 +295,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
                 foreach (var regN in visitAttributes.Where(a => !a.StartsWith("Ln")))
                     foreach (var regD in visitAttributes.Where(a => !a.StartsWith("Ln")))
                     {
-                        //for (var x = 0; x < 2; x++)
-                        //for (var y = 0; y < 2; y++)
                         for (var z = 0; z < 2; z++)
                             for (var o = 0; o < 2; o++)
                             {
