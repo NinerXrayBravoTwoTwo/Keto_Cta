@@ -75,50 +75,6 @@ namespace KetoCtaTest
 
 
         [Fact]
-        public void CreateSingleGoldDust()
-        {
-            const string filePath = "TestData/keto-cta-quant-and-semi-quant.csv";
-            var goldMiner = new GoldMiner(filePath);
-
-            var result = goldMiner.AuDust(SetName.Omega, "DNcpv vs. DCac");
-            testOutputHelper.WriteLine(result?.Regression.ToString() ?? "");
-        }
-
-        [Fact]
-        public void BaselinePredictElementDelta()
-        {
-            var visitBaseline = "Tps0,Cac0,Ncpv0,Tcpv0,Pav0,LnTps0,LnCac0,LnNcpv0,LnTcpv0,LnPav0".Split(",");
-            var elementDelta = "DTps,DCac,DNcpv,DTcpv,DPav,LnDTps,LnDCac,LnDNcpv,LnDTcpv,LnDPav".Split(",");
-
-            const string filePath = "TestData/keto-cta-quant-and-semi-quant.csv";
-            var goldMiner = new GoldMiner(filePath);
-            Assert.NotNull(goldMiner);
-            // Ensure the goldMiner is not null and has data
-            testOutputHelper.WriteLine("Index, Title, Set, Slope, p-value, Correlation");
-            var index = 0;
-            var logMismatch = 0;
-            for (var x = 0; x < visitBaseline.Length; x++)
-            {
-                for (var y = 0; y < elementDelta.Length; y++)
-                {
-                    if (x != y)
-                    {
-                        var chart = $"{visitBaseline[x]} vs. {elementDelta[y]}";
-                        var selector = new CreateSelector(chart);
-
-                        var result = goldMiner.AuDust(SetName.Omega, chart);
-                        var reg = result?.Regression;
-                        testOutputHelper.WriteLine(
-                            $"{index++}, {result?.RegressionName}, {result?.SetName}, {reg?.Slope:F4}, {reg?.PValue:F4}, {reg?.Correlation:F4}");
-                    }
-                }
-            }
-
-            testOutputHelper.WriteLine(
-                $"Total Log Mismatch: {logMismatch} out of {index + logMismatch} charts generated.");
-        }
-
-        [Fact]
         public void GoldDustTest()
         {
             var mine = new GoldMiner("TestData/keto-cta-quant-and-semi-quant.csv");
@@ -133,47 +89,6 @@ namespace KetoCtaTest
                 testOutputHelper.WriteLine(dust.ToString());
             }
 
-        }
-
-        [Fact]
-        public void GoldDustRegressionTest()
-        {
-            var mine = new GoldMiner("TestData/keto-cta-quant-and-semi-quant.csv");
-
-            var elementDelta = "DTps,DCac,DNcpv,DTcpv,DPav,LnDTps,LnDCac,LnDNcpv,LnDTcpv,LnDPav".Split(",");
-            var index = 0;
-            var logMismatch = 0;
-
-            var result = new List<Dust>();
-
-            for (var x = 0; x < elementDelta.Length; x++)
-            {
-                for (var y = 0; y < elementDelta.Length; y++)
-                {
-                    try
-                    {
-                        if (x != y)
-                        {
-                            var chart = $"{elementDelta[x]} vs. {elementDelta[y]}";
-                            var selector = new CreateSelector(chart);
-
-                            result.AddRange(mine.GoldDust(chart));
-                        }
-                    }
-                    catch (ArgumentException error)
-                    {
-                        testOutputHelper.WriteLine($"{error.GetType()}; {error.Message}");
-                    }
-                }
-            }
-
-            foreach (var dust in result)
-            {
-                if (index++ % 3 == 1)
-                    testOutputHelper.WriteLine($"{index}, " + dust.ToString());
-            }
-            testOutputHelper.WriteLine(
-                $"Total Log Mismatch: {logMismatch} out of {index + logMismatch} charts generated.");
         }
 
 

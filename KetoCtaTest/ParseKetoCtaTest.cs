@@ -6,13 +6,6 @@ namespace KetoCtaTest;
 
 public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
 {
-    //[Fact]
-    //public void ReadCsvFile_InvalidFile_ShouldThrowFileNotFoundException()
-    //{
-    //    const string filePath = "TestData/invalid-file.csv";
-    //    Assert.Throws<FileNotFoundException>(() => ReadCsvFile(filePath));
-    //}
-
     [Fact]
     public void ReadCsvFile_ValidFile_ShouldReturnElementsList()
     {
