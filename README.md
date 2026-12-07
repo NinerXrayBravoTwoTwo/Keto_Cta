@@ -26,7 +26,7 @@ The dataset used is publicly available for research from the Citizen Science Fou
 	- Preliminary analisis of the Keo-CTA dataset to revealed the exponetial character of the data the logarithmic relationship between the variables in the dataset.
 	- Preliminary analysis also reveled the presence of clear divisions in the data based on  NCPV and CAC and their change (Deltas)between visits.
 
-[*See Keto-CTA Enhanced Data set*](./Analysis/Keto-CTA-EnhancedDataSet.txt).
+[*See Keto-CTA Enhanced Data set*](./Analysis/Keto-CTA-EnhancedDataset.txt).
 
 ### **Element** and **Visit** Data Definitions
 - **Element**
@@ -98,8 +98,6 @@ NCPV, TCPV, and PAV decreases are not used for Zeta. The Cleerly AI analysis did
 ### 2. Summary Table (Key attribute results)
 
 
-![Set division pie chart](./Analysis/OmegaTable.png)
-[*See full table in analysis folder*](./Analysis/Keto-CTA-Regressions.txt).
 ### Just the Omega superset
 - Average CAC for the fist Visit wa 50.28 ± 2.011
 - Average CAC for the secod visit was 58.79 ± 2.4
