@@ -117,11 +117,13 @@ Gamma has no CAC, so a regression whose X or Y is a CAC term is flat there and t
 
 Type a title, pick a set, and press **Plot**. **Add series** overlays a second title and set on the same axes, each with its own color, fit line, and stats. **Remove series** drops the overlay.
 
-The line is the ordinary least-squares fit from `LinearRegression.Pvalues`. The shaded band is the 95% mean-response interval (`Mean band`, on by default). **Prediction band** draws the wider interval for a new observation as dashed lines. The stats box shows the level, slope, N, intercept, slope standard error, R², and p. Hover a point for the participant id and the x, y values.
+The line is the ordinary least-squares fit from `LinearRegression.Pvalues`. The shaded band is the 95% mean-response interval (`Mean band`, on by default). **Prediction band** draws the wider interval for a new observation as dashed lines. The stats box for each series shows the level, `slope ± SE`, the slope's confidence interval at that same level, N, intercept, R², and p. A missing number is shown as `n/a`. Hover a point for the participant id and the x, y values.
 
-**Legend** moves the stats box and the chart legend. Top left is the default. The other choices are top right, bottom left, and bottom right. The choice is saved in the browser and written into the page URL.
+Under the scatter is a standardized-residuals chart, x against the standardized residual, with a zero line and the same colors as the scatter. **Residuals** shows or hides it. It is on by default.
 
-**Light theme** switches the page. **Download PNG** saves the chart as drawn, including the band and the legend corner. **Download CSV** saves `id,x,y,set` for the points on the chart.
+**Legend** moves the stats box and the chart legend, including the residuals chart. Top left is the default. The other choices are top right, bottom left, and bottom right. The choice is saved in the browser and written into the page URL.
+
+**Light theme** switches the page. **Include residuals in PNG** is on while the residuals chart is shown. **Download PNG** then saves one image with the scatter on top and the residuals chart below it, on a white background. Uncheck it, or hide the residuals chart, and the PNG is the scatter alone. **Download CSV** saves `id,x,y,set` for the points on the chart.
 
 ## Config
 
