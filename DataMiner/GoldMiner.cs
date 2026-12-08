@@ -393,8 +393,6 @@ public partial class GoldMiner
                         where IsSetNameMatch(element.MemberSet, leafSetNames)
                         select $"{element.Id},{element.MemberSet},{element.Visits[0].Cac},{element.Visits[1].Cac},{element.Visits[0].Tps},{element.Visits[1].Tps},{element.Visits[0].Ncpv},{element.Visits[1].Ncpv}");
 
-        ////return myData.ToArray();
-
         var Id = (from element in Elements where IsSetNameMatch(element.MemberSet, leafSetNames) select element.Id)
             .ToList();
 
