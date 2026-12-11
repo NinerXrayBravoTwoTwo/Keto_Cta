@@ -86,6 +86,21 @@ app.MapGet("/api/scatter", (string title, string set, double? level, BackgroundM
     }
 });
 
+app.MapGet("/api/stacked", (HttpRequest request, BackgroundMinerSession miner) =>
+{
+    try
+    {
+        var query = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in request.Query)
+            query[item.Key] = item.Value.Count > 0 ? item.Value[0] : "";
+        return Results.Content(miner.Stacked(query), "application/json");
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
 app.MapPost("/api/dusts", (DustQueryBody body, BackgroundMinerSession miner) =>
     Results.Ok(miner.Query(body.Search, body.Limit, body.MaxP, body.Sets)));
 
