@@ -58,6 +58,9 @@ public sealed class BackgroundMinerSession : IDisposable
     public ScatterResult Scatter(string title, string setName, double level = 0.95) =>
         ScatterSeries.Build(_miner, title, setName, level);
 
+    public string Stacked(IReadOnlyDictionary<string, string?> query) =>
+        StackedSeries.FromQuery(_miner, query);
+
     public string[] PresetTitles(string name)
     {
         var titles = new MineRegressionsWithGold(_miner).TitlesFor(name);

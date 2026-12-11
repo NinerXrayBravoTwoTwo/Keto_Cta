@@ -19,7 +19,7 @@ Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). The 
 dotnet --version
 ```
 
-You need an 8.x SDK (`8.0.428` is enough). No separate database, Node install, or Python install is required to run the pages. Chart.js is loaded from a CDN, so the browser needs network access the first time a chart draws.
+You need an 8.x SDK (`8.0.428` is enough). No separate database, Node install, or Python install is required to run the pages. Chart.js and Plotly.js load from a CDN, so the browser needs network access the first time a chart draws.
 
 ## Clone and data files
 
@@ -64,17 +64,24 @@ Stop it with Ctrl+C in that terminal.
 
 - http://127.0.0.1:5176/ — mining page.
 - http://127.0.0.1:5176/scatter.html — scatter page.
+- http://127.0.0.1:5176/stacked.html — two or more regressions stacked on a Z axis.
 - A scatter link can carry the chart:
 
   `http://127.0.0.1:5176/scatter.html?title=LnNcpv1%20vs.%20LnCac0&set=Beta&level=0.95&legend=tl`
 
   `title` is the chart title. `set` is one set name. `title2` and `set2` add an overlay. `level` is the band confidence level between 0 and 1 (default 0.95). `legend` is `tl`, `tr`, `bl`, or `br`.
 
+- A stacked link repeats one block per level. `pair` is `true` or `false`. `conf` is the confidence level (default 0.95). `label1` is the Z label; `z1` is optional and defaults to the level number:
+
+  `http://127.0.0.1:5176/stacked.html?title1=LnCac1%20vs.%20LnCac0/LnNcpv1&set1=Beta&title2=LnCac1%20vs.%20LnCac0/LnNcpv0&set2=Beta&pair=true&conf=0.95`
+
+  The same query works on `GET /api/stacked` and returns `StackedRegressionResult.ToJson()`.
+
 ![Scatter page for LnNcpv1 vs. LnCac0, Beta](../docs/images/scatter-page.png)
 
 ## Mining page
 
-The header link **Scatter plot** opens the other page.
+The header links open the scatter page and the stacked-regression page.
 
 **Titles.** One chart title per line. The text left of `vs` or `vs.` is Y (vertical). The text on the right is X. Example: `LnNcpv1 vs. LnCac0`.
 
