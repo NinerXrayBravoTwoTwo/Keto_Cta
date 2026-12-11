@@ -75,7 +75,7 @@ Stop it with Ctrl+C in that terminal.
 
   `http://127.0.0.1:5176/stacked.html?title1=LnCac1%20vs.%20LnCac0/LnNcpv1&set1=Beta&title2=LnCac1%20vs.%20LnCac0/LnNcpv0&set2=Beta&pair=true&conf=0.95`
 
-  The same query works on `GET /api/stacked` and returns `StackedRegressionResult.ToJson()`.
+  The same query works on `GET /api/stacked` and returns `StackedRegressionResult.ToJson()`. Stereo is page-only: `stereo` is `off`, `cross` (right eye on the left), `parallel` (left eye on the left), or `anaglyph`. `sep` is the eye separation in degrees (default 4). `swap` is `true` or `false`.
 
 ![Scatter page for LnNcpv1 vs. LnCac0, Beta](../docs/images/scatter-page.png)
 

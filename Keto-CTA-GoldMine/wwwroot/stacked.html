@@ -32,13 +32,48 @@
             padding: 0.3rem 0.45rem;
         }
         #conf { width: 5.5rem; margin-left: 0.35rem; }
-        #plot { width: 100%; height: 100%; }
+        body.stacked header, body.stacked main { width: min(1400px, calc(100% - 2rem)); }
+        .chart-box.tall { height: auto; }
+        #stage { position: relative; display: flex; gap: 0.45rem; height: 640px; }
+        #stage .eye { position: relative; flex: 1; min-width: 0; height: 100%; }
+        #stage .plot { width: 100%; height: 100%; }
+        .eye-tag {
+            position: absolute;
+            left: 0.55rem;
+            bottom: 0.45rem;
+            z-index: 2;
+            pointer-events: none;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 0.1rem 0.45rem;
+            font-size: 0.82rem;
+        }
+        #sep { width: 8.5rem; accent-color: var(--accent); vertical-align: middle; }
+        #sepOut { color: var(--text); min-width: 3.4rem; display: inline-block; }
+        #anaglyph { display: none; background: #000; }
+        #stage.mode-off #eyeB, #stage.mode-off #tagA { display: none; }
+        #stage.mode-anaglyph { display: block; background: #000; }
+        #stage.mode-anaglyph #anaglyph {
+            display: block;
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        #stage.mode-anaglyph .eye { position: absolute; inset: 0; opacity: 0.02; z-index: 1; }
+        #stage.mode-anaglyph #eyeB { pointer-events: none; }
+        #stage.mode-anaglyph .eye-tag { display: none; }
         @media (max-width: 800px) {
             .level-row { grid-template-columns: 1fr; }
+            #stage { height: 480px; }
         }
     </style>
 </head>
-<body>
+<body class="stacked">
     <header>
         <div class="top">
             <div>
@@ -63,13 +98,42 @@
             <p id="message"></p>
         </section>
         <section class="panel">
-            <div class="chart-box tall"><div id="plot"></div></div>
+            <div class="chart-box tall">
+                <div id="stage" class="mode-off">
+                    <div class="eye" id="eyeA">
+                        <div id="plotA" class="plot"></div>
+                        <span class="eye-tag" id="tagA"></span>
+                    </div>
+                    <div class="eye" id="eyeB">
+                        <div id="plotB" class="plot"></div>
+                        <span class="eye-tag" id="tagB"></span>
+                    </div>
+                    <canvas id="anaglyph"></canvas>
+                </div>
+            </div>
             <div class="actions">
                 <label class="check"><input id="showPoints" type="checkbox" checked> Points</label>
                 <label class="check"><input id="showFit" type="checkbox" checked> Fitted lines</label>
                 <label class="check"><input id="showMean" type="checkbox" checked> Mean band</label>
                 <label class="check"><input id="showPrediction" type="checkbox"> Prediction band</label>
             </div>
+            <div class="actions">
+                <label>Stereo
+                    <select id="stereo">
+                        <option value="off">Off</option>
+                        <option value="cross">Cross-eyed</option>
+                        <option value="parallel">Parallel</option>
+                        <option value="anaglyph">Red-cyan anaglyph</option>
+                    </select>
+                </label>
+                <label>Separation <input id="sep" type="range" min="0" max="12" step="0.1" value="4"> <span id="sepOut">4.0°</span></label>
+                <label class="check"><input id="swap" type="checkbox"> Swap eyes</label>
+                <button type="button" id="camFront" class="secondary">Front</button>
+                <button type="button" id="camSide" class="secondary">Side</button>
+                <button type="button" id="camTop" class="secondary">Top</button>
+                <button type="button" id="camReset" class="secondary">Reset</button>
+            </div>
+            <p id="stereoNote" class="hint"></p>
         </section>
     </main>
     <script src="stacked.js"></script>
