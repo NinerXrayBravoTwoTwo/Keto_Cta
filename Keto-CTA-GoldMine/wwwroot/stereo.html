@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Keto-CTA stereo pair</title>
+    <script>
+        try {
+            if (localStorage.getItem("keto-theme") === "light")
+                document.documentElement.dataset.theme = "light";
+        } catch (error) { /* private mode */ }
+    </script>
+    <link rel="stylesheet" href="site.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <style>
+        .pair-row { display: flex; justify-content: center; align-items: flex-start; }
+        .eye-panel { margin: 0; }
+        .eye-panel canvas { display: block; }
+        .eye-panel figcaption { margin-top: 0.35rem; color: var(--muted); font-size: 0.85rem; text-align: center; }
+        #width, #gap { width: 8rem; accent-color: var(--accent); vertical-align: middle; }
+        #widthOut, #gapOut { color: var(--text); display: inline-block; min-width: 3.2rem; }
+        #warnings { margin: 0.4rem 0 0; }
+        #warnings .bad { color: #fecaca; }
+        html[data-theme="light"] #warnings .bad { color: #9f1239; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="top">
+            <div>
+                <h1>Stereo pair</h1>
+                <p class="links"><a href="index.html">Mining</a><a href="scatter.html">Scatter plot</a><a href="stacked.html">Stacked regressions</a></p>
+            </div>
+            <button type="button" id="theme" class="secondary">Light theme</button>
+        </div>
+    </header>
+    <main>
+        <section class="panel">
+            <form id="form" class="filters">
+                <label>Regression A <input id="title1" type="text" required placeholder="LnCac1 vs. LnCac0/LnNcpv1" autocomplete="off"></label>
+                <label>Set <select id="set1"></select></label>
+                <label>Regression B <input id="title2" type="text" required placeholder="LnCac1 vs. LnCac0/LnNcpv0" autocomplete="off"></label>
+                <label>Set <select id="set2"></select></label>
+                <label>Confidence <input id="conf" type="number" min="0.01" max="0.99" step="0.01" value="0.95"></label>
+                <button type="submit">Plot</button>
+            </form>
+            <p class="hint">Titles are Dependent vs. Regressor. Ln in these names is ln(|value| + 1). A is the left eye and B the right eye. Each subject keeps the same y; its x shift is the depth.</p>
+            <p id="message"></p>
+            <div id="warnings"></div>
+        </section>
+        <section class="panel">
+            <div id="pair" class="pair-row">
+                <figure class="eye-panel">
+                    <canvas id="plotL"></canvas>
+                    <figcaption id="capL"></figcaption>
+                </figure>
+                <figure class="eye-panel">
+                    <canvas id="plotR"></canvas>
+                    <figcaption id="capR"></figcaption>
+                </figure>
+            </div>
+            <div class="actions">
+                <label>Order
+                    <select id="view">
+                        <option value="parallel">Parallel</option>
+                        <option value="cross">Cross-eyed</option>
+                    </select>
+                </label>
+                <label class="check"><input id="swap" type="checkbox"> Swap eyes</label>
+                <label class="check"><input id="band" type="checkbox"> Mean band</label>
+                <label>Panel width <input id="width" type="range" min="140" max="520" step="2" value="220"> <span id="widthOut">220 px</span></label>
+                <label>Gap <input id="gap" type="range" min="0" max="120" step="1" value="8"> <span id="gapOut">8 px</span></label>
+                <span id="centers"></span>
+            </div>
+            <p id="viewNote" class="hint"></p>
+        </section>
+    </main>
+    <script src="stereo.js"></script>
+</body>
+</html>

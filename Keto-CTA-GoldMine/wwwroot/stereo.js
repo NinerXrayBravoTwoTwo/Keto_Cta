@@ -1,0 +1,434 @@
+const sets = ["Omega", "Alpha", "Beta", "Zeta", "Gamma", "Theta", "Eta", "BetaUZeta"];
+
+const title1El = document.getElementById("title1");
+const title2El = document.getElementById("title2");
+const set1El = document.getElementById("set1");
+const set2El = document.getElementById("set2");
+const confEl = document.getElementById("conf");
+const messageEl = document.getElementById("message");
+const warningsEl = document.getElementById("warnings");
+const viewEl = document.getElementById("view");
+const swapEl = document.getElementById("swap");
+const bandEl = document.getElementById("band");
+const widthEl = document.getElementById("width");
+const gapEl = document.getElementById("gap");
+const widthOut = document.getElementById("widthOut");
+const gapOut = document.getElementById("gapOut");
+const centersEl = document.getElementById("centers");
+const viewNote = document.getElementById("viewNote");
+const pairEl = document.getElementById("pair");
+const plotL = document.getElementById("plotL");
+const plotR = document.getElementById("plotR");
+const capL = document.getElementById("capL");
+const capR = document.getElementById("capR");
+const themeButton = document.getElementById("theme");
+
+let drawn = null;
+let charts = [];
+
+fillSelect(set1El, "Beta");
+fillSelect(set2El, "Beta");
+title1El.value = "LnCac1 vs. LnCac0/LnNcpv1";
+title2El.value = "LnCac1 vs. LnCac0/LnNcpv0";
+applyUrl();
+syncLayoutReadout();
+syncThemeButton();
+if (new URLSearchParams(location.search).get("title1")) plot();
+
+document.getElementById("form").addEventListener("submit", event => {
+    event.preventDefault();
+    plot();
+});
+
+for (const el of [viewEl, swapEl, bandEl])
+    el.addEventListener("change", () => { remember(); if (drawn) render(drawn); });
+for (const el of [widthEl, gapEl])
+    el.addEventListener("input", () => { syncLayoutReadout(); remember(); if (drawn) render(drawn); });
+
+themeButton.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    if (next === "light") document.documentElement.dataset.theme = "light";
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem("keto-theme", next); } catch (error) { /* private mode */ }
+    syncThemeButton();
+    if (drawn) render(drawn);
+});
+
+function fillSelect(select, selected) {
+    select.replaceChildren(...sets.map(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        option.selected = name === selected;
+        return option;
+    }));
+}
+
+function applyUrl() {
+    const params = new URLSearchParams(location.search);
+    if (params.get("title1")) title1El.value = params.get("title1");
+    if (params.get("title2")) title2El.value = params.get("title2");
+    if (params.get("set1") && sets.includes(params.get("set1"))) set1El.value = params.get("set1");
+    if (params.get("set2") && sets.includes(params.get("set2"))) set2El.value = params.get("set2");
+    if (params.get("conf")) confEl.value = params.get("conf");
+    if (params.get("view") === "cross" || params.get("view") === "parallel") viewEl.value = params.get("view");
+    if (params.has("swap")) swapEl.checked = /^(true|1|yes|on)$/i.test(params.get("swap") || "");
+    if (params.has("band")) bandEl.checked = /^(true|1|yes|on)$/i.test(params.get("band") || "");
+    const width = Number(params.get("width"));
+    const gap = Number(params.get("gap"));
+    if (Number.isFinite(width)) widthEl.value = String(clamp(width, 140, 520));
+    if (Number.isFinite(gap)) gapEl.value = String(clamp(gap, 0, 120));
+}
+
+function clamp(value, lo, hi) {
+    return Math.min(hi, Math.max(lo, value));
+}
+
+function panelWidth() { return clamp(Number(widthEl.value) || 220, 140, 520); }
+function panelGap() { return clamp(Number(gapEl.value) || 0, 0, 120); }
+
+function syncLayoutReadout() {
+    const width = panelWidth();
+    const gap = panelGap();
+    widthOut.textContent = width + " px";
+    gapOut.textContent = gap + " px";
+    pairEl.style.gap = gap + "px";
+    const cm = (width + gap) / 96 * 2.54;
+    centersEl.textContent = "Centers " + cm.toFixed(1) + " cm apart at 96 px/inch";
+    viewNote.textContent = viewEl.value === "cross"
+        ? "Cross-eyed: the right-eye plot is on the left."
+        : "Parallel: the left-eye plot is on the left. About 6 cm between centers is a usual spacing.";
+}
+
+function remember() {
+    const params = new URLSearchParams();
+    params.set("title1", title1El.value.trim());
+    params.set("set1", set1El.value);
+    params.set("title2", title2El.value.trim());
+    params.set("set2", set2El.value);
+    params.set("conf", confEl.value.trim() || "0.95");
+    params.set("view", viewEl.value === "cross" ? "cross" : "parallel");
+    params.set("swap", swapEl.checked ? "true" : "false");
+    params.set("width", String(panelWidth()));
+    params.set("gap", String(panelGap()));
+    params.set("band", bandEl.checked ? "1" : "0");
+    history.replaceState(null, "", "stereo.html?" + params.toString());
+}
+
+async function plot() {
+    const title1 = title1El.value.trim();
+    const title2 = title2El.value.trim();
+    if (!title1 || !title2) {
+        messageEl.textContent = "Enter both regressions. Each title is Dependent vs. Regressor.";
+        return;
+    }
+    messageEl.textContent = "Loading…";
+    warningsEl.replaceChildren();
+    const query = new URLSearchParams({
+        title1, set1: set1El.value, title2, set2: set2El.value,
+        pair: "true", conf: confEl.value.trim() || "0.95"
+    });
+    try {
+        const response = await fetch("/api/stacked?" + query.toString());
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error || response.statusText);
+        drawn = body;
+        remember();
+        render(body);
+    } catch (error) {
+        messageEl.textContent = error.message;
+    }
+}
+
+function render(result) {
+    syncLayoutReadout();
+    const levels = result.levels || [];
+    if (levels.length < 2) {
+        messageEl.textContent = "The stacked fit returned fewer than two levels.";
+        return;
+    }
+    const levelA = levels[0];
+    const levelB = levels[1];
+    const titleA = levelA.label || title1El.value.trim();
+    const titleB = levelB.label || title2El.value.trim();
+    const paired = (result.displacements || []).filter(row =>
+        row.id && row.x0 != null && row.y0 != null && row.x1 != null && row.y1 != null
+        && Number.isFinite(row.x0) && Number.isFinite(row.y0) && Number.isFinite(row.x1) && Number.isFinite(row.y1));
+    const unpaired = (result.unpairedCounts || [])[0] || { unpairedFrom: 0, unpairedTo: 0 };
+    const yA = dependent(titleA);
+    const yB = dependent(titleB);
+    const yTitleMismatch = yA.toLowerCase() !== yB.toLowerCase();
+    const vertical = paired.filter(row => Math.abs(row.y0 - row.y1) > 1e-6).length;
+
+    const notes = [];
+    if (yTitleMismatch) {
+        notes.push(`The dependents differ (${yA || "?"} vs ${yB || "?"}). Vertical disparity will prevent fusion.`);
+    } else if (vertical > 0) {
+        notes.push(`${vertical} paired subjects have different y values, so those points will not fuse on a horizontal line.`);
+    }
+    const dropped = (unpaired.unpairedFrom || 0) + (unpaired.unpairedTo || 0);
+    notes.push(dropped
+        ? `${unpaired.unpairedFrom || 0} subjects only in A and ${unpaired.unpairedTo || 0} only in B are omitted, so a dot without a partner cannot sit at a false depth.`
+        : "No unpaired subjects. Points that were NaN on either side are already absent from the fit.");
+    warningsEl.replaceChildren(...notes.map((text, index) => {
+        const p = document.createElement("p");
+        p.className = index === 0 && (yTitleMismatch || vertical > 0) ? "bad" : "";
+        p.textContent = text;
+        return p;
+    }));
+    messageEl.textContent = `${paired.length} subjects paired. A is ${yA || "y"} vs ${regressor(titleA) || "x"}; B is ${yB || "y"} vs ${regressor(titleB) || "x"}.`;
+
+    const showBand = bandEl.checked;
+    const xs = [];
+    const ys = [];
+    for (const row of paired) {
+        xs.push(row.x0, row.x1);
+        ys.push(row.y0, row.y1);
+    }
+    for (const level of [levelA, levelB]) {
+        for (const point of level.line || []) {
+            if (Number.isFinite(point.x)) xs.push(point.x);
+            if (Number.isFinite(point.yHat)) ys.push(point.yHat);
+            if (showBand && Number.isFinite(point.meanLower)) ys.push(point.meanLower);
+            if (showBand && Number.isFinite(point.meanUpper)) ys.push(point.meanUpper);
+        }
+    }
+    const xScale = sharedScale(xs);
+    const yScale = sharedScale(ys);
+    const yTitle = yTitleMismatch ? "y" : (yA || "y");
+
+    let leftEye = { name: "Left eye", level: levelA, title: titleA, xOf: row => row.x0, yOf: row => row.y0 };
+    let rightEye = { name: "Right eye", level: levelB, title: titleB, xOf: row => row.x1, yOf: row => row.y1 };
+    if (swapEl.checked) {
+        leftEye = { name: "Left eye", level: levelB, title: titleB, xOf: row => row.x1, yOf: row => row.y1 };
+        rightEye = { name: "Right eye", level: levelA, title: titleA, xOf: row => row.x0, yOf: row => row.y0 };
+    }
+    const screen = viewEl.value === "cross" ? [rightEye, leftEye] : [leftEye, rightEye];
+
+    const theme = currentTheme();
+    const width = panelWidth();
+    const height = Math.round(width * 0.92);
+    destroyCharts();
+    mount(plotL, capL, screen[0], paired, xScale, yScale, yTitle, theme, width, height);
+    mount(plotR, capR, screen[1], paired, xScale, yScale, yTitle, theme, width, height);
+}
+
+function mount(canvas, caption, eye, paired, xScale, yScale, yTitle, theme, width, height) {
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    const xTitle = regressor(eye.title) || "x";
+    caption.textContent = eye.name + " — " + xTitle;
+    const datasets = [];
+    if (bandEl.checked) {
+        for (const stretch of bandRuns(eye.level.line || [])) {
+            datasets.push(lineDataset(stretch.map(point => ({ x: point.x, y: point.meanUpper })), "rgba(56, 189, 248, 0.22)", 0, 3, "+1"));
+            datasets.push(lineDataset(stretch.map(point => ({ x: point.x, y: point.meanLower })), "rgba(56, 189, 248, 0.22)", 0, 3, false));
+        }
+    }
+    for (const run of lineRuns(eye.level.line || [], false))
+        datasets.push(lineDataset(run, withAlpha(theme.text, 0.35), 1.5, 2, false, [5, 4]));
+    for (const run of lineRuns(eye.level.line || [], true))
+        datasets.push(lineDataset(run, theme.text, 2, 1, false));
+    datasets.push({
+        type: "scatter",
+        data: paired.map(row => ({ x: eye.xOf(row), y: eye.yOf(row), id: row.id })),
+        pointRadius: 4,
+        pointHoverRadius: 5,
+        pointBackgroundColor: "#38bdf8",
+        pointBorderWidth: 0,
+        order: 0
+    });
+    charts.push(new Chart(canvas, {
+        type: "scatter",
+        data: { datasets },
+        options: {
+            animation: false,
+            responsive: false,
+            maintainAspectRatio: false,
+            devicePixelRatio: window.devicePixelRatio || 1,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label(item) {
+                            const id = item.raw && item.raw.id;
+                            const where = `(${formatNumber(item.parsed.x)}, ${formatNumber(item.parsed.y)})`;
+                            return id ? `${id}: ${where}` : where;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: axisOptions(xScale, xTitle, theme),
+                y: axisOptions(yScale, yTitle, theme)
+            }
+        },
+        plugins: [backgroundPlugin]
+    }));
+}
+
+function lineDataset(data, color, width, order, fill, dash) {
+    return {
+        type: "line",
+        data,
+        borderColor: color,
+        borderWidth: width,
+        borderDash: dash || [],
+        backgroundColor: fill ? color : "transparent",
+        pointRadius: 0,
+        pointHitRadius: 0,
+        tension: 0,
+        fill: fill || false,
+        order
+    };
+}
+
+function lineRuns(line, inRange) {
+    const runs = [];
+    let current = null;
+    for (const point of line) {
+        const y = point.yHat;
+        const keep = !!point.inRange === inRange && y != null && Number.isFinite(point.x) && Number.isFinite(y);
+        if (!keep) {
+            current = null;
+            continue;
+        }
+        if (!current) {
+            current = [];
+            runs.push(current);
+        }
+        current.push({ x: point.x, y });
+    }
+    return runs.filter(run => run.length >= 2);
+}
+
+function bandRuns(line) {
+    const runs = [];
+    let current = null;
+    for (const point of line) {
+        const keep = point.inRange
+            && Number.isFinite(point.x)
+            && Number.isFinite(point.meanLower)
+            && Number.isFinite(point.meanUpper);
+        if (!keep) {
+            current = null;
+            continue;
+        }
+        if (!current) {
+            current = [];
+            runs.push(current);
+        }
+        current.push(point);
+    }
+    return runs.filter(run => run.length >= 2);
+}
+
+function axisOptions(scale, title, theme) {
+    const decimals = tickDecimals(scale.step);
+    return {
+        type: "linear",
+        min: scale.min,
+        max: scale.max,
+        title: { display: true, text: title, color: theme.text, font: { size: 12 } },
+        ticks: {
+            stepSize: scale.step,
+            color: theme.muted,
+            maxRotation: 0,
+            autoSkip: false,
+            callback(value) {
+                const snapped = Math.abs(value) < scale.step / 100 ? 0 : value;
+                return snapped.toFixed(decimals);
+            }
+        },
+        grid: { color: theme.grid },
+        border: { color: theme.grid }
+    };
+}
+
+function sharedScale(values) {
+    const finite = values.filter(value => Number.isFinite(value));
+    if (!finite.length) return { min: 0, max: 1, step: 0.2 };
+    let min = Math.min(...finite);
+    let max = Math.max(...finite);
+    if (min === max) {
+        min -= 1;
+        max += 1;
+    }
+    const pad = (max - min) * 0.08;
+    min -= pad;
+    max += pad;
+    const step = niceStep(min, max, 5);
+    min = Math.floor(min / step) * step;
+    max = Math.ceil(max / step) * step;
+    const decimals = tickDecimals(step) + 1;
+    const round = value => Number(value.toFixed(decimals));
+    return { min: round(min), max: round(max), step: round(step) };
+}
+
+function niceStep(min, max, count) {
+    const raw = Math.abs(max - min) / count || 1;
+    const pow = 10 ** Math.floor(Math.log10(raw));
+    const frac = raw / pow;
+    const nice = frac >= 7.5 ? 10 : frac >= 3 ? 5 : frac >= 1.5 ? 2 : 1;
+    return nice * pow;
+}
+
+function tickDecimals(step) {
+    if (!Number.isFinite(step) || step >= 1) return 0;
+    return Math.min(6, Math.ceil(-Math.log10(step)));
+}
+
+function dependent(title) {
+    const parts = String(title || "").trim().split(/\s+vs\.?\s+/i);
+    return parts[0] ? parts[0].trim() : "";
+}
+
+function regressor(title) {
+    const parts = String(title || "").trim().split(/\s+vs\.?\s+/i);
+    return parts.length >= 2 ? parts.slice(1).join(" vs ").trim() : "";
+}
+
+function destroyCharts() {
+    for (const chart of charts) chart.destroy();
+    charts = [];
+}
+
+const backgroundPlugin = {
+    id: "themeBackground",
+    beforeDraw(chart) {
+        const { ctx, width, height } = chart;
+        ctx.save();
+        ctx.fillStyle = currentTheme().bg;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+    }
+};
+
+function withAlpha(color, alpha) {
+    if (color.startsWith("#") && color.length === 7) {
+        const value = parseInt(color.slice(1), 16);
+        return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+    }
+    return color;
+}
+
+function currentTheme() {
+    const styles = getComputedStyle(document.documentElement);
+    return {
+        bg: styles.getPropertyValue("--bg").trim(),
+        text: styles.getPropertyValue("--text").trim(),
+        muted: styles.getPropertyValue("--muted").trim(),
+        grid: styles.getPropertyValue("--grid").trim()
+    };
+}
+
+function syncThemeButton() {
+    themeButton.textContent = document.documentElement.dataset.theme === "light" ? "Dark theme" : "Light theme";
+}
+
+function formatNumber(value) {
+    if (value == null || Number.isNaN(value)) return "n/a";
+    const abs = Math.abs(value);
+    if (abs !== 0 && (abs < 0.0001 || abs >= 10000)) return Number(value).toExponential(3);
+    return Number(value).toFixed(4);
+}
