@@ -155,6 +155,8 @@ function render(result) {
     const levels = result.levels || [];
     if (levels.length < 2) {
         messageEl.textContent = "The stacked fit returned fewer than two levels.";
+        document.getElementById("stats").hidden = true;
+        document.getElementById("statNote").hidden = true;
         return;
     }
     const levelA = levels[0];
@@ -223,6 +225,154 @@ function render(result) {
     destroyCharts();
     mount(plotL, capL, screen[0], paired, leaves, xScale, yScale, yTitle, theme, width, height);
     mount(plotR, capR, screen[1], paired, leaves, xScale, yScale, yTitle, theme, width, height);
+    fillStats(result, levelA, levelB, titleA, titleB);
+}
+
+function fillStats(result, levelA, levelB, titleA, titleB) {
+    const card = document.getElementById("stats");
+    const note = document.getElementById("statNote");
+    card.hidden = false;
+    note.hidden = false;
+    const level = result.confidenceLevel;
+    card.replaceChildren(
+        statArticle("Regression A", set1El.value, titleA, levelA, level),
+        statArticle("Regression B", set2El.value, titleB, levelB, level),
+        comparisonArticle(result)
+    );
+}
+
+function statArticle(heading, setName, title, level, confidence) {
+    const article = document.createElement("article");
+    const h2 = document.createElement("h2");
+    h2.textContent = heading;
+    const set = document.createElement("p");
+    set.className = "set-name";
+    set.textContent = `${title} — ${setName}`;
+    const rows = [
+        ["N", integerStat(level, "n")],
+        ["Slope", numberStat(level, "slope")],
+        ["Slope SE", numberStat(level, "slopeStandardError")],
+        ["Slope CI (" + confidenceLabel(confidence) + ")", intervalStat(level, "slopeCI")],
+        ["Intercept", numberStat(level, "intercept")],
+        ["Intercept SE", numberStat(level, "interceptStandardError")],
+        ["Intercept CI (" + confidenceLabel(confidence) + ")", intervalStat(level, "interceptCI")],
+        ["R²", numberStat(level, "rSquared")],
+        ["Slope p", pStat(level, "slopePValue")],
+        ["Intercept p", pStat(level, "interceptPValue")]
+    ];
+    article.append(h2, set, definitionList(rows));
+    return article;
+}
+
+function comparisonArticle(result) {
+    const article = document.createElement("article");
+    article.className = "stats-compare";
+    const h2 = document.createElement("h2");
+    h2.textContent = "Comparison";
+    article.append(h2);
+    const comparisons = Object.prototype.hasOwnProperty.call(result, "slopeComparisons")
+        ? result.slopeComparisons
+        : undefined;
+    if (comparisons === undefined) {
+        article.append(paragraph("Slope comparison —"));
+    } else if (!Array.isArray(comparisons) || comparisons.length === 0) {
+        article.append(paragraph("Slope comparison: the library returned an empty list."));
+    } else {
+        comparisons.forEach((row, index) => {
+            const h3 = document.createElement("h3");
+            h3.textContent = `Slope difference ${index + 1} (z ${shown(row, "fromZ")} → z ${shown(row, "toZ")})`;
+            article.append(h3, definitionList([
+                ["Difference", numberStat(row, "slopeDifference")],
+                ["SE", numberStat(row, "standardError")],
+                ["t", numberStat(row, "t")],
+                ["df", integerStat(row, "degreesOfFreedom")],
+                ["p", pStat(row, "pValue")]
+            ]));
+        });
+    }
+    const h3 = document.createElement("h3");
+    h3.textContent = "Slope homogeneity";
+    const homogeneity = Object.prototype.hasOwnProperty.call(result, "slopeHomogeneity")
+        ? result.slopeHomogeneity
+        : undefined;
+    article.append(h3);
+    if (homogeneity == null) {
+        article.append(paragraph(homogeneity === undefined ? "—" : "NaN"));
+    } else {
+        article.append(definitionList([
+            ["F", numberStat(homogeneity, "f")],
+            ["df1", integerStat(homogeneity, "df1")],
+            ["df2", integerStat(homogeneity, "df2")],
+            ["p", pStat(homogeneity, "pValue")]
+        ]));
+    }
+    return article;
+}
+
+function definitionList(rows) {
+    const list = document.createElement("dl");
+    for (const [name, value] of rows) {
+        const dt = document.createElement("dt");
+        dt.textContent = name;
+        const dd = document.createElement("dd");
+        dd.textContent = value;
+        list.append(dt, dd);
+    }
+    return list;
+}
+
+function paragraph(text) {
+    const p = document.createElement("p");
+    p.textContent = text;
+    return p;
+}
+
+function shown(object, key) {
+    if (!object || !Object.prototype.hasOwnProperty.call(object, key)) return "—";
+    const value = object[key];
+    if (value === null) return "NaN";
+    return String(value);
+}
+
+function readField(object, key) {
+    if (!object || !Object.prototype.hasOwnProperty.call(object, key)) return { missing: true };
+    return { missing: false, value: object[key] };
+}
+
+function numberStat(object, key) {
+    const field = readField(object, key);
+    if (field.missing) return "—";
+    if (field.value === null || typeof field.value !== "number" || !Number.isFinite(field.value)) return "NaN";
+    const abs = Math.abs(field.value);
+    if (abs !== 0 && (abs < 1e-4 || abs >= 1e5)) return field.value.toExponential(4);
+    return field.value.toFixed(4);
+}
+
+function pStat(object, key) {
+    const field = readField(object, key);
+    if (field.missing) return "—";
+    if (field.value === null || typeof field.value !== "number" || !Number.isFinite(field.value)) return "NaN";
+    if (field.value === 0) return "0";
+    return field.value.toExponential(2);
+}
+
+function integerStat(object, key) {
+    const field = readField(object, key);
+    if (field.missing) return "—";
+    if (field.value === null || typeof field.value !== "number" || !Number.isFinite(field.value)) return "NaN";
+    return String(field.value);
+}
+
+function intervalStat(object, key) {
+    const field = readField(object, key);
+    if (field.missing || field.value == null) return field.missing ? "—" : "NaN";
+    return numberStat(field.value, "lower") + " to " + numberStat(field.value, "upper");
+}
+
+function confidenceLabel(value) {
+    if (value === undefined) return "—";
+    if (value === null || typeof value !== "number" || !Number.isFinite(value)) return "NaN";
+    return value.toFixed(2);
 }
 
 function leafById(result) {
