@@ -67,6 +67,11 @@
         #stage.mode-anaglyph .eye { position: absolute; inset: 0; opacity: 0.02; z-index: 1; }
         #stage.mode-anaglyph #eyeB { pointer-events: none; }
         #stage.mode-anaglyph .eye-tag { display: none; }
+        .fit-scroll { overflow-x: auto; }
+        .fit-scroll table { width: max-content; min-width: 100%; }
+        .plane-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.4rem; vertical-align: -0.05rem; }
+        #fitStats h2 { margin-top: 0.2rem; }
+        #fitStats h2 + .fit-scroll { margin-bottom: 1rem; }
         @media (max-width: 800px) {
             .level-row { grid-template-columns: 1fr; }
             #stage { height: 480px; }
@@ -135,7 +140,17 @@
             </div>
             <p id="stereoNote" class="hint"></p>
         </section>
+        <section class="panel" id="fitStats" hidden>
+            <h2>Fit statistics</h2>
+            <div class="fit-scroll"><table id="levelStats"></table></div>
+            <h2>Comparison</h2>
+            <div class="fit-scroll"><table id="compareStats"></table></div>
+            <h2>Slope homogeneity</h2>
+            <div class="fit-scroll"><table id="homogeneityStats"></table></div>
+            <p class="hint">A null number from the library is shown as NaN. An em dash means that field was not in the JSON.</p>
+        </section>
     </main>
+    <script src="fit-stats.js"></script>
     <script src="stacked.js"></script>
 </body>
 </html>
