@@ -149,7 +149,7 @@ public static class StackedSeries
             ZLabel: "level");
 
         var result = StackedRegression.Fit(inputs, request.Confidence, axes: axes);
-        return result.ToJson();
+        return LeafMembership.AnnotatePoints(result.ToJson(), LeafMembership.ById(miner.Elements));
     }
 
     public static string FromQuery(GoldMiner miner, IReadOnlyDictionary<string, string?> query) =>

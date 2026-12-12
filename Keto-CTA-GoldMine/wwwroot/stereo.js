@@ -1,5 +1,15 @@
 const sets = ["Omega", "Alpha", "Beta", "Zeta", "Gamma", "Theta", "Eta", "BetaUZeta"];
 
+// Leaf colors. The server sends Element.MemberSet; these four leaves do not overlap.
+const leafColors = {
+    Eta: "#86efac",
+    Theta: "#d8b4fe",
+    Zeta: "#fde047",
+    Gamma: "#7dd3fc"
+};
+const defaultDot = "#38bdf8";
+const leafLegendEl = document.getElementById("leafLegend");
+
 const title1El = document.getElementById("title1");
 const title2El = document.getElementById("title2");
 const set1El = document.getElementById("set1");
@@ -205,19 +215,57 @@ function render(result) {
     }
     const screen = viewEl.value === "cross" ? [rightEye, leftEye] : [leftEye, rightEye];
 
+    const leaves = leafById(result);
+    paintLegend(paired, leaves);
     const theme = currentTheme();
     const width = panelWidth();
     const height = Math.round(width * 0.92);
     destroyCharts();
-    mount(plotL, capL, screen[0], paired, xScale, yScale, yTitle, theme, width, height);
-    mount(plotR, capR, screen[1], paired, xScale, yScale, yTitle, theme, width, height);
+    mount(plotL, capL, screen[0], paired, leaves, xScale, yScale, yTitle, theme, width, height);
+    mount(plotR, capR, screen[1], paired, leaves, xScale, yScale, yTitle, theme, width, height);
 }
 
-function mount(canvas, caption, eye, paired, xScale, yScale, yTitle, theme, width, height) {
+function leafById(result) {
+    const map = new Map();
+    for (const level of result.levels || []) {
+        for (const point of level.points || []) {
+            if (point.id && point.set)
+                map.set(point.id, point.set);
+        }
+    }
+    return map;
+}
+
+function paintLegend(paired, leaves) {
+    const counts = { Eta: 0, Theta: 0, Zeta: 0, Gamma: 0 };
+    let other = 0;
+    for (const row of paired) {
+        const name = leaves.get(row.id);
+        if (Object.prototype.hasOwnProperty.call(counts, name)) counts[name] += 1;
+        else other += 1;
+    }
+    const items = Object.entries(counts).map(([name, count]) => legendItem(name, count, leafColors[name]));
+    if (other) items.push(legendItem("Other", other, defaultDot));
+    leafLegendEl.replaceChildren(...items);
+}
+
+function legendItem(name, count, color) {
+    const item = document.createElement("li");
+    const swatch = document.createElement("i");
+    swatch.style.background = color;
+    item.append(swatch, document.createTextNode(`${name} ${count}`));
+    return item;
+}
+
+function mount(canvas, caption, eye, paired, leaves, xScale, yScale, yTitle, theme, width, height) {
     canvas.style.width = width + "px";
     canvas.style.height = height + "px";
     const xTitle = regressor(eye.title) || "x";
     caption.textContent = eye.name + " — " + xTitle;
+    const dots = paired.map(row => {
+        const set = leaves.get(row.id) || null;
+        return { x: eye.xOf(row), y: eye.yOf(row), id: row.id, set };
+    });
     const datasets = [];
     if (bandEl.checked) {
         for (const stretch of bandRuns(eye.level.line || [])) {
@@ -231,11 +279,12 @@ function mount(canvas, caption, eye, paired, xScale, yScale, yTitle, theme, widt
         datasets.push(lineDataset(run, theme.text, 2, 1, false));
     datasets.push({
         type: "scatter",
-        data: paired.map(row => ({ x: eye.xOf(row), y: eye.yOf(row), id: row.id })),
+        data: dots,
         pointRadius: 4,
         pointHoverRadius: 5,
-        pointBackgroundColor: "#38bdf8",
-        pointBorderWidth: 0,
+        pointBackgroundColor: dots.map(dot => leafColors[dot.set] || defaultDot),
+        pointBorderColor: theme.text,
+        pointBorderWidth: 1,
         order: 0
     });
     charts.push(new Chart(canvas, {
@@ -252,8 +301,10 @@ function mount(canvas, caption, eye, paired, xScale, yScale, yTitle, theme, widt
                     callbacks: {
                         label(item) {
                             const id = item.raw && item.raw.id;
+                            const set = item.raw && item.raw.set;
                             const where = `(${formatNumber(item.parsed.x)}, ${formatNumber(item.parsed.y)})`;
-                            return id ? `${id}: ${where}` : where;
+                            const who = [id, set].filter(Boolean).join(" ");
+                            return who ? `${who}: ${where}` : where;
                         }
                     }
                 }
