@@ -77,6 +77,10 @@ Stop it with Ctrl+C in that terminal.
 
   The same query works on `GET /api/stacked` and returns `StackedRegressionResult.ToJson()`.
 
+- http://127.0.0.1:5176/stereo.html — the same two regressions as a free-fusion pair. Each subject keeps its y and moves in x, so the x shift reads as depth. `view` is `parallel` (left eye on the left) or `cross` (right eye on the left). `swap` exchanges which regression is the left eye. `width` and `gap` are CSS pixels; at 96 px per inch, centers about 6 cm apart are a usual parallel-view spacing. `band` is `1` to draw the mean band.
+
+  `http://127.0.0.1:5176/stereo.html?title1=LnCac1%20vs.%20LnCac0/LnNcpv1&set1=Beta&title2=LnCac1%20vs.%20LnCac0/LnNcpv0&set2=Beta&view=parallel&swap=false&width=220&gap=8`
+
 ![Scatter page for LnNcpv1 vs. LnCac0, Beta](../docs/images/scatter-page.png)
 
 ## Mining page
