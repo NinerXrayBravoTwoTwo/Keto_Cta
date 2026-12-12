@@ -257,6 +257,9 @@ function statArticle(heading, setName, title, level, confidence) {
         ["Intercept SE", numberStat(level, "interceptStandardError")],
         ["Intercept CI (" + confidenceLabel(confidence) + ")", intervalStat(level, "interceptCI")],
         ["R²", numberStat(level, "rSquared")],
+        ["Adjusted R²", numberStat(level, "adjustedRSquared")],
+        ["Residual SE (n−2 df)", numberStat(level, "residualStandardError")],
+        ["RMSE (÷n)", numberStat(level, "rootMeanSquareError")],
         ["Slope p", pStat(level, "slopePValue")],
         ["Intercept p", pStat(level, "interceptPValue")]
     ];
