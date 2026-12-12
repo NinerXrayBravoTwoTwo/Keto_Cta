@@ -75,7 +75,7 @@ Stop it with Ctrl+C in that terminal.
 
   `http://127.0.0.1:5176/stacked.html?title1=LnCac1%20vs.%20LnCac0/LnNcpv1&set1=Beta&title2=LnCac1%20vs.%20LnCac0/LnNcpv0&set2=Beta&pair=true&conf=0.95`
 
-  The same query works on `GET /api/stacked` and returns `StackedRegressionResult.ToJson()`.
+  The same query works on `GET /api/stacked` and returns `StackedRegressionResult.ToJson()`. Stereo is page-only: `stereo` is `off`, `cross` (right eye on the left), `parallel` (left eye on the left), or `anaglyph`. `sep` is the eye separation in degrees (default 4). `swap` is `true` or `false`.
 
 - http://127.0.0.1:5176/stereo.html — the same two regressions as a free-fusion pair. Each subject keeps its y and moves in x, so the x shift reads as depth. `view` is `parallel` (left eye on the left) or `cross` (right eye on the left). `swap` exchanges which regression is the left eye. `width` and `gap` are CSS pixels; at 96 px per inch, centers about 6 cm apart are a usual parallel-view spacing. `band` is `1` to draw the mean band.
 

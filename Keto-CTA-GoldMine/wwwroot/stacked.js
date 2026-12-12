@@ -6,9 +6,34 @@ const messageEl = document.getElementById("message");
 const themeButton = document.getElementById("theme");
 const pairEl = document.getElementById("pair");
 const confEl = document.getElementById("conf");
+const stereoEl = document.getElementById("stereo");
+const sepEl = document.getElementById("sep");
+const sepOut = document.getElementById("sepOut");
+const swapEl = document.getElementById("swap");
+const stageEl = document.getElementById("stage");
+const noteEl = document.getElementById("stereoNote");
+const plotA = document.getElementById("plotA");
+const plotB = document.getElementById("plotB");
+const tagA = document.getElementById("tagA");
+const tagB = document.getElementById("tagB");
+const anaglyphEl = document.getElementById("anaglyph");
+const eyeA = document.getElementById("eyeA");
+const eyeB = document.getElementById("eyeB");
+
+const PRESETS = {
+    reset: camera(1.55, 1.35, 0.85, 0, 0, 1),
+    front: camera(0.15, -2.2, 0.4, 0, 0, 1),
+    side: camera(2.25, 0.12, 0.4, 0, 0, 1),
+    top: camera(0.55, -0.42, 2.25, 0, 1, 0)
+};
 
 let pairTouched = false;
 let drawn = null;
+let baseCamera = cloneCamera(PRESETS.reset);
+let gesturePlot = null;
+let gestureTimer = 0;
+let compositeToken = 0;
+let compositeTimer = 0;
 
 const fromUrl = levelsFromUrl();
 const start = fromUrl.length >= 2 ? fromUrl : [
@@ -37,6 +62,40 @@ pairEl.addEventListener("change", () => { pairTouched = true; });
 
 for (const id of ["showPoints", "showFit", "showMean", "showPrediction"])
     document.getElementById(id).addEventListener("change", () => { if (drawn) draw(drawn); });
+
+stereoEl.addEventListener("change", () => {
+    syncStage();
+    if (drawn) draw(drawn);
+    else rememberView();
+});
+sepEl.addEventListener("input", () => {
+    syncSepLabel();
+    pushEyes(null);
+    rememberView();
+});
+swapEl.addEventListener("change", () => {
+    syncStage();
+    pushEyes(null);
+    rememberView();
+});
+document.getElementById("camFront").addEventListener("click", () => applyPreset("front"));
+document.getElementById("camSide").addEventListener("click", () => applyPreset("side"));
+document.getElementById("camTop").addEventListener("click", () => applyPreset("top"));
+document.getElementById("camReset").addEventListener("click", () => applyPreset("reset"));
+
+for (const [box, plot] of [[eyeA, plotA], [eyeB, plotB]]) {
+    box.addEventListener("pointerdown", () => { gesturePlot = plot; clearTimeout(gestureTimer); });
+    box.addEventListener("wheel", () => { noteGesture(plot); armGestureEnd(); }, { passive: true });
+}
+window.addEventListener("pointerup", () => {
+    if (gesturePlot) armGestureEnd();
+});
+window.addEventListener("resize", () => {
+    if (!drawn) return;
+    Promise.all([Plotly.Plots.resize(plotA), Plotly.Plots.resize(plotB)]).then(() => {
+        if (stereoMode() === "anaglyph") scheduleComposite();
+    });
+});
 
 themeButton.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -79,6 +138,14 @@ function applyUrlFlags() {
         pairEl.checked = /^(true|1|yes|on)$/i.test(params.get("pair") || "");
     }
     if (params.get("conf")) confEl.value = params.get("conf");
+    const stereo = params.get("stereo");
+    if (stereo === "cross" || stereo === "parallel" || stereo === "anaglyph" || stereo === "off")
+        stereoEl.value = stereo;
+    const sep = Number(params.get("sep"));
+    if (Number.isFinite(sep)) sepEl.value = String(clampSep(sep));
+    if (params.has("swap")) swapEl.checked = /^(true|1|yes|on)$/i.test(params.get("swap") || "");
+    syncSepLabel();
+    syncStage();
 }
 
 function addLevel(level) {
@@ -169,6 +236,7 @@ async function plot() {
     });
     query.set("pair", pairEl.checked ? "true" : "false");
     query.set("conf", conf);
+    appendViewParams(query);
     try {
         const response = await fetch("/api/stacked?" + query.toString());
         const body = await response.json();
@@ -187,7 +255,24 @@ async function plot() {
 }
 
 function draw(result) {
+    syncStage();
     const theme = currentTheme();
+    const anaglyph = stereoMode() === "anaglyph";
+    const config = { responsive: true, displayModeBar: "hover", displaylogo: false };
+    const jobs = [plotA, plotB].map(plot => {
+        const which = plot.dataset.camera || "base";
+        return Plotly.react(plot, buildTraces(result), layoutFor(theme, cameraFor(which), anaglyph), config);
+    });
+    Promise.all(jobs).then(() => {
+        bindCamera(plotA);
+        bindCamera(plotB);
+        return Promise.all([Plotly.Plots.resize(plotA), Plotly.Plots.resize(plotB)]);
+    }).then(() => {
+        if (anaglyph) scheduleComposite();
+    });
+}
+
+function buildTraces(result) {
     const traces = [];
     const showPoints = document.getElementById("showPoints").checked;
     const showFit = document.getElementById("showFit").checked;
@@ -230,23 +315,278 @@ function draw(result) {
             pushLine(traces, level, color, name + " prediction", point => point.predictionUpper, 2, 0.85, 0.16, () => false);
         }
     });
+    return traces;
+}
 
-    const axes = result.axes || {};
-    const layout = {
-        paper_bgcolor: theme.bg,
+function layoutFor(theme, cam, anaglyph) {
+    const axes = (drawn && drawn.axes) || {};
+    const paper = anaglyph ? "#000000" : theme.bg;
+    const panel = anaglyph ? "#000000" : theme.panel;
+    const ink = anaglyph ? "#e5e7eb" : theme.text;
+    const grid = anaglyph ? "#3f3f46" : theme.grid;
+    const sceneTheme = { text: ink, grid, panel };
+    return {
+        paper_bgcolor: paper,
         margin: { l: 0, r: 0, t: 28, b: 0 },
-        font: { color: theme.text, family: "Segoe UI, system-ui, sans-serif" },
-        legend: { font: { color: theme.text }, bgcolor: "rgba(0,0,0,0)" },
+        font: { color: ink, family: "Segoe UI, system-ui, sans-serif" },
+        legend: { font: { color: ink }, bgcolor: "rgba(0,0,0,0)" },
         scene: {
-            bgcolor: theme.panel,
-            xaxis: axis(axes.xLabel || "x", theme),
-            yaxis: axis(axes.yLabel || "y", theme),
-            zaxis: axis(axes.zLabel || "level", theme),
+            bgcolor: panel,
+            xaxis: axis(axes.xLabel || "x", sceneTheme),
+            yaxis: axis(axes.yLabel || "y", sceneTheme),
+            zaxis: axis(axes.zLabel || "level", sceneTheme),
             aspectmode: "cube",
-            camera: { eye: { x: 1.55, y: 1.35, z: 0.85 } }
+            camera: cloneCamera(cam)
         }
     };
-    Plotly.react("plot", traces, layout, { responsive: true, displayModeBar: true });
+}
+
+function stereoMode() {
+    const mode = stereoEl.value;
+    return mode === "cross" || mode === "parallel" || mode === "anaglyph" ? mode : "off";
+}
+
+function clampSep(value) {
+    if (!Number.isFinite(value)) return 4;
+    return Math.min(12, Math.max(0, value));
+}
+
+function separation() {
+    return clampSep(Number(sepEl.value));
+}
+
+function syncSepLabel() {
+    sepOut.textContent = separation().toFixed(1) + "°";
+}
+
+function syncStage() {
+    const mode = stereoMode();
+    stageEl.classList.remove("mode-off", "mode-cross", "mode-parallel", "mode-anaglyph");
+    stageEl.classList.add("mode-" + mode);
+    const slots = eyeSlots(mode, swapEl.checked);
+    plotA.dataset.camera = slots[0];
+    plotB.dataset.camera = slots[1];
+    tagA.textContent = eyeCaption(slots[0]);
+    tagB.textContent = eyeCaption(slots[1]);
+    if (mode === "off") {
+        noteEl.textContent = "One view. Cross-eyed, parallel, and red-cyan use the separation slider.";
+    } else if (mode === "cross") {
+        noteEl.textContent = "Cross-eyed: the right-eye view is on the left. Each eye is the shared camera rotated ±half the separation about the vertical axis.";
+    } else if (mode === "parallel") {
+        noteEl.textContent = "Parallel: the left-eye view is on the left. Each eye is the shared camera rotated ±half the separation about the vertical axis.";
+    } else {
+        const red = slots[0] === "left" ? "left" : "right";
+        const cyan = slots[1] === "left" ? "left" : "right";
+        noteEl.textContent = `Anaglyph: red is the ${red} eye, cyan is the ${cyan} eye. Each eye is grayscale, then the channels are combined. The picture refreshes when the camera settles.`;
+    }
+}
+
+function eyeSlots(mode, swap) {
+    if (mode === "off") return ["base", "base"];
+    if (mode === "cross") return swap ? ["left", "right"] : ["right", "left"];
+    return swap ? ["right", "left"] : ["left", "right"];
+}
+
+function eyeCaption(which) {
+    if (which === "left") return "Left eye";
+    if (which === "right") return "Right eye";
+    return "";
+}
+
+function camera(ex, ey, ez, ux, uy, uz) {
+    return {
+        eye: { x: ex, y: ey, z: ez },
+        center: { x: 0, y: 0, z: 0 },
+        up: { x: ux, y: uy, z: uz }
+    };
+}
+
+function cloneCamera(cam) {
+    return {
+        eye: { x: cam.eye.x, y: cam.eye.y, z: cam.eye.z },
+        center: { x: cam.center.x, y: cam.center.y, z: cam.center.z },
+        up: { x: cam.up.x, y: cam.up.y, z: cam.up.z }
+    };
+}
+
+function rotateCamera(cam, degrees) {
+    const rad = degrees * Math.PI / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const dx = cam.eye.x - cam.center.x;
+    const dy = cam.eye.y - cam.center.y;
+    const dz = cam.eye.z - cam.center.z;
+    return {
+        eye: {
+            x: cam.center.x + dx * cos - dy * sin,
+            y: cam.center.y + dx * sin + dy * cos,
+            z: cam.center.z + dz
+        },
+        center: { x: cam.center.x, y: cam.center.y, z: cam.center.z },
+        up: { x: cam.up.x, y: cam.up.y, z: cam.up.z }
+    };
+}
+
+function signOf(which) {
+    return which === "left" ? -1 : 1;
+}
+
+function cameraFor(which) {
+    if (which === "base" || stereoMode() === "off") return cloneCamera(baseCamera);
+    return rotateCamera(baseCamera, signOf(which) * separation() / 2);
+}
+
+function readCamera(gd) {
+    const cam = gd.layout && gd.layout.scene && gd.layout.scene.camera;
+    if (!cam || !cam.eye || !cam.center || !cam.up) return null;
+    return cloneCamera(cam);
+}
+
+function camerasClose(a, b) {
+    if (!a || !b) return false;
+    for (const key of ["eye", "center", "up"]) {
+        for (const axis of ["x", "y", "z"]) {
+            if (Math.abs(a[key][axis] - b[key][axis]) > 1e-4) return false;
+        }
+    }
+    return true;
+}
+
+function noteGesture(plot) {
+    gesturePlot = plot;
+}
+
+function armGestureEnd() {
+    clearTimeout(gestureTimer);
+    gestureTimer = setTimeout(() => { gesturePlot = null; }, 700);
+}
+
+function bindCamera(gd) {
+    if (gd.dataset.bound) return;
+    gd.dataset.bound = "1";
+    const onMove = eventData => {
+        if (gd.dataset.echo === "1") return;
+        if (!isCameraEvent(eventData)) return;
+        if (!gesturePlot || gd !== gesturePlot) return;
+        adoptCamera(gd);
+    };
+    gd.on("plotly_relayout", onMove);
+    gd.on("plotly_relayouting", onMove);
+}
+
+function isCameraEvent(eventData) {
+    if (!eventData) return false;
+    return Object.keys(eventData).some(key => key === "scene.camera" || key.startsWith("scene.camera."));
+}
+
+function adoptCamera(gd) {
+    const current = readCamera(gd);
+    if (!current) return;
+    const which = gd.dataset.camera || "base";
+    const expected = cameraFor(which);
+    if (camerasClose(current, expected)) return;
+    baseCamera = which === "base" || stereoMode() === "off"
+        ? current
+        : rotateCamera(current, -signOf(which) * separation() / 2);
+    pushEyes(gd);
+}
+
+function pushEyes(except) {
+    const jobs = [];
+    for (const plot of [plotA, plotB]) {
+        if (plot === except || !plot.layout) continue;
+        const which = plot.dataset.camera || "base";
+        const target = cameraFor(which);
+        const existing = readCamera(plot);
+        if (existing && camerasClose(existing, target)) continue;
+        plot.dataset.echo = "1";
+        jobs.push(Plotly.relayout(plot, { "scene.camera": target }).finally(() => {
+            plot.dataset.echo = "";
+        }));
+    }
+    return Promise.all(jobs).then(() => {
+        if (stereoMode() === "anaglyph") scheduleComposite();
+    });
+}
+
+function applyPreset(name) {
+    baseCamera = cloneCamera(PRESETS[name]);
+    syncStage();
+    if (!drawn) return;
+    pushEyes(null);
+}
+
+function appendViewParams(query) {
+    query.set("stereo", stereoMode());
+    query.set("sep", separation().toFixed(1));
+    query.set("swap", swapEl.checked ? "true" : "false");
+}
+
+function rememberView() {
+    const params = new URLSearchParams(location.search);
+    appendViewParams(params);
+    const search = params.toString();
+    history.replaceState(null, "", search ? "stacked.html?" + search : "stacked.html");
+}
+
+function scheduleComposite() {
+    clearTimeout(compositeTimer);
+    compositeTimer = setTimeout(() => {
+        renderAnaglyph().catch(error => {
+            noteEl.textContent = "Anaglyph image failed: " + error.message;
+        });
+    }, 60);
+}
+
+// Each eye is drawn by Plotly, then reduced to luminance. Red gets one eye and
+// cyan (green and blue) gets the other, so a colored series still shows up in
+// both lenses. The canvas is a snapshot: it updates after the camera settles,
+// not on every drag frame. Background is black so the field does not turn gray.
+async function renderAnaglyph() {
+    if (stereoMode() !== "anaglyph" || !drawn) return;
+    const token = ++compositeToken;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (token !== compositeToken || stereoMode() !== "anaglyph") return;
+    const width = Math.max(320, Math.round(stageEl.clientWidth));
+    const height = Math.max(240, Math.round(stageEl.clientHeight));
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const opts = { format: "png", width: Math.round(width * pixelRatio), height: Math.round(height * pixelRatio) };
+    const [urlA, urlB] = await Promise.all([
+        Plotly.toImage(plotA, opts),
+        Plotly.toImage(plotB, opts)
+    ]);
+    if (token !== compositeToken || stereoMode() !== "anaglyph") return;
+    const [imageA, imageB] = await Promise.all([loadImage(urlA), loadImage(urlB)]);
+    if (token !== compositeToken || stereoMode() !== "anaglyph") return;
+    anaglyphEl.width = opts.width;
+    anaglyphEl.height = opts.height;
+    const ctx = anaglyphEl.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(imageA, 0, 0, opts.width, opts.height);
+    const redEye = ctx.getImageData(0, 0, opts.width, opts.height);
+    ctx.drawImage(imageB, 0, 0, opts.width, opts.height);
+    const cyanEye = ctx.getImageData(0, 0, opts.width, opts.height);
+    const out = ctx.createImageData(opts.width, opts.height);
+    const red = redEye.data;
+    const cyan = cyanEye.data;
+    const dest = out.data;
+    for (let i = 0; i < dest.length; i += 4) {
+        const redLuma = 0.2126 * red[i] + 0.7152 * red[i + 1] + 0.0722 * red[i + 2];
+        const cyanLuma = 0.2126 * cyan[i] + 0.7152 * cyan[i + 1] + 0.0722 * cyan[i + 2];
+        dest[i] = redLuma;
+        dest[i + 1] = cyanLuma;
+        dest[i + 2] = cyanLuma;
+        dest[i + 3] = 255;
+    }
+    ctx.putImageData(out, 0, 0);
+}
+
+function loadImage(url) {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Could not read an eye image."));
+        image.src = url;
+    });
 }
 
 function pushLine(traces, level, color, name, yOf, width, opacity, fade, claimLegend) {
