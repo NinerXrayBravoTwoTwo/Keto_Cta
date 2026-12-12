@@ -24,6 +24,18 @@
         .leaf-legend i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: -0.05rem; border: 1px solid rgba(15, 23, 42, 0.45); }
         #warnings .bad { color: #fecaca; }
         html[data-theme="light"] #warnings .bad { color: #9f1239; }
+        .stats-card { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+        .stats-card article, .stats-compare { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 0.9rem; }
+        .stats-card h2 { font-size: 1rem; margin: 0 0 0.15rem; }
+        .stats-card .set-name { margin: 0 0 0.55rem; }
+        .stats-card dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: 0.18rem 0.75rem; margin: 0; }
+        .stats-card dt { color: var(--muted); }
+        .stats-card dd { margin: 0; font-variant-numeric: tabular-nums; }
+        .stats-compare { grid-column: 1 / -1; }
+        .stats-compare dl + h3 { margin-top: 0.8rem; }
+        .stats-card h3 { font-size: 0.95rem; margin: 0 0 0.4rem; }
+        #statNote { margin: 0.5rem 0 0; }
+        @media (max-width: 800px) { .stats-card { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -76,6 +88,8 @@
             </div>
             <ul id="leafLegend" class="leaf-legend"></ul>
             <p id="viewNote" class="hint"></p>
+            <div id="stats" class="stats-card" hidden></div>
+            <p id="statNote" class="hint" hidden>A null number from the library is shown as NaN. An em dash means that field was not in the JSON.</p>
         </section>
     </main>
     <script src="stereo.js"></script>

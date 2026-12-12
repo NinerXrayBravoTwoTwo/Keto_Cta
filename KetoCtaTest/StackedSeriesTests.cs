@@ -177,6 +177,24 @@ public class StackedSeriesTests
     }
 
     [Fact]
+    public void StackedJsonIncludesResidualSeRmseAndAdjustedRSquared()
+    {
+        using var json = JsonDocument.Parse(StackedSeries.FromQuery(Miner.Value, Query(pair: "true")));
+        var levels = json.RootElement.GetProperty("levels");
+        Assert.Equal(2, levels.GetArrayLength());
+        foreach (var level in levels.EnumerateArray())
+        {
+            Assert.True(level.GetProperty("n").GetInt32() > 2);
+            Assert.Equal(JsonValueKind.Number, level.GetProperty("residualStandardError").ValueKind);
+            Assert.Equal(JsonValueKind.Number, level.GetProperty("rootMeanSquareError").ValueKind);
+            Assert.Equal(JsonValueKind.Number, level.GetProperty("adjustedRSquared").ValueKind);
+            Assert.True(double.IsFinite(level.GetProperty("residualStandardError").GetDouble()));
+            Assert.True(double.IsFinite(level.GetProperty("rootMeanSquareError").GetDouble()));
+            Assert.True(double.IsFinite(level.GetProperty("adjustedRSquared").GetDouble()));
+        }
+    }
+
+    [Fact]
     public void SameSubjectsOnDifferentSetsCountAsUnpaired()
     {
         var query = Query(pair: "true");
