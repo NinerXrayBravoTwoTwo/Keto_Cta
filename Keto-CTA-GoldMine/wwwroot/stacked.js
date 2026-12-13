@@ -29,6 +29,7 @@ const PRESETS = {
 
 let pairTouched = false;
 let drawn = null;
+let plottedRows = [];
 let baseCamera = cloneCamera(PRESETS.reset);
 let gesturePlot = null;
 let gestureTimer = 0;
@@ -242,6 +243,7 @@ async function plot() {
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || response.statusText);
         drawn = body;
+        plottedRows = rows.map(row => ({ title: row.title, set: row.set }));
         draw(body);
         history.replaceState(null, "", "stacked.html?" + query.toString());
         messageEl.textContent = (body.levels || []).map(level => {
@@ -254,7 +256,126 @@ async function plot() {
     }
 }
 
+function fillLevelStats(result) {
+    const panel = document.getElementById("fitStats");
+    panel.hidden = false;
+    const confidence = confidenceLabel(result.confidenceLevel);
+    const slopeCi = "Slope CI (" + confidence + ")";
+    const interceptCi = "Intercept CI (" + confidence + ")";
+    const headers = ["Level", "Set", "N", "Slope", "Slope SE", slopeCi, "Intercept", "Intercept SE", interceptCi, "R²", "Adjusted R²", "Residual SE (n−2 df)", "RMSE (÷n)", "Slope p", "Intercept p"];
+    const body = (result.levels || []).map((level, index) => {
+        const row = plottedRows[index] || {};
+        const title = row.title || level.label || ("Level " + (index + 1));
+        return [
+            titleCell(colors[index % colors.length], title),
+            textCell(row.set || "—"),
+            textCell(integerStat(level, "n")),
+            textCell(numberStat(level, "slope")),
+            textCell(numberStat(level, "slopeStandardError")),
+            textCell(intervalStat(level, "slopeCI")),
+            textCell(numberStat(level, "intercept")),
+            textCell(numberStat(level, "interceptStandardError")),
+            textCell(intervalStat(level, "interceptCI")),
+            textCell(numberStat(level, "rSquared")),
+            textCell(numberStat(level, "adjustedRSquared")),
+            textCell(numberStat(level, "residualStandardError")),
+            textCell(numberStat(level, "rootMeanSquareError")),
+            textCell(pStat(level, "slopePValue")),
+            textCell(pStat(level, "interceptPValue"))
+        ];
+    });
+    document.getElementById("levelStats").replaceChildren(headerRow(headers), bodyRows(body));
+
+    const comparisons = Object.prototype.hasOwnProperty.call(result, "slopeComparisons") ? result.slopeComparisons : undefined;
+    const compareTable = document.getElementById("compareStats");
+    if (comparisons === undefined) {
+        compareTable.replaceChildren(noteRow("—", 7));
+    } else if (!Array.isArray(comparisons) || comparisons.length === 0) {
+        compareTable.replaceChildren(noteRow("The library returned an empty slope-comparison list.", 7));
+    } else {
+        compareTable.replaceChildren(
+            headerRow(["From z", "To z", "Difference", "SE", "t", "df", "p"]),
+            bodyRows(comparisons.map(row => [
+                textCell(shown(row, "fromZ")),
+                textCell(shown(row, "toZ")),
+                textCell(numberStat(row, "slopeDifference")),
+                textCell(numberStat(row, "standardError")),
+                textCell(numberStat(row, "t")),
+                textCell(integerStat(row, "degreesOfFreedom")),
+                textCell(pStat(row, "pValue"))
+            ]))
+        );
+    }
+
+    const homogeneity = Object.prototype.hasOwnProperty.call(result, "slopeHomogeneity") ? result.slopeHomogeneity : undefined;
+    const homogeneityTable = document.getElementById("homogeneityStats");
+    if (homogeneity === undefined) {
+        homogeneityTable.replaceChildren(noteRow("—", 4));
+    } else if (homogeneity == null) {
+        homogeneityTable.replaceChildren(noteRow("NaN", 4));
+    } else {
+        homogeneityTable.replaceChildren(
+            headerRow(["F", "df1", "df2", "p"]),
+            bodyRows([[
+                textCell(numberStat(homogeneity, "f")),
+                textCell(integerStat(homogeneity, "df1")),
+                textCell(integerStat(homogeneity, "df2")),
+                textCell(pStat(homogeneity, "pValue"))
+            ]])
+        );
+    }
+}
+
+function headerRow(labels) {
+    const head = document.createElement("thead");
+    const row = document.createElement("tr");
+    for (const label of labels) {
+        const cell = document.createElement("th");
+        cell.textContent = label;
+        row.append(cell);
+    }
+    head.append(row);
+    return head;
+}
+
+function bodyRows(rows) {
+    const body = document.createElement("tbody");
+    for (const cells of rows) {
+        const row = document.createElement("tr");
+        for (const cell of cells) row.append(cell);
+        body.append(row);
+    }
+    return body;
+}
+
+function noteRow(text, span) {
+    const body = document.createElement("tbody");
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = span;
+    cell.textContent = text;
+    row.append(cell);
+    body.append(row);
+    return body;
+}
+
+function textCell(text) {
+    const cell = document.createElement("td");
+    cell.textContent = text;
+    return cell;
+}
+
+function titleCell(color, title) {
+    const cell = document.createElement("td");
+    const dot = document.createElement("span");
+    dot.className = "plane-dot";
+    dot.style.background = color;
+    cell.append(dot, document.createTextNode(title));
+    return cell;
+}
+
 function draw(result) {
+    fillLevelStats(result);
     syncStage();
     const theme = currentTheme();
     const anaglyph = stereoMode() === "anaglyph";
