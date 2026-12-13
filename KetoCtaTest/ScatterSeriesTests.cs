@@ -49,7 +49,35 @@ public class ScatterSeriesTests
         Assert.Equal(fresh.SlopeStandardError, series.Fit.SlopeStandardError);
         Assert.Equal(interval.Lower, series.Fit.SlopeCiLower);
         Assert.Equal(interval.Upper, series.Fit.SlopeCiUpper);
+        Assert.Equal(fresh.InterceptStandardError, series.Fit.InterceptStandardError);
+        var interceptInterval = fresh.InterceptConfidenceInterval(series.Level);
+        Assert.Equal(interceptInterval.Lower, series.Fit.InterceptCiLower);
+        Assert.Equal(interceptInterval.Upper, series.Fit.InterceptCiUpper);
+        Assert.Equal(fresh.InterceptPValue, series.Fit.InterceptP);
+        Assert.Equal(fresh.AdjustedRSquared, series.Fit.AdjustedRSquared);
+        Assert.Equal(fresh.ResidualStandardError, series.Fit.ResidualStandardError);
+        Assert.Equal(fresh.RootMeanSquareError, series.Fit.RootMeanSquareError);
         Assert.Equal(0.95, series.Level);
+    }
+
+    [Fact]
+    public void BetaRatioFitMatchesTheStackedLibraryValues()
+    {
+        var miner = new GoldMiner(Quant, Qangio);
+        var series = ScatterSeries.Build(miner, "LnCac1 vs. LnCac0/LnNcpv1", "Beta");
+        var fresh = new RegressionPvalue(series.Points.Select(point => (point.X, point.Y)).ToList());
+
+        Assert.Equal(40, series.Fit.N);
+        Assert.Equal(4.5363, series.Fit.Slope!.Value, 4);
+        Assert.Equal(0.8925, series.Fit.RSquared!.Value, 4);
+        Assert.InRange(series.Fit.P!.Value, 5.3e-20, 5.4e-20);
+        Assert.Equal(fresh.PValue, series.Fit.P);
+        Assert.Equal(0.5704, series.Fit.ResidualStandardError!.Value, 4);
+        Assert.Equal(0.5560, series.Fit.RootMeanSquareError!.Value, 4);
+        Assert.Equal(0.8897, series.Fit.AdjustedRSquared!.Value, 4);
+        Assert.Equal(fresh.ResidualStandardError, series.Fit.ResidualStandardError);
+        Assert.Equal(fresh.RootMeanSquareError, series.Fit.RootMeanSquareError);
+        Assert.Equal(fresh.AdjustedRSquared, series.Fit.AdjustedRSquared);
     }
 
     [Fact]
