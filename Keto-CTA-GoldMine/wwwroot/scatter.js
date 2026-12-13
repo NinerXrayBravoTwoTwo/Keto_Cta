@@ -378,10 +378,10 @@ function withAlpha(hex, alpha) {
     return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
 }
 
-function formatLevel(level) {
-    if (level == null) return "";
-    const percent = Math.round(level * 1000) / 10;
-    return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(1)}%`;
+function ciText(fit, lowerKey, upperKey) {
+    if (!fit || !Object.prototype.hasOwnProperty.call(fit, lowerKey) || !Object.prototype.hasOwnProperty.call(fit, upperKey))
+        return "—";
+    return numberStat({ lower: fit[lowerKey] }, "lower") + " to " + numberStat({ upper: fit[upperKey] }, "upper");
 }
 
 function fitLine(series) {
@@ -434,19 +434,27 @@ const statsPlugin = {
             const color = colors[index % colors.length];
             const fit = item.fit;
             const name = item.title === series[0].title ? item.set : `${item.set}: ${item.title}`;
+            const level = confidenceLabel(item.level);
             lines.push({ color, text: name });
-            lines.push({ color, text: `${formatLevel(item.level)} band` });
-            lines.push({ color, text: `slope ${formatNumber(fit.slope)} ± ${formatNumber(fit.slopeStandardError)}    N = ${fit.n}` });
-            lines.push({ color, text: `${formatLevel(item.level)} CI ${formatNumber(fit.slopeCiLower)} to ${formatNumber(fit.slopeCiUpper)}` });
-            lines.push({ color, text: `y-int ${formatNumber(fit.intercept)}` });
-            lines.push({ color, text: `R² ${formatNumber(fit.rSquared)}` });
-            lines.push({ color, text: `p ${formatP(fit.p)}` });
+            lines.push({ color, text: `N ${integerStat(fit, "n")}` });
+            lines.push({ color, text: `Slope ${numberStat(fit, "slope")}` });
+            lines.push({ color, text: `Slope SE ${numberStat(fit, "slopeStandardError")}` });
+            lines.push({ color, text: `Slope CI (${level}) ${ciText(fit, "slopeCiLower", "slopeCiUpper")}` });
+            lines.push({ color, text: `Intercept ${numberStat(fit, "intercept")}` });
+            lines.push({ color, text: `Intercept SE ${numberStat(fit, "interceptStandardError")}` });
+            lines.push({ color, text: `Intercept CI (${level}) ${ciText(fit, "interceptCiLower", "interceptCiUpper")}` });
+            lines.push({ color, text: `R² ${numberStat(fit, "rSquared")}` });
+            lines.push({ color, text: `Adjusted R² ${numberStat(fit, "adjustedRSquared")}` });
+            lines.push({ color, text: `Residual SE (n−2 df) ${numberStat(fit, "residualStandardError")}` });
+            lines.push({ color, text: `RMSE (÷n) ${numberStat(fit, "rootMeanSquareError")}` });
+            lines.push({ color, text: `Slope p ${pStat(fit, "p")}` });
+            lines.push({ color, text: `Intercept p ${pStat(fit, "interceptP")}` });
         });
         const ctx = chart.ctx;
         ctx.save();
-        ctx.font = "13px Segoe UI, sans-serif";
+        ctx.font = "12px Segoe UI, sans-serif";
         const width = Math.max(...lines.map(line => ctx.measureText(line.text).width)) + 20;
-        const height = lines.length * 18 + 12;
+        const height = lines.length * 16 + 12;
         const corner = chart.options.plugins.statsBox?.corner || "tl";
         const { left, top } = statsOrigin(chart.chartArea, width, height, corner);
         ctx.fillStyle = theme.box;
@@ -458,7 +466,7 @@ const statsPlugin = {
         ctx.stroke();
         lines.forEach((line, index) => {
             ctx.fillStyle = line.color;
-            ctx.fillText(line.text, left + 10, top + 18 + index * 18);
+            ctx.fillText(line.text, left + 10, top + 16 + index * 16);
         });
         ctx.restore();
     }
@@ -517,13 +525,6 @@ function formatNumber(value) {
     if (value == null || Number.isNaN(value)) return "n/a";
     const abs = Math.abs(value);
     if (abs !== 0 && (abs < 0.0001 || abs >= 10000)) return Number(value).toExponential(3);
-    return Number(value).toFixed(4);
-}
-
-function formatP(value) {
-    if (value == null || Number.isNaN(value)) return "n/a";
-    if (value === 0) return "0";
-    if (value < 0.001) return Number(value).toExponential(3);
     return Number(value).toFixed(4);
 }
 

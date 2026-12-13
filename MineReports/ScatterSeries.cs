@@ -47,6 +47,7 @@ public static class ScatterSeries
         // A fresh regression from the plotted points. Add/Dec would change the sums and leave DataPoints behind.
         var fromPoints = new RegressionPvalue(points.Select(point => (point.X, point.Y)).ToList());
         var slopeInterval = fromPoints.ConfidenceIntervalPlus(level);
+        var interceptInterval = fromPoints.InterceptConfidenceInterval(level);
         var (meanBand, predictionBand) = Intervals(fromPoints, level);
         var residuals = ResidualRows(points.Select(point => point.Id).ToArray(), fromPoints);
 
@@ -64,7 +65,14 @@ public static class ScatterSeries
                 (int)regression.N,
                 Finite(fromPoints.SlopeStandardError),
                 Finite(slopeInterval.Lower),
-                Finite(slopeInterval.Upper)),
+                Finite(slopeInterval.Upper),
+                Finite(fromPoints.InterceptStandardError),
+                Finite(interceptInterval.Lower),
+                Finite(interceptInterval.Upper),
+                Finite(fromPoints.InterceptPValue),
+                Finite(fromPoints.AdjustedRSquared),
+                Finite(fromPoints.ResidualStandardError),
+                Finite(fromPoints.RootMeanSquareError)),
             level,
             meanBand,
             predictionBand,
@@ -152,7 +160,14 @@ public sealed record ScatterFit(
     int N,
     double? SlopeStandardError,
     double? SlopeCiLower,
-    double? SlopeCiUpper);
+    double? SlopeCiUpper,
+    double? InterceptStandardError,
+    double? InterceptCiLower,
+    double? InterceptCiUpper,
+    double? InterceptP,
+    double? AdjustedRSquared,
+    double? ResidualStandardError,
+    double? RootMeanSquareError);
 
 public sealed record ScatterBandPoint(double X, double Fit, double Lower, double Upper);
 
