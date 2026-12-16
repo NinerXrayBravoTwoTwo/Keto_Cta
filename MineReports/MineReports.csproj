@@ -11,7 +11,7 @@
 	</ItemGroup>
 	
 	<ItemGroup>
-		<PackageReference Include="LinearRegression.Pvalues" Version="1.8.0" />
+		<PackageReference Include="LinearRegression.Pvalues" Version="2.0.0" />
 	</ItemGroup>
 
 	<ItemGroup>
