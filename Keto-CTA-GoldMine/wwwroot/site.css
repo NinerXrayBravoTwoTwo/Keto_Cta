@@ -123,6 +123,49 @@ button:disabled { opacity: 0.55; cursor: wait; }
 #residualBox h2 { margin-top: 0; }
 .chart-box canvas { width: 100% !important; height: 100% !important; }
 
+.scatter-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.scatter-stat {
+    border: 1px solid var(--line);
+    border-top-width: 4px;
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem 0.8rem;
+    background: var(--field);
+}
+
+.scatter-stat h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.15rem;
+}
+
+.scatter-stat .swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    border: 2px solid;
+    flex: none;
+}
+
+.scatter-stat .stat-title { margin: 0 0 0.45rem; }
+
+.scatter-stat dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.12rem 0.7rem;
+    margin: 0;
+}
+
+.scatter-stat dt { color: var(--muted); }
+
+.scatter-stat dd { margin: 0; font-variant-numeric: tabular-nums; }
+
 .legend { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0.25rem 0 0; }
 .legend span::before {
     content: "";

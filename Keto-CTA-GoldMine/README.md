@@ -7,7 +7,7 @@ What you can do:
 - Mine chart titles in the background and filter the dusts while they are still running.
 - Load a console matrix from a preset button.
 - See a −log10(p) histogram split by data set, and a sorted significance curve.
-- Open one regression as a scatter plot with the linear-regression line, a 95% mean band, an optional prediction band, and a legend corner you can move.
+- Open up to three regressions as a scatter plot, colored by set, with the fit line, a 95% mean band, an optional prediction band, and the fit statistics beside the drawing.
 
 ![Mining page after matrix cool](../docs/images/mining-page.png)
 
@@ -67,9 +67,9 @@ Stop it with Ctrl+C in that terminal.
 - http://127.0.0.1:5176/stacked.html — two or more regressions stacked on a Z axis.
 - A scatter link can carry the chart:
 
-  `http://127.0.0.1:5176/scatter.html?title=LnNcpv1%20vs.%20LnCac0&set=Beta&level=0.95&legend=tl`
+  `http://127.0.0.1:5176/scatter.html?title=LnDNcpv%20vs.%20LnDCac&set=Eta&title2=LnDNcpv%20vs.%20LnDCac&set2=Theta&title3=LnDNcpv%20vs.%20LnDCac&set3=Zeta&level=0.95&legend=tl`
 
-  `title` is the chart title. `set` is one set name. `title2` and `set2` add an overlay. `level` is the band confidence level between 0 and 1 (default 0.95). `legend` is `tl`, `tr`, `bl`, or `br`.
+  `title` is the chart title. `set` is one set name. `title2`/`set2` and `title3`/`set3` add the second and third series. `level` is the band confidence level between 0 and 1 (default 0.95). `legend` is `tl`, `tr`, `bl`, or `br` and places the chart legend, not the statistics.
 
 - A stacked link repeats one block per level. `pair` is `true` or `false`. `conf` is the confidence level (default 0.95). `label1` is the Z label; `z1` is optional and defaults to the level number:
 
@@ -126,15 +126,17 @@ Gamma has no CAC, so a regression whose X or Y is a CAC term is flat there and t
 
 ## Scatter page
 
-Type a title, pick a set, and press **Plot**. **Add series** overlays a second title and set on the same axes, each with its own color, fit line, and stats. **Remove series** drops the overlay.
+Type a title, pick a set, and press **Plot**. **Add series** adds a second or third title and set on the same axes (three is the maximum). Each new series copies the previous title and starts on a set that is not already chosen. **Remove series** drops that row. One series always remains.
 
-The line is the ordinary least-squares fit from `LinearRegression.Pvalues`. The shaded band is the 95% mean-response interval (`Mean band`, on by default). **Prediction band** draws the wider interval for a new observation as dashed lines. The stats box for each series shows the level, `slope ± SE`, the slope's confidence interval at that same level, N, intercept, R², and p. A missing number is shown as `n/a`. Hover a point for the participant id and the x, y values.
+Color follows the set, not the order of the rows. Eta is light green, Theta is light purple, and Zeta is corn yellow. Omega, Alpha, Beta, Gamma, and BetaUZeta each have their own color. Points use the light fill with a darker edge so they stay visible on both themes; the fit line and the prediction dashes use that darker color. Two series on the same set keep the color and use a different marker and line dash.
 
-Under the scatter is a standardized-residuals chart, x against the standardized residual, with a zero line and the same colors as the scatter. **Residuals** shows or hides it. It is on by default.
+The line is the ordinary least-squares fit from `LinearRegression.Pvalues`. The shaded band is the 95% mean-response interval (`Mean band`, on by default). **Prediction band** draws the wider interval for a new observation as dashed lines. The statistics for each series sit under the scatter, not on top of the points: N, slope and its SE and CI, intercept and its SE and CI, R², adjusted R², residual SE, RMSE, slope p, and intercept p. A null from the library is shown as `NaN`. A field that is not in the response is an em dash. Hover a point for the participant id and the x, y values.
 
-**Legend** moves the stats box and the chart legend, including the residuals chart. Top left is the default. The other choices are top right, bottom left, and bottom right. The choice is saved in the browser and written into the page URL.
+Under that is a standardized-residuals chart, x against the standardized residual, with a zero line and the same colors as the scatter. **Residuals** shows or hides it. It is on by default.
 
-**Light theme** switches the page. **Include residuals in PNG** is on while the residuals chart is shown. **Download PNG** then saves one image with the scatter on top and the residuals chart below it, on a white background. Uncheck it, or hide the residuals chart, and the PNG is the scatter alone. **Download CSV** saves `id,x,y,set` for the points on the chart.
+**Legend** moves the chart legend, including the residuals chart. It does not move the statistics. Top left is the default. The other choices are top right, bottom left, and bottom right. The choice is saved in the browser and written into the page URL.
+
+**Light theme** switches the page. **Include residuals in PNG** is on while the residuals chart is shown. **Download PNG** saves the scatter, then the statistics strip, then the residuals chart when that box is included. **Download CSV** saves `id,x,y,set` for every series on the chart.
 
 ## Config
 

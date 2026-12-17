@@ -1,17 +1,27 @@
 const sets = ["Omega", "Alpha", "Beta", "Zeta", "Gamma", "Theta", "Eta", "BetaUZeta"];
-const colors = ["#ef4444", "#3b82f6"];
+const maxSeries = 3;
+const setPalette = {
+    Eta: { fill: "#86efac", ink: "#166534" },
+    Theta: { fill: "#d8b4fe", ink: "#6b21a8" },
+    Zeta: { fill: "#f5d76e", ink: "#8a6408" },
+    Omega: { fill: "#7dd3fc", ink: "#075985" },
+    Alpha: { fill: "#fda4af", ink: "#9f1239" },
+    Beta: { fill: "#fb923c", ink: "#9a3412" },
+    Gamma: { fill: "#93c5fd", ink: "#1e40af" },
+    BetaUZeta: { fill: "#5eead4", ink: "#0f766e" }
+};
+const markerShapes = ["circle", "triangle", "rectRot"];
+const lineDashes = [undefined, [8, 4], [2, 2]];
 const legendPlaces = {
-    tl: { corner: "tl", position: "top", align: "center" },
+    tl: { corner: "tl", position: "top", align: "start" },
     tr: { corner: "tr", position: "top", align: "end" },
     bl: { corner: "bl", position: "bottom", align: "start" },
     br: { corner: "br", position: "bottom", align: "end" }
 };
 
-const titleEl = document.getElementById("title");
-const setEl = document.getElementById("set");
-const title2El = document.getElementById("title2");
-const set2El = document.getElementById("set2");
-const extraEl = document.getElementById("extra");
+const seriesEl = document.getElementById("series");
+const addButton = document.getElementById("add");
+const statsEl = document.getElementById("statsCards");
 const messageEl = document.getElementById("message");
 const themeButton = document.getElementById("theme");
 const pngButton = document.getElementById("png");
@@ -24,25 +34,19 @@ let residualChart;
 let drawn = [];
 let levelParam = new URLSearchParams(location.search).get("level");
 
-fillSelect(setEl, "Beta");
-fillSelect(set2El, "Zeta");
 syncThemeButton();
+buildRowsFromUrl();
 
 document.getElementById("form").addEventListener("submit", event => {
     event.preventDefault();
     plot();
 });
 
-document.getElementById("add").addEventListener("click", () => {
-    extraEl.hidden = false;
-    if (!title2El.value.trim()) title2El.value = titleEl.value;
-    if (set2El.value === setEl.value) set2El.value = setEl.value === "Zeta" ? "Alpha" : "Zeta";
-    if (titleEl.value.trim()) plot();
-});
-
-document.getElementById("remove").addEventListener("click", () => {
-    extraEl.hidden = true;
-    if (titleEl.value.trim()) plot();
+addButton.addEventListener("click", () => {
+    const rows = readSeries();
+    const previous = rows.length ? rows[rows.length - 1].title : "";
+    addSeriesRow(previous, unusedSet());
+    if (previous) plot();
 });
 
 document.getElementById("showResiduals").addEventListener("change", () => {
@@ -91,15 +95,62 @@ csvButton.addEventListener("click", () => {
 
 legendEl.value = initialLegend();
 
-const params = new URLSearchParams(location.search);
-if (params.get("title")) titleEl.value = params.get("title");
-if (params.get("set") && sets.includes(params.get("set"))) setEl.value = params.get("set");
-if (params.get("title2")) {
-    extraEl.hidden = false;
-    title2El.value = params.get("title2");
-    if (params.get("set2") && sets.includes(params.get("set2"))) set2El.value = params.get("set2");
+if (readSeries().some(row => row.title)) plot();
+
+function buildRowsFromUrl() {
+    const params = new URLSearchParams(location.search);
+    const firstSet = params.get("set");
+    addSeriesRow(params.get("title") || "", sets.includes(firstSet) ? firstSet : "Beta");
+    if (params.get("title2") || params.get("set2") || params.get("title3") || params.get("set3")) {
+        const set2 = params.get("set2");
+        addSeriesRow(params.get("title2") || "", sets.includes(set2) ? set2 : unusedSet());
+    }
+    if (params.get("title3") || params.get("set3")) {
+        const set3 = params.get("set3");
+        addSeriesRow(params.get("title3") || "", sets.includes(set3) ? set3 : unusedSet());
+    }
 }
-if (titleEl.value.trim()) plot();
+
+function addSeriesRow(title, setName) {
+    if (seriesEl.children.length >= maxSeries) return;
+    const row = document.createElement("div");
+    row.className = "filters series-row";
+    row.innerHTML = `
+        <label>Title <input type="text" class="title" autocomplete="off" placeholder="LnDNcpv vs. LnDCac"></label>
+        <label>Set <select class="set"></select></label>
+        <button type="button" class="secondary remove">Remove series</button>`;
+    const titleInput = row.querySelector(".title");
+    titleInput.value = title || "";
+    if (seriesEl.children.length === 0) titleInput.required = true;
+    fillSelect(row.querySelector(".set"), setName);
+    row.querySelector(".remove").addEventListener("click", () => {
+        if (seriesEl.children.length <= 1) return;
+        row.remove();
+        syncSeriesControls();
+        if (readSeries().some(item => item.title)) plot();
+    });
+    seriesEl.append(row);
+    syncSeriesControls();
+}
+
+function unusedSet() {
+    const used = new Set(readSeries().map(item => item.set));
+    return sets.find(name => !used.has(name)) || sets[0];
+}
+
+function syncSeriesControls() {
+    const count = seriesEl.children.length;
+    addButton.disabled = count >= maxSeries;
+    for (const button of seriesEl.querySelectorAll(".remove"))
+        button.disabled = count <= 1;
+}
+
+function readSeries() {
+    return [...seriesEl.children].map(row => ({
+        title: row.querySelector(".title").value.trim(),
+        set: row.querySelector(".set").value
+    }));
+}
 
 function fillSelect(select, selected) {
     select.replaceChildren(...sets.map(name => {
@@ -113,9 +164,7 @@ function fillSelect(select, selected) {
 
 async function plot() {
     messageEl.textContent = "Loading…";
-    const wanted = [{ title: titleEl.value.trim(), set: setEl.value }];
-    if (!extraEl.hidden && title2El.value.trim())
-        wanted.push({ title: title2El.value.trim(), set: set2El.value });
+    const wanted = readSeries().filter(item => item.title);
     const series = [];
     const errors = [];
     // One at a time. AuDust caches the selector, and two calls for the same title overlap on that cache.
@@ -138,6 +187,10 @@ async function plot() {
         query.set("title2", series[1].title);
         query.set("set2", series[1].set);
     }
+    if (series[2]) {
+        query.set("title3", series[2].title);
+        query.set("set3", series[2].set);
+    }
     if (levelParam) query.set("level", levelParam);
     query.set("legend", legendPlace().corner);
     history.replaceState(null, "", "scatter.html?" + query.toString());
@@ -158,16 +211,17 @@ function draw(series) {
     const theme = currentTheme();
     const datasets = [];
     series.forEach((item, index) => {
-        const color = colors[index % colors.length];
-        const label = item.title === series[0].title ? item.set : `${item.title} — ${item.set}`;
-        datasets.push(...bandDatasets(item, color, label));
+        const style = seriesStyle(series, index);
+        const label = seriesLabel(series, item);
+        datasets.push(...bandDatasets(item, style, label));
         const line = fitLine(item);
         if (line) {
             datasets.push({
                 type: "line",
                 label: label + " fit",
                 data: line,
-                borderColor: color,
+                borderColor: style.ink,
+                borderDash: style.dash,
                 borderWidth: 2,
                 pointRadius: 0,
                 pointHitRadius: 0,
@@ -179,10 +233,12 @@ function draw(series) {
             type: "scatter",
             label,
             data: item.points.map(point => ({ x: point.x, y: point.y, id: point.id })),
-            backgroundColor: color,
-            borderColor: color,
-            pointRadius: 4,
-            pointHoverRadius: 6,
+            backgroundColor: style.fill,
+            borderColor: style.ink,
+            pointStyle: style.pointStyle,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            borderWidth: 1.5,
             order: 0
         });
     });
@@ -201,6 +257,7 @@ function draw(series) {
                     align: legendPlace().align,
                     labels: {
                         color: theme.text,
+                        usePointStyle: true,
                         filter: item => !/ (fit|band|prediction)$/.test(item.text)
                     }
                 },
@@ -219,16 +276,16 @@ function draw(series) {
                             return `${point.id}: (${formatNumber(point.x)}, ${formatNumber(point.y)})`;
                         }
                     }
-                },
-                statsBox: { series, corner: legendPlace().corner }
+                }
             },
             scales: {
                 x: axis(series[0].xLabel, theme),
                 y: axis(series[0].yLabel, theme)
             }
         },
-        plugins: [backgroundPlugin, statsPlugin]
+        plugins: [backgroundPlugin]
     });
+    paintStats(series);
     pngButton.disabled = false;
     csvButton.disabled = false;
     drawResiduals(series);
@@ -250,8 +307,8 @@ function drawResiduals(series) {
     let minX = Infinity;
     let maxX = -Infinity;
     series.forEach((item, index) => {
-        const color = colors[index % colors.length];
-        const label = item.title === series[0].title ? item.set : `${item.title} — ${item.set}`;
+        const style = seriesStyle(series, index);
+        const label = seriesLabel(series, item);
         const data = (item.residuals || [])
             .filter(point => point.standardized != null && Number.isFinite(point.standardized))
             .map(point => ({ x: point.x, y: point.standardized, id: point.id }));
@@ -263,10 +320,12 @@ function drawResiduals(series) {
             type: "scatter",
             label,
             data,
-            backgroundColor: color,
-            borderColor: color,
-            pointRadius: 4,
-            pointHoverRadius: 6
+            backgroundColor: style.fill,
+            borderColor: style.ink,
+            pointStyle: style.pointStyle,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            borderWidth: 1.5
         });
     });
     if (minX < maxX) {
@@ -296,6 +355,7 @@ function drawResiduals(series) {
                     align: place.align,
                     labels: {
                         color: theme.text,
+                        usePointStyle: true,
                         filter: item => item.text !== "zero"
                     }
                 },
@@ -324,11 +384,11 @@ function drawResiduals(series) {
     });
 }
 
-function bandDatasets(item, color, label) {
+function bandDatasets(item, style, label) {
     const datasets = [];
     if (document.getElementById("predictionBand").checked && item.predictionBand) {
-        datasets.push(dashed(label + " prediction", item.predictionBand, "upper", color));
-        datasets.push(dashed(label + " prediction", item.predictionBand, "lower", color));
+        datasets.push(dashed(label + " prediction", item.predictionBand, "upper", style.ink));
+        datasets.push(dashed(label + " prediction", item.predictionBand, "lower", style.ink));
     }
     if (document.getElementById("meanBand").checked && item.meanBand) {
         datasets.push({
@@ -339,7 +399,7 @@ function bandDatasets(item, color, label) {
             pointRadius: 0,
             pointHitRadius: 0,
             fill: "+1",
-            backgroundColor: withAlpha(color, 0.2),
+            backgroundColor: withAlpha(style.ink, 0.18),
             tension: 0,
             order: 3
         });
@@ -371,6 +431,70 @@ function dashed(label, band, edge, color) {
         tension: 0,
         order: 2
     };
+}
+
+function seriesStyle(series, index) {
+    const item = series[index];
+    const palette = setPalette[item.set] || setPalette.Omega;
+    const prior = series.slice(0, index).filter(other => other.set === item.set).length;
+    return {
+        fill: palette.fill,
+        ink: palette.ink,
+        pointStyle: markerShapes[prior % markerShapes.length],
+        dash: lineDashes[prior % lineDashes.length]
+    };
+}
+
+function seriesLabel(series, item) {
+    return item.title === series[0].title ? item.set : `${item.title} — ${item.set}`;
+}
+
+function statsRows(item) {
+    const fit = item.fit;
+    const level = confidenceLabel(item.level);
+    return [
+        ["N", integerStat(fit, "n")],
+        ["Slope", numberStat(fit, "slope")],
+        ["Slope SE", numberStat(fit, "slopeStandardError")],
+        [`Slope CI (${level})`, ciText(fit, "slopeCiLower", "slopeCiUpper")],
+        ["Intercept", numberStat(fit, "intercept")],
+        ["Intercept SE", numberStat(fit, "interceptStandardError")],
+        [`Intercept CI (${level})`, ciText(fit, "interceptCiLower", "interceptCiUpper")],
+        ["R²", numberStat(fit, "rSquared")],
+        ["Adjusted R²", numberStat(fit, "adjustedRSquared")],
+        ["Residual SE (n−2 df)", numberStat(fit, "residualStandardError")],
+        ["RMSE (÷n)", numberStat(fit, "rootMeanSquareError")],
+        ["Slope p", pStat(fit, "p")],
+        ["Intercept p", pStat(fit, "interceptP")]
+    ];
+}
+
+function paintStats(series) {
+    statsEl.replaceChildren(...series.map((item, index) => {
+        const style = seriesStyle(series, index);
+        const card = document.createElement("article");
+        card.className = "scatter-stat";
+        card.style.borderTopColor = style.ink;
+        const heading = document.createElement("h2");
+        const swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.background = style.fill;
+        swatch.style.borderColor = style.ink;
+        heading.append(swatch, document.createTextNode(item.set));
+        const title = document.createElement("p");
+        title.className = "stat-title";
+        title.textContent = item.title;
+        const list = document.createElement("dl");
+        for (const [name, value] of statsRows(item)) {
+            const dt = document.createElement("dt");
+            const dd = document.createElement("dd");
+            dt.textContent = name;
+            dd.textContent = value;
+            list.append(dt, dd);
+        }
+        card.append(heading, title, list);
+        return card;
+    }));
 }
 
 function withAlpha(hex, alpha) {
@@ -423,55 +547,6 @@ const backgroundPlugin = {
     }
 };
 
-const statsPlugin = {
-    id: "statsBox",
-    afterDraw(chart) {
-        const series = chart.options.plugins.statsBox?.series || [];
-        if (!series.length) return;
-        const theme = currentTheme();
-        const lines = [];
-        series.forEach((item, index) => {
-            const color = colors[index % colors.length];
-            const fit = item.fit;
-            const name = item.title === series[0].title ? item.set : `${item.set}: ${item.title}`;
-            const level = confidenceLabel(item.level);
-            lines.push({ color, text: name });
-            lines.push({ color, text: `N ${integerStat(fit, "n")}` });
-            lines.push({ color, text: `Slope ${numberStat(fit, "slope")}` });
-            lines.push({ color, text: `Slope SE ${numberStat(fit, "slopeStandardError")}` });
-            lines.push({ color, text: `Slope CI (${level}) ${ciText(fit, "slopeCiLower", "slopeCiUpper")}` });
-            lines.push({ color, text: `Intercept ${numberStat(fit, "intercept")}` });
-            lines.push({ color, text: `Intercept SE ${numberStat(fit, "interceptStandardError")}` });
-            lines.push({ color, text: `Intercept CI (${level}) ${ciText(fit, "interceptCiLower", "interceptCiUpper")}` });
-            lines.push({ color, text: `R² ${numberStat(fit, "rSquared")}` });
-            lines.push({ color, text: `Adjusted R² ${numberStat(fit, "adjustedRSquared")}` });
-            lines.push({ color, text: `Residual SE (n−2 df) ${numberStat(fit, "residualStandardError")}` });
-            lines.push({ color, text: `RMSE (÷n) ${numberStat(fit, "rootMeanSquareError")}` });
-            lines.push({ color, text: `Slope p ${pStat(fit, "p")}` });
-            lines.push({ color, text: `Intercept p ${pStat(fit, "interceptP")}` });
-        });
-        const ctx = chart.ctx;
-        ctx.save();
-        ctx.font = "12px Segoe UI, sans-serif";
-        const width = Math.max(...lines.map(line => ctx.measureText(line.text).width)) + 20;
-        const height = lines.length * 16 + 12;
-        const corner = chart.options.plugins.statsBox?.corner || "tl";
-        const { left, top } = statsOrigin(chart.chartArea, width, height, corner);
-        ctx.fillStyle = theme.box;
-        ctx.strokeStyle = theme.grid;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(left, top, width, height, 6);
-        ctx.fill();
-        ctx.stroke();
-        lines.forEach((line, index) => {
-            ctx.fillStyle = line.color;
-            ctx.fillText(line.text, left + 10, top + 16 + index * 16);
-        });
-        ctx.restore();
-    }
-};
-
 function legendPlace() {
     return legendPlaces[legendEl.value] || legendPlaces.tl;
 }
@@ -495,16 +570,6 @@ function rememberLegend(value) {
     history.replaceState(null, "", search ? "scatter.html?" + search : "scatter.html");
 }
 
-function statsOrigin(area, width, height, corner) {
-    const pad = 8;
-    const right = Math.max(area.left + pad, area.right - width - pad);
-    const bottom = Math.max(area.top + pad, area.bottom - height - pad);
-    if (corner === "tr") return { left: right, top: area.top + pad };
-    if (corner === "bl") return { left: area.left + pad, top: bottom };
-    if (corner === "br") return { left: right, top: bottom };
-    return { left: area.left + pad, top: area.top + pad };
-}
-
 function currentTheme() {
     const styles = getComputedStyle(document.documentElement);
     const light = document.documentElement.dataset.theme === "light";
@@ -513,6 +578,7 @@ function currentTheme() {
         text: styles.getPropertyValue("--text").trim(),
         muted: styles.getPropertyValue("--muted").trim(),
         grid: styles.getPropertyValue("--grid").trim(),
+        panel: styles.getPropertyValue("--panel").trim(),
         box: light ? "rgba(255,255,255,0.9)" : "rgba(15,23,42,0.88)"
     };
 }
@@ -533,25 +599,70 @@ function syncPngResiduals() {
 }
 
 function scatterPng() {
+    const top = chart.canvas;
+    const width = top.width;
+    const stats = statsImage(width);
     const includeResiduals = document.getElementById("pngResiduals").checked
         && document.getElementById("showResiduals").checked
         && residualChart
         && !document.getElementById("residualBox").hidden;
-    if (!includeResiduals) return chart.toBase64Image("image/png", 1);
-
-    const top = chart.canvas;
-    const bottom = residualChart.canvas;
-    const width = top.width;
-    const bottomHeight = Math.round(bottom.height * (width / bottom.width));
+    let bottom = null;
+    let bottomHeight = 0;
+    if (includeResiduals) {
+        bottom = residualChart.canvas;
+        bottomHeight = Math.round(bottom.height * (width / bottom.width));
+    }
     const out = document.createElement("canvas");
     out.width = width;
-    out.height = top.height + bottomHeight;
+    out.height = top.height + stats.height + bottomHeight;
     const ctx = out.getContext("2d");
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = currentTheme().bg;
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.drawImage(top, 0, 0, width, top.height);
-    ctx.drawImage(bottom, 0, top.height, width, bottomHeight);
+    ctx.drawImage(stats, 0, top.height);
+    if (bottom) ctx.drawImage(bottom, 0, top.height + stats.height, width, bottomHeight);
     return out.toDataURL("image/png");
+}
+
+function statsImage(width) {
+    const theme = currentTheme();
+    const dpr = chart.canvas.width / Math.max(chart.canvas.clientWidth, 1);
+    const cssWidth = chart.canvas.clientWidth;
+    const count = Math.max(drawn.length, 1);
+    const gap = 12;
+    const cardWidth = (cssWidth - gap * (count + 1)) / count;
+    const lineHeight = 16;
+    const rows = statsRows(drawn[0] || { fit: {}, level: null, title: "", set: "" }).length;
+    const cssHeight = 52 + rows * lineHeight + 12;
+    const image = document.createElement("canvas");
+    image.width = width;
+    image.height = Math.max(1, Math.round(cssHeight * dpr));
+    const ctx = image.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+    drawn.forEach((item, index) => {
+        const style = seriesStyle(drawn, index);
+        const x = gap + index * (cardWidth + gap);
+        ctx.fillStyle = theme.panel || theme.bg;
+        ctx.fillRect(x, 8, cardWidth, cssHeight - 16);
+        ctx.fillStyle = style.ink;
+        ctx.fillRect(x, 8, cardWidth, 4);
+        ctx.font = "600 14px Segoe UI, sans-serif";
+        ctx.fillText(item.set, x + 10, 30);
+        ctx.font = "12px Segoe UI, sans-serif";
+        ctx.fillStyle = theme.muted;
+        ctx.fillText(item.title, x + 10, 46);
+        ctx.fillStyle = theme.text;
+        statsRows(item).forEach(([name, value], row) => {
+            const y = 66 + row * lineHeight;
+            ctx.fillStyle = theme.muted;
+            ctx.fillText(name, x + 10, y);
+            ctx.fillStyle = theme.text;
+            ctx.fillText(value, x + 132, y);
+        });
+    });
+    return image;
 }
 
 function fileStem() {
