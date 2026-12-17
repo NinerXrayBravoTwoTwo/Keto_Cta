@@ -25,21 +25,18 @@
     </header>
     <main>
         <section class="panel">
-            <form id="form" class="filters">
-                <label>Title <input id="title" type="text" required placeholder="LnNcpv1 vs. LnCac0" autocomplete="off"></label>
-                <label>Set <select id="set"></select></label>
-                <button type="submit">Plot</button>
-                <button type="button" id="add" class="secondary">Add series</button>
+            <form id="form">
+                <div id="series"></div>
+                <div class="actions">
+                    <button type="submit">Plot</button>
+                    <button type="button" id="add" class="secondary">Add series</button>
+                </div>
             </form>
-            <div id="extra" class="filters" hidden>
-                <label>Overlay title <input id="title2" type="text" autocomplete="off"></label>
-                <label>Set <select id="set2"></select></label>
-                <button type="button" id="remove" class="secondary">Remove series</button>
-            </div>
             <p id="message"></p>
         </section>
         <section class="panel">
             <div class="chart-box tall"><canvas id="scatter"></canvas></div>
+            <div id="statsCards" class="scatter-stats"></div>
             <div id="residualBox">
                 <h2>Standardized residuals</h2>
                 <div class="chart-box residual"><canvas id="residualChart"></canvas></div>
