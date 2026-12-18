@@ -211,13 +211,7 @@ public class Element
 
     private static LeafSetName ComputeSetState(Visit v1, Visit v2)
     {
-        if (
-             v2.Tps < v1.Tps
-             || v2.Cac < v1.Cac
-            //|| v2.Ncpv < v1.Ncpv // The Cleery data is flawed and does not regress by design of the unblinded cleerly data.
-            //|| v2.Tcpv < v1.Tcpv
-            //|| v2.Pav < v1.Pav
-            )
+        if (v2.Tps < v1.Tps || v2.Cac < v1.Cac)
             return LeafSetName.Zeta; // Plaque regression
 
         if (v1.Cac == 0 && v2.Cac == 0) return LeafSetName.Gamma; // Zero CAC
