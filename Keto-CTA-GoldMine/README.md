@@ -7,7 +7,7 @@ What you can do:
 - Mine chart titles in the background and filter the dusts while they are still running.
 - Load a console matrix from a preset button.
 - See a −log10(p) histogram split by data set, and a sorted significance curve.
-- Open up to three regressions as a scatter plot, colored by set, with the fit line, a 95% mean band, an optional prediction band, and the fit statistics beside the drawing.
+- Open up to three regressions as a scatter plot, colored by set, with the fit line, a 95% mean band, an optional prediction band, the fit statistics under the drawing, and slope comparisons when two or three series are plotted.
 
 ![Mining page after matrix cool](../docs/images/mining-page.png)
 
@@ -132,11 +132,13 @@ Color follows the set, not the order of the rows. Eta is light green, Theta is l
 
 The line is the ordinary least-squares fit from `LinearRegression.Pvalues`. The shaded band is the 95% mean-response interval (`Mean band`, on by default). **Prediction band** draws the wider interval for a new observation as dashed lines. The statistics for each series sit under the scatter, not on top of the points: N, slope and its SE and CI, intercept and its SE and CI, R², adjusted R², residual SE, RMSE, slope p, and intercept p. A null from the library is shown as `NaN`. A field that is not in the response is an em dash. Hover a point for the participant id and the x, y values.
 
+With two or three series, the same strip shows slope comparisons from `SlopeComparisons`. Each pair lists the difference (later slope minus earlier slope), its SE, t, df, two-tailed p, and confidence interval. Three series also show the slope-homogeneity F test, including the common slope. The library defaults are pairwise residual variance and no multiple-testing adjustment, so adjusted p-values are not shown. The set names are on every pair. When the titles differ, both titles are on the pair as well. A comparison the library leaves undefined is shown as `NaN`. Sets that share people, such as Beta and Eta, are compared as plotted; the test does not adjust for that overlap.
+
 Under that is a standardized-residuals chart, x against the standardized residual, with a zero line and the same colors as the scatter. **Residuals** shows or hides it. It is on by default.
 
 **Legend** moves the chart legend, including the residuals chart. It does not move the statistics. Top left is the default. The other choices are top right, bottom left, and bottom right. The choice is saved in the browser and written into the page URL.
 
-**Light theme** switches the page. **Include residuals in PNG** is on while the residuals chart is shown. **Download PNG** saves the scatter, then the statistics strip, then the residuals chart when that box is included. **Download CSV** saves `id,x,y,set` for every series on the chart.
+**Light theme** switches the page. **Include residuals in PNG** is on while the residuals chart is shown. **Download PNG** saves the scatter, then the statistics strip, then the slope comparisons when two or three series are plotted, then the residuals chart when that box is included. **Download CSV** saves `id,x,y,set` for every series on the chart.
 
 ## Config
 

@@ -86,6 +86,31 @@ app.MapGet("/api/scatter", (string title, string set, double? level, BackgroundM
     }
 });
 
+app.MapGet("/api/scatter/slopes", (
+    string title,
+    string set,
+    string? title2,
+    string? set2,
+    string? title3,
+    string? set3,
+    double? level,
+    BackgroundMinerSession miner) =>
+{
+    try
+    {
+        var series = new List<(string Title, string Set)> { (title, set) };
+        if (!string.IsNullOrWhiteSpace(title2) || !string.IsNullOrWhiteSpace(set2))
+            series.Add((title2 ?? "", set2 ?? ""));
+        if (!string.IsNullOrWhiteSpace(title3) || !string.IsNullOrWhiteSpace(set3))
+            series.Add((title3 ?? "", set3 ?? ""));
+        return Results.Ok(miner.ScatterSlopes(series, level ?? 0.95));
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
 app.MapGet("/api/stacked", (HttpRequest request, BackgroundMinerSession miner) =>
 {
     try

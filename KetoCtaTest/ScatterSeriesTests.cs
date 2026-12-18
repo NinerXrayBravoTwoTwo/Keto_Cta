@@ -216,11 +216,147 @@ public class ScatterSeriesTests
     }
 
     [Fact]
+    public void TwoSeriesSlopeComparisonMatchesTheLibrary()
+    {
+        var miner = new GoldMiner(Quant, Qangio);
+        (string Title, string Set)[] requested =
+        [
+            ("LnDNcpv vs. LnDCac", "Eta"),
+            ("LnDNcpv vs. LnDCac", "Theta")
+        ];
+        var report = ScatterSeries.Compare(miner, requested);
+        var fits = requested.Select(item => FitOnPlottedPoints(miner, item.Title, item.Set)).ToArray();
+        var expected = SlopeComparisons.CompareSlopes(fits, 0.95);
+
+        Assert.Equal("Pairwise", report.Pooling);
+        Assert.Equal(expected.Pooling.ToString(), report.Pooling);
+        Assert.Equal("None", report.Adjustment);
+        Assert.Equal(expected.Adjustment.ToString(), report.Adjustment);
+        Assert.Equal(2, report.SeriesCount);
+        Assert.Equal(expected.Pairwise.Count, report.Pairs.Count);
+        AssertPair(expected.Pairwise[0], report.Pairs[0], "Eta", "Theta", "LnDNcpv vs. LnDCac");
+        AssertHomogeneity(expected.Homogeneity, report.Homogeneity);
+    }
+
+    [Fact]
+    public void ThreeSeriesSlopeComparisonMatchesTheLibrary()
+    {
+        var miner = new GoldMiner(Quant, Qangio);
+        (string Title, string Set)[] requested =
+        [
+            ("LnDNcpv vs. LnDCac", "Eta"),
+            ("LnDNcpv vs. LnDCac", "Theta"),
+            ("LnDNcpv vs. LnDCac", "Zeta")
+        ];
+        var report = ScatterSeries.Compare(miner, requested);
+        var fits = requested.Select(item => FitOnPlottedPoints(miner, item.Title, item.Set)).ToArray();
+        var expected = SlopeComparisons.CompareSlopes(fits, 0.95);
+
+        Assert.Equal(3, report.SeriesCount);
+        Assert.Equal(3, report.Pairs.Count);
+        Assert.Equal(expected.Pairwise.Count, report.Pairs.Count);
+        AssertPair(expected.Pairwise[0], report.Pairs[0], "Eta", "Theta", "LnDNcpv vs. LnDCac");
+        AssertPair(expected.Pairwise[1], report.Pairs[1], "Eta", "Zeta", "LnDNcpv vs. LnDCac");
+        AssertPair(expected.Pairwise[2], report.Pairs[2], "Theta", "Zeta", "LnDNcpv vs. LnDCac");
+        Assert.Equal(new[] { 0, 1 }, new[] { report.Pairs[0].IndexA, report.Pairs[0].IndexB });
+        Assert.Equal(new[] { 0, 2 }, new[] { report.Pairs[1].IndexA, report.Pairs[1].IndexB });
+        Assert.Equal(new[] { 1, 2 }, new[] { report.Pairs[2].IndexA, report.Pairs[2].IndexB });
+        AssertHomogeneity(expected.Homogeneity, report.Homogeneity);
+        Assert.NotNull(report.Homogeneity.CommonSlope);
+        Assert.Equal(expected.Homogeneity.CommonSlope, report.Homogeneity.CommonSlope);
+    }
+
+    [Fact]
+    public void UndefinedSlopeComparisonIsNullInThePayload()
+    {
+        var flat = new RegressionPvalue(new List<(double x, double y)> { (1, 2), (1, 3), (1, 4) });
+        var line = new RegressionPvalue(new List<(double x, double y)> { (1, 2), (2, 3), (3, 5), (4, 4) });
+        var different = new RegressionPvalue(new List<(double x, double y)> { (1, 1), (2, 4), (3, 6), (4, 9) });
+        var expected = SlopeComparisons.CompareSlopes([flat, line, different], 0.95);
+        (string Title, string Set)[] labels =
+        [
+            ("flat vs x", "Eta"),
+            ("line vs x", "Theta"),
+            ("other vs x", "Zeta")
+        ];
+        var report = ScatterSeries.ToReport(expected, labels, 0.95);
+
+        Assert.Equal(3, report.Pairs.Count);
+        Assert.True(double.IsNaN(expected.Pairwise[0].Difference));
+        Assert.Null(report.Pairs[0].Difference);
+        Assert.Null(report.Pairs[0].StandardError);
+        Assert.Null(report.Pairs[0].T);
+        Assert.Null(report.Pairs[0].Df);
+        Assert.Null(report.Pairs[0].P);
+        Assert.Null(report.Pairs[0].CiLower);
+        Assert.Null(report.Pairs[0].CiUpper);
+        Assert.Equal("Eta", report.Pairs[0].SetA);
+        Assert.Equal("flat vs x", report.Pairs[0].TitleA);
+        Assert.Equal("Theta", report.Pairs[0].SetB);
+        Assert.Equal("line vs x", report.Pairs[0].TitleB);
+        Assert.NotEqual(report.Pairs[0].TitleA, report.Pairs[0].TitleB);
+        AssertPair(expected.Pairwise[2], report.Pairs[2], "Theta", "Zeta", "");
+
+        var json = JsonSerializer.Serialize(report, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        using var document = JsonDocument.Parse(json);
+        var first = document.RootElement.GetProperty("pairs")[0];
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("difference").ValueKind);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("p").ValueKind);
+        Assert.True(document.RootElement.TryGetProperty("homogeneity", out var homogeneity));
+        Assert.True(homogeneity.TryGetProperty("commonSlope", out _));
+        Assert.False(first.TryGetProperty("adjustedPValue", out _));
+    }
+
+    [Fact]
     public void LevelOutsideZeroToOneIsRefused()
     {
         var miner = new GoldMiner(Quant, Qangio);
         var error = Assert.Throws<ArgumentException>(() => ScatterSeries.Build(miner, "LnNcpv1 vs. LnCac0", "Beta", 1.2));
         Assert.Contains("between 0 and 1", error.Message);
+    }
+
+    private static RegressionPvalue FitOnPlottedPoints(GoldMiner miner, string title, string set)
+    {
+        var series = ScatterSeries.Build(miner, title, set);
+        return new RegressionPvalue(series.Points.Select(point => (point.X, point.Y)).ToList());
+    }
+
+    private static void AssertPair(SlopeComparison expected, ScatterSlopePair actual, string setA, string setB, string title)
+    {
+        Assert.Equal(expected.IndexA, actual.IndexA);
+        Assert.Equal(expected.IndexB, actual.IndexB);
+        Assert.Equal(setA, actual.SetA);
+        Assert.Equal(setB, actual.SetB);
+        if (title.Length > 0)
+        {
+            Assert.Equal(title, actual.TitleA);
+            Assert.Equal(title, actual.TitleB);
+        }
+        AssertFinite(expected.Difference, actual.Difference);
+        AssertFinite(expected.StandardError, actual.StandardError);
+        AssertFinite(expected.TStatistic, actual.T);
+        AssertFinite(expected.DegreesOfFreedom, actual.Df);
+        AssertFinite(expected.PValue, actual.P);
+        AssertFinite(expected.CiLower, actual.CiLower);
+        AssertFinite(expected.CiUpper, actual.CiUpper);
+    }
+
+    private static void AssertHomogeneity(SlopeHomogeneityResult expected, ScatterSlopeHomogeneity actual)
+    {
+        AssertFinite(expected.FStatistic, actual.F);
+        AssertFinite(expected.Df1, actual.Df1);
+        AssertFinite(expected.Df2, actual.Df2);
+        AssertFinite(expected.PValue, actual.P);
+        AssertFinite(expected.CommonSlope, actual.CommonSlope);
+        Assert.Equal(expected.GroupIndices, actual.GroupIndices);
+    }
+
+    private static void AssertFinite(double expected, double? actual)
+    {
+        if (double.IsFinite(expected))
+            Assert.Equal(expected, actual);
+        else
+            Assert.Null(actual);
     }
 
     private static void CompareWithStatsModels(ScatterResult series, double xAtMean)
