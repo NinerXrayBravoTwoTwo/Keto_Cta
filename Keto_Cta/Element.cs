@@ -5,10 +5,7 @@ namespace Keto_Cta;
 //     set definitions
 // 
 //       isZeta = v2.Tps < v1.Tps
-//            or v2.Cac < v1.Cac
-//            or v2.Ncpv < v1.Ncpv
-//            or v2.Tcpv < v1.Tcpv
-//            or v2.Pav < v1.Pav;
+//            or v2.Cac < v1.Cac;
 //
 // Definitions based on the provided sets and conditions:
 //     • Ω : Omega, All participants
