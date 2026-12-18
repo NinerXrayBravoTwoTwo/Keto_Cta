@@ -166,6 +166,17 @@ button:disabled { opacity: 0.55; cursor: wait; }
 
 .scatter-stat dd { margin: 0; font-variant-numeric: tabular-nums; }
 
+.scatter-slopes { margin-top: 0.75rem; }
+.scatter-slopes > h2 { margin: 0 0 0.35rem; }
+.scatter-slope-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.75rem;
+}
+.scatter-slope h2 { flex-wrap: wrap; }
+.scatter-homogeneity { grid-column: 1 / -1; }
+.slope-note { margin: 0.45rem 0 0; }
+
 .legend { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0.25rem 0 0; }
 .legend span::before {
     content: "";

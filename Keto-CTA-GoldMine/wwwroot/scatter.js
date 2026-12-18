@@ -22,6 +22,7 @@ const legendPlaces = {
 const seriesEl = document.getElementById("series");
 const addButton = document.getElementById("add");
 const statsEl = document.getElementById("statsCards");
+const slopeEl = document.getElementById("slopeCards");
 const messageEl = document.getElementById("message");
 const themeButton = document.getElementById("theme");
 const pngButton = document.getElementById("png");
@@ -32,6 +33,7 @@ const legendEl = document.getElementById("legend");
 let chart;
 let residualChart;
 let drawn = [];
+let slopeReport = null;
 let levelParam = new URLSearchParams(location.search).get("level");
 
 syncThemeButton();
@@ -51,14 +53,14 @@ addButton.addEventListener("click", () => {
 
 document.getElementById("showResiduals").addEventListener("change", () => {
     syncPngResiduals();
-    if (drawn.length) draw(drawn);
+    if (drawn.length) draw(drawn, slopeReport);
 });
 syncPngResiduals();
-document.getElementById("meanBand").addEventListener("change", () => { if (drawn.length) draw(drawn); });
-document.getElementById("predictionBand").addEventListener("change", () => { if (drawn.length) draw(drawn); });
+document.getElementById("meanBand").addEventListener("change", () => { if (drawn.length) draw(drawn, slopeReport); });
+document.getElementById("predictionBand").addEventListener("change", () => { if (drawn.length) draw(drawn, slopeReport); });
 legendEl.addEventListener("change", () => {
     rememberLegend(legendEl.value);
-    if (drawn.length) draw(drawn);
+    if (drawn.length) draw(drawn, slopeReport);
 });
 
 themeButton.addEventListener("click", () => {
@@ -67,7 +69,7 @@ themeButton.addEventListener("click", () => {
     else delete document.documentElement.dataset.theme;
     try { localStorage.setItem("keto-theme", next); } catch (error) { /* private mode */ }
     syncThemeButton();
-    if (drawn.length) draw(drawn);
+    if (drawn.length) draw(drawn, slopeReport);
 });
 
 pngButton.addEventListener("click", () => {
@@ -179,9 +181,19 @@ async function plot() {
         messageEl.textContent = errors[0] || "No series.";
         pngButton.disabled = true;
         csvButton.disabled = true;
+        slopeReport = null;
+        paintSlopes([], null, "");
         return;
     }
-    draw(series);
+    let slopes = null;
+    if (series.length >= 2) {
+        try {
+            slopes = await loadSlopes(series);
+        } catch (error) {
+            errors.push(error.message);
+        }
+    }
+    draw(series, slopes);
     const query = new URLSearchParams({ title: series[0].title, set: series[0].set });
     if (series[1]) {
         query.set("title2", series[1].title);
@@ -197,6 +209,23 @@ async function plot() {
     messageEl.textContent = errors.length ? errors.join(" ") : series.map(item => `${item.set}: N=${item.fit.n}`).join(" · ");
 }
 
+async function loadSlopes(series) {
+    const query = new URLSearchParams({ title: series[0].title, set: series[0].set });
+    if (series[1]) {
+        query.set("title2", series[1].title);
+        query.set("set2", series[1].set);
+    }
+    if (series[2]) {
+        query.set("title3", series[2].title);
+        query.set("set3", series[2].set);
+    }
+    if (levelParam) query.set("level", levelParam);
+    const response = await fetch("/api/scatter/slopes?" + query.toString());
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || body.title || response.statusText);
+    return body;
+}
+
 async function loadSeries(title, set) {
     const query = new URLSearchParams({ title, set });
     if (levelParam) query.set("level", levelParam);
@@ -206,8 +235,9 @@ async function loadSeries(title, set) {
     return body;
 }
 
-function draw(series) {
+function draw(series, slopes) {
     drawn = series;
+    slopeReport = slopes || null;
     const theme = currentTheme();
     const datasets = [];
     series.forEach((item, index) => {
@@ -286,6 +316,7 @@ function draw(series) {
         plugins: [backgroundPlugin]
     });
     paintStats(series);
+    paintSlopes(series, slopeReport);
     pngButton.disabled = false;
     csvButton.disabled = false;
     drawResiduals(series);
@@ -497,6 +528,110 @@ function paintStats(series) {
     }));
 }
 
+function paintSlopes(series, report) {
+    if (!report || series.length < 2) {
+        slopeEl.hidden = true;
+        slopeEl.replaceChildren();
+        return;
+    }
+    slopeEl.hidden = false;
+    const heading = document.createElement("h2");
+    heading.textContent = "Slope comparisons";
+    const grid = document.createElement("div");
+    grid.className = "scatter-slope-grid";
+    for (const pair of report.pairs || [])
+        grid.append(slopeCard(series, pair, report.level));
+    if (report.seriesCount >= 3 && report.homogeneity)
+        grid.append(homogeneityCard(series, report.homogeneity));
+    const note = document.createElement("p");
+    note.className = "slope-note";
+    note.textContent = slopeNote(report);
+    slopeEl.replaceChildren(heading, grid, note);
+}
+
+function slopeCard(series, pair, level) {
+    const card = document.createElement("article");
+    card.className = "scatter-stat scatter-slope";
+    const heading = document.createElement("h2");
+    heading.append(swatchFor(series, pair.indexB), document.createTextNode(" − "), swatchFor(series, pair.indexA), document.createTextNode(" " + pairLabel(pair)));
+    const title = document.createElement("p");
+    title.className = "stat-title";
+    title.textContent = pair.titleA === pair.titleB ? pair.titleA : `${pair.titleB} − ${pair.titleA}`;
+    const list = document.createElement("dl");
+    for (const [name, value] of slopeRows(pair, level)) {
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = name;
+        dd.textContent = value;
+        list.append(dt, dd);
+    }
+    card.append(heading, title, list);
+    return card;
+}
+
+function homogeneityCard(series, homogeneity) {
+    const card = document.createElement("article");
+    card.className = "scatter-stat scatter-homogeneity";
+    const heading = document.createElement("h2");
+    heading.textContent = "Slope homogeneity";
+    const title = document.createElement("p");
+    title.className = "stat-title";
+    const used = homogeneity.groupIndices || [];
+    title.textContent = used.length === series.length
+        ? "All plotted series"
+        : "Groups used: " + used.map(index => series[index] ? series[index].set : index).join(", ");
+    const list = document.createElement("dl");
+    const rows = [
+        ["F", numberStat(homogeneity, "f")],
+        ["df1", integerStat(homogeneity, "df1")],
+        ["df2", integerStat(homogeneity, "df2")],
+        ["p", pStat(homogeneity, "p")],
+        ["Common slope", numberStat(homogeneity, "commonSlope")]
+    ];
+    for (const [name, value] of rows) {
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = name;
+        dd.textContent = value;
+        list.append(dt, dd);
+    }
+    card.append(heading, title, list);
+    return card;
+}
+
+function slopeRows(pair, level) {
+    return [
+        ["Difference", numberStat(pair, "difference")],
+        ["SE", numberStat(pair, "standardError")],
+        ["t", numberStat(pair, "t")],
+        ["df", integerStat(pair, "df")],
+        ["p", pStat(pair, "p")],
+        [`CI (${confidenceLabel(level)})`, ciText(pair, "ciLower", "ciUpper")]
+    ];
+}
+
+function pairLabel(pair) {
+    const differ = pair.titleA !== pair.titleB;
+    const left = differ ? `${pair.setA}: ${pair.titleA}` : pair.setA;
+    const right = differ ? `${pair.setB}: ${pair.titleB}` : pair.setB;
+    return `${right} − ${left}`;
+}
+
+function slopeNote(report) {
+    const pooling = report.pooling === "Pairwise" ? "pairwise residual variance" : (report.pooling || "—");
+    const adjustment = report.adjustment === "None" ? "no multiple-testing adjustment" : (report.adjustment || "—");
+    return `Difference is the later slope minus the earlier slope. ${pooling}, ${adjustment}.`;
+}
+
+function swatchFor(series, index) {
+    const swatch = document.createElement("span");
+    swatch.className = "swatch";
+    const style = series[index] ? seriesStyle(series, index) : null;
+    swatch.style.background = style ? style.fill : "transparent";
+    swatch.style.borderColor = style ? style.ink : "transparent";
+    return swatch;
+}
+
 function withAlpha(hex, alpha) {
     const value = parseInt(hex.slice(1), 16);
     return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
@@ -602,6 +737,7 @@ function scatterPng() {
     const top = chart.canvas;
     const width = top.width;
     const stats = statsImage(width);
+    const slopes = slopeReport ? slopeImage(width) : null;
     const includeResiduals = document.getElementById("pngResiduals").checked
         && document.getElementById("showResiduals").checked
         && residualChart
@@ -612,16 +748,86 @@ function scatterPng() {
         bottom = residualChart.canvas;
         bottomHeight = Math.round(bottom.height * (width / bottom.width));
     }
+    const slopeHeight = slopes ? slopes.height : 0;
     const out = document.createElement("canvas");
     out.width = width;
-    out.height = top.height + stats.height + bottomHeight;
+    out.height = top.height + stats.height + slopeHeight + bottomHeight;
     const ctx = out.getContext("2d");
     ctx.fillStyle = currentTheme().bg;
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.drawImage(top, 0, 0, width, top.height);
     ctx.drawImage(stats, 0, top.height);
-    if (bottom) ctx.drawImage(bottom, 0, top.height + stats.height, width, bottomHeight);
+    if (slopes) ctx.drawImage(slopes, 0, top.height + stats.height);
+    if (bottom) ctx.drawImage(bottom, 0, top.height + stats.height + slopeHeight, width, bottomHeight);
     return out.toDataURL("image/png");
+}
+
+function slopeImage(width) {
+    const theme = currentTheme();
+    const dpr = chart.canvas.width / Math.max(chart.canvas.clientWidth, 1);
+    const cssWidth = chart.canvas.clientWidth;
+    const pairs = slopeReport.pairs || [];
+    const count = Math.max(pairs.length, 1);
+    const gap = 12;
+    const cardWidth = (cssWidth - gap * (count + 1)) / count;
+    const lineHeight = 16;
+    const cardHeight = 52 + slopeRows({}, slopeReport.level).length * lineHeight + 12;
+    const showHomogeneity = slopeReport.seriesCount >= 3 && slopeReport.homogeneity;
+    const homogeneityHeight = showHomogeneity ? 52 + 5 * lineHeight + 12 : 0;
+    const cssHeight = 28 + cardHeight + (showHomogeneity ? gap + homogeneityHeight : 0) + 28;
+    const image = document.createElement("canvas");
+    image.width = width;
+    image.height = Math.max(1, Math.round(cssHeight * dpr));
+    const ctx = image.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+    ctx.fillStyle = theme.text;
+    ctx.font = "600 16px Segoe UI, sans-serif";
+    ctx.fillText("Slope comparisons", gap, 20);
+    pairs.forEach((pair, index) => {
+        const x = gap + index * (cardWidth + gap);
+        paintSlopeCard(ctx, theme, x, 32, cardWidth, cardHeight, pairLabel(pair), pair.titleA === pair.titleB ? pair.titleA : `${pair.titleB} − ${pair.titleA}`, slopeRows(pair, slopeReport.level), seriesStyle(drawn, pair.indexB).ink);
+    });
+    if (showHomogeneity) {
+        const used = slopeReport.homogeneity.groupIndices || [];
+        const caption = used.length === drawn.length
+            ? "All plotted series"
+            : "Groups used: " + used.map(index => drawn[index] ? drawn[index].set : index).join(", ");
+        const rows = [
+            ["F", numberStat(slopeReport.homogeneity, "f")],
+            ["df1", integerStat(slopeReport.homogeneity, "df1")],
+            ["df2", integerStat(slopeReport.homogeneity, "df2")],
+            ["p", pStat(slopeReport.homogeneity, "p")],
+            ["Common slope", numberStat(slopeReport.homogeneity, "commonSlope")]
+        ];
+        paintSlopeCard(ctx, theme, gap, 32 + cardHeight + gap, cssWidth - gap * 2, homogeneityHeight, "Slope homogeneity", caption, rows, theme.muted);
+    }
+    ctx.font = "12px Segoe UI, sans-serif";
+    ctx.fillStyle = theme.muted;
+    ctx.fillText(slopeNote(slopeReport), gap, cssHeight - 10);
+    return image;
+}
+
+function paintSlopeCard(ctx, theme, x, y, cardWidth, cardHeight, heading, title, rows, accent) {
+    ctx.fillStyle = theme.panel || theme.bg;
+    ctx.fillRect(x, y, cardWidth, cardHeight);
+    ctx.fillStyle = accent;
+    ctx.fillRect(x, y, cardWidth, 4);
+    ctx.font = "600 14px Segoe UI, sans-serif";
+    ctx.fillStyle = theme.text;
+    ctx.fillText(heading, x + 10, y + 22);
+    ctx.font = "12px Segoe UI, sans-serif";
+    ctx.fillStyle = theme.muted;
+    ctx.fillText(title, x + 10, y + 38);
+    rows.forEach(([name, value], row) => {
+        const line = y + 58 + row * 16;
+        ctx.fillStyle = theme.muted;
+        ctx.fillText(name, x + 10, line);
+        ctx.fillStyle = theme.text;
+        const valueWidth = ctx.measureText(value).width;
+        ctx.fillText(value, x + cardWidth - 10 - valueWidth, line);
+    });
 }
 
 function statsImage(width) {

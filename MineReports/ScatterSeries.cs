@@ -80,6 +80,71 @@ public static class ScatterSeries
     }
 
     /// <summary>
+    /// Pairwise slope tests for the plotted series, from <see cref="SlopeComparisons.CompareSlopes(IEnumerable{RegressionPvalue}, double, SlopeVariancePooling, PValueAdjustment)"/>.
+    /// Pooling and adjustment stay at the library defaults (pairwise variance, no multiple-testing adjustment).
+    /// The confidence level is the chart's, so the interval matches the bands.
+    /// Every scatter fit is linear, so the slopes are in one space; a mismatched curve is the library's exception.
+    /// </summary>
+    public static ScatterSlopeReport Compare(GoldMiner miner, IReadOnlyList<(string Title, string Set)> series, double level = 0.95)
+    {
+        ArgumentNullException.ThrowIfNull(miner);
+        ArgumentNullException.ThrowIfNull(series);
+        if (series.Count is < 2 or > 3)
+            throw new ArgumentException("Slope comparisons need two or three series.");
+
+        var plotted = series.Select(item => Build(miner, item.Title, item.Set, level)).ToArray();
+        var fits = plotted
+            .Select(item => new RegressionPvalue(item.Points.Select(point => (point.X, point.Y)).ToList()))
+            .ToArray();
+        var compared = SlopeComparisons.CompareSlopes(fits, level);
+        return ToReport(compared, plotted.Select(item => (item.Title, item.Set)).ToArray(), level);
+    }
+
+    /// <summary>
+    /// The page's slope-comparison payload. Non-finite library numbers become null, which the page shows as NaN.
+    /// Adjusted p-values are not copied.
+    /// </summary>
+    public static ScatterSlopeReport ToReport(
+        SlopeComparisonResult compared,
+        IReadOnlyList<(string Title, string Set)> series,
+        double level)
+    {
+        ArgumentNullException.ThrowIfNull(compared);
+        ArgumentNullException.ThrowIfNull(series);
+        return new ScatterSlopeReport(
+            level,
+            compared.Pooling.ToString(),
+            compared.Adjustment.ToString(),
+            series.Count,
+            compared.Pairwise.Select(pair =>
+            {
+                var left = series[pair.IndexA];
+                var right = series[pair.IndexB];
+                return new ScatterSlopePair(
+                    pair.IndexA,
+                    pair.IndexB,
+                    left.Set,
+                    left.Title,
+                    right.Set,
+                    right.Title,
+                    Finite(pair.Difference),
+                    Finite(pair.StandardError),
+                    Finite(pair.TStatistic),
+                    Finite(pair.DegreesOfFreedom),
+                    Finite(pair.PValue),
+                    Finite(pair.CiLower),
+                    Finite(pair.CiUpper));
+            }).ToArray(),
+            new ScatterSlopeHomogeneity(
+                Finite(compared.Homogeneity.FStatistic),
+                Finite(compared.Homogeneity.Df1),
+                Finite(compared.Homogeneity.Df2),
+                Finite(compared.Homogeneity.PValue),
+                Finite(compared.Homogeneity.CommonSlope),
+                compared.Homogeneity.GroupIndices.ToArray()));
+    }
+
+    /// <summary>
     /// Diagnostics from a regression built on the plotted points. Ids follow DataPoints order.
     /// </summary>
     public static IReadOnlyList<ScatterResidual> ResidualRows(IReadOnlyList<string> ids, RegressionPvalue regression)
@@ -181,6 +246,37 @@ public sealed record ScatterResidual(
     double? Studentized,
     double? Leverage,
     double? CooksDistance);
+
+public sealed record ScatterSlopePair(
+    int IndexA,
+    int IndexB,
+    string SetA,
+    string TitleA,
+    string SetB,
+    string TitleB,
+    double? Difference,
+    double? StandardError,
+    double? T,
+    double? Df,
+    double? P,
+    double? CiLower,
+    double? CiUpper);
+
+public sealed record ScatterSlopeHomogeneity(
+    double? F,
+    double? Df1,
+    double? Df2,
+    double? P,
+    double? CommonSlope,
+    IReadOnlyList<int> GroupIndices);
+
+public sealed record ScatterSlopeReport(
+    double Level,
+    string Pooling,
+    string Adjustment,
+    int SeriesCount,
+    IReadOnlyList<ScatterSlopePair> Pairs,
+    ScatterSlopeHomogeneity Homogeneity);
 
 public sealed record ScatterResult(
     string Title,

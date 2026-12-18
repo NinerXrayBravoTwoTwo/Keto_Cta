@@ -58,6 +58,9 @@ public sealed class BackgroundMinerSession : IDisposable
     public ScatterResult Scatter(string title, string setName, double level = 0.95) =>
         ScatterSeries.Build(_miner, title, setName, level);
 
+    public ScatterSlopeReport ScatterSlopes(IReadOnlyList<(string Title, string Set)> series, double level = 0.95) =>
+        ScatterSeries.Compare(_miner, series, level);
+
     public string Stacked(IReadOnlyDictionary<string, string?> query) =>
         StackedSeries.FromQuery(_miner, query);
 
