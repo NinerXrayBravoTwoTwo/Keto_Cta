@@ -13,7 +13,7 @@ namespace Keto_Cta;
 //     • α : Alpha, { x ∈ Ω | ¬isZeta(x) }
 //     ◦ 89 participants (CAC and TPS stable or increasing)
 //     • ζ : Zeta, { x ∈ Ω | isZeta(x) }
-//     ◦ 11 participants (CAC or TPS decrease, “Unicorns”)
+//     ◦ 11 participants (CAC or TPS decrease)
 //     • β : Beta, { x ∈ α | cac1(x) ≠ 0 ∨ cac2(x) ≠ 0 }
 //     ◦ 40 participants (non-zero CAC in α)
 //     • γ : Gamma, { x ∈ α | cac1(x) = 0 ∧ cac2(x) = 0 }
@@ -26,7 +26,7 @@ namespace Keto_Cta;
 [Serializable]
 public enum LeafSetName
 {
-    Zeta = 1, // Unicorns
+    Zeta = 1, // Plaque regression
     Gamma = 2, // Zero CAC
     Theta = 3, // Smaller CAC increase  
     Eta = 4 // Larger CAC increase
@@ -38,7 +38,7 @@ public enum SetName
     Omega = 0, // All participants, Zeta U Gamma U Theta U Eta
     Alpha = 5, // Non-Zeta participants
     Beta = 6, // Non-Zeta with non-zero CAC, Alpha Except Beta
-    Zeta = 1, // Unicorns
+    Zeta = 1, // Plaque regression
     Gamma = 2, // Zero CAC in Alpha, Alpha exclude Gamma
     Theta = 3, // Smaller CAC increase in Beta
     Eta = 4, // Larger CAC increase in Beta
@@ -202,7 +202,7 @@ public class Element
     //LnTdCac is not valid since Td vars are already Ln transformed
 
     public bool IsBeta => IsAlpha && (Visits[0].Cac != 0 || Visits[1].Cac != 0);
-    public bool IsAlpha => MemberSet != LeafSetName.Zeta; // Not a Unicorn
+    public bool IsAlpha => MemberSet != LeafSetName.Zeta; // Not Plaque regression
 
     public bool IsZeta => MemberSet == LeafSetName.Zeta;
     public bool IsGamma => MemberSet == LeafSetName.Gamma;
@@ -218,7 +218,7 @@ public class Element
             //|| v2.Tcpv < v1.Tcpv
             //|| v2.Pav < v1.Pav
             )
-            return LeafSetName.Zeta; // Unicorns
+            return LeafSetName.Zeta; // Plaque regression
 
         if (v1.Cac == 0 && v2.Cac == 0) return LeafSetName.Gamma; // Zero CAC
 
