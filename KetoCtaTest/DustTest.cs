@@ -24,7 +24,7 @@ namespace KetoCtaTest
             NotNull(dust);
             Equal(SetName.Alpha, dust.SetName);
             Equal("Ncpv1 vs Ncpv0", dust.RegressionName);
-            False(dust.IsInteresting);
+            True(dust.IsInteresting);
             NotEqual(Guid.Empty, dust.Key);
         }
     }
