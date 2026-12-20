@@ -14,7 +14,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         PermutationsNcpvVsCac().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         PermutationsRank(VisitAttributes, ElementAttributes).ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         RatioVsDelta().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
-        //RootRatioMatrix().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         V1vsV0matrix().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         CoolMatrix().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         PermutationsA(VisitAttributes, ElementAttributes).ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
@@ -66,7 +65,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
 
     public void Clear()
     {
-        Success = _doneMineOperation = _isRatioMatrix = _isRatioVsDelta = _isV1vsV0matrix = _isCool = false;
+        Success = _doneMineOperation = _isRatioVsDelta = _isV1vsV0matrix = _isCool = false;
     }
 
     public bool Success { get; internal set; }
@@ -307,18 +306,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         return permutations.ToArray();
     }
 
-    private bool _isRatioMatrix;
-    //public string[] RootRatioMatrix()
-    //{
-    //    if (_isRatioMatrix) return [];
-    //    _isRatioMatrix = true;
-
-    //    var names = MineRegressionsWithGold.
-    //        PermutationsA(MineRegressionsWithGold.VisitAttributes, MineRegressionsWithGold.ElementAttributes);
-
-    //    return names.ToArray();
-    //}
-
     private bool _isV1vsV0matrix;
     public string[] V1vsV0matrix()
     {
@@ -399,7 +386,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         if (_isLnStudy)
             return [];
 
-        _isCool = true;
+        _isLnStudy = true;
 
         string[] names =
         [
