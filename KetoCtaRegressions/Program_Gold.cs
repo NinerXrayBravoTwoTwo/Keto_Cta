@@ -306,7 +306,7 @@ while (true)
         IEnumerable<string> newFilterTerms = [];
 
         if (result.SearchTerms is { Length: 0 })
-            Console.WriteLine($"No matrix mining operations were requested, 'visit', 'Delta' 'cool' 'LnStudy' 'mono', 'mine', 'whycac'");
+            Console.WriteLine($"No matrix mining operations were requested, 'visit', 'Delta' 'cool' 'LnStudy' 'mono', 'mine', 'whycac', 'ncpvvscac'");
 
         // var myDusts = new List<Dust>();
         foreach (var filter in result.SearchTerms)
@@ -318,9 +318,14 @@ while (true)
 
             switch (filter.ToLower())
             {// PermutationsNcpvVsCac
+                case "ncpvvscac":
+                    miner.PermutationsNcpvVsCac().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
+                    newFilterTerms = result.SearchTerms.Where(s => !s.Contains("ncpvvscac", StringComparison.OrdinalIgnoreCase));
+                    break;
+
                 case "whycac":
                     miner.PermutationsNcpvVsCac().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
-                    newFilterTerms = result.SearchTerms.Where(s => !s.Contains("visit", StringComparison.OrdinalIgnoreCase));
+                    newFilterTerms = result.SearchTerms.Where(s => !s.Contains("whycac", StringComparison.OrdinalIgnoreCase));
                     break;
 
                 case "visit":
