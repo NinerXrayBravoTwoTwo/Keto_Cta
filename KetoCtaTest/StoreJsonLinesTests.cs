@@ -34,25 +34,29 @@ public class StoreJsonLinesTests
                 RunId = runId,
                 TitleId = "title",
                 Title = "Cac1 vs. Cac0",
+                BaseTitle = "Cac1 vs. Cac0",
+                BaseTitleId = "title",
+                Model = "linear",
+                Transform = "(x, y)",
                 GroupId = "group",
                 Status = "ok",
                 NRaw = 2,
                 N = 2,
-                Slope = 1.25,
-                SlopeP = null
+                Linearized = new FitLinearized { Slope = 1.25, SlopeP = null }
             });
 
             var again = new JsonLinesResultStore(directory);
             Assert.Equal(runId, Assert.Single(again.ReadRuns()).RunId);
             Assert.Equal(["3", "17"], Assert.Single(again.ReadGroups()).MemberIds);
             var fit = Assert.Single(again.FitsForRun(runId));
-            Assert.Equal(1.25, fit.Slope);
-            Assert.Null(fit.SlopeP);
+            Assert.Equal(1.25, fit.Linearized?.Slope);
+            Assert.Null(fit.Linearized?.SlopeP);
             Assert.Single(again.FitsForTitle("title"));
 
             var fitLine = File.ReadAllLines(Path.Combine(directory, "fits.jsonl")).Single();
             Assert.DoesNotContain("NaN", fitLine);
             Assert.Contains("\"slope\":1.25", fitLine);
+            Assert.DoesNotContain("\"slope\":1.25,\"intercept\"", fitLine);
         }
         finally
         {
@@ -71,6 +75,10 @@ public class StoreJsonLinesTests
             RunId = "run",
             TitleId = "title",
             Title = "Cac1 vs. Cac0",
+            BaseTitle = "Cac1 vs. Cac0",
+            BaseTitleId = "title",
+            Model = "linear",
+            Transform = "(x, y)",
             GroupId = "group",
             Status = "ok"
         });

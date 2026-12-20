@@ -55,11 +55,17 @@ public sealed class GroupDeclaration
 public sealed class FitRecord
 {
     public string Type { get; set; } = "fit";
-    public int Schema { get; set; } = 1;
+    public int Schema { get; set; } = 2;
     public required string FitId { get; set; }
     public required string RunId { get; set; }
     public required string TitleId { get; set; }
     public required string Title { get; set; }
+    public required string BaseTitle { get; set; }
+    public required string BaseTitleId { get; set; }
+    public required string Model { get; set; }
+    public required string Transform { get; set; }
+    public Dictionary<string, string> ModelOptions { get; set; } = [];
+    public string? LrVersion { get; set; }
     public required string GroupId { get; set; }
     public required string Status { get; set; }
     public string? Message { get; set; }
@@ -67,6 +73,21 @@ public sealed class FitRecord
     public int NRaw { get; set; }
     public int N { get; set; }
     public int NExcluded { get; set; }
+    public FitParameter[] Parameters { get; set; } = [];
+    public FitLinearized? Linearized { get; set; }
+    public FitSums? Sums { get; set; }
+    public string? ResultHash { get; set; }
+}
+
+public sealed class FitParameter
+{
+    public required string Name { get; set; }
+    public double? Value { get; set; }
+    public required string Space { get; set; }
+}
+
+public sealed class FitLinearized
+{
     public double? Slope { get; set; }
     public double? Intercept { get; set; }
     public double? SlopeSE { get; set; }
@@ -78,8 +99,6 @@ public sealed class FitRecord
     public double? AdjRSquared { get; set; }
     public double? ResidualSE { get; set; }
     public double? Rmse { get; set; }
-    public FitSums? Sums { get; set; }
-    public string? ResultHash { get; set; }
 }
 
 public sealed class FitSums

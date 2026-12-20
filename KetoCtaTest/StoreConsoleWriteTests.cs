@@ -28,7 +28,7 @@ public class StoreConsoleWriteTests
             Assert.Equal(8, store.ReadGroups().Select(group => group.GroupId).Distinct().Count());
             var fits = store.FitsForRun(run.Run.RunId);
             Assert.Equal(16, fits.Count);
-            Assert.Contains(fits, fit => fit.Status == "ok" && fit.SlopeP is not null);
+            Assert.Contains(fits, fit => fit.Status == "ok" && fit.Linearized?.SlopeP is not null);
             Assert.Contains(fits, fit => fit.Status == "error");
             Assert.Equal("finished", store.ReadRuns().Last().Status);
             Assert.False(File.Exists("processed_dust.csv"));
