@@ -1,60 +1,5 @@
 namespace Keto_Cta;
 
-// <summary>
-//     The four current leaf sets of the Keto CTA data set in this subset partition
-//     set definitions
-// 
-//       isZeta = v2.Tps < v1.Tps
-//            or v2.Cac < v1.Cac;
-//
-// Definitions based on the provided sets and conditions:
-//     • Ω : Omega, All participants
-//     ◦ 100 participants
-//     • α : Alpha, { x ∈ Ω | ¬isZeta(x) }
-//     ◦ 89 participants (CAC and TPS stable or increasing)
-//     • ζ : Zeta, { x ∈ Ω | isZeta(x) }
-//     ◦ 11 participants (CAC or TPS decrease)
-//     • β : Beta, { x ∈ α | cac1(x) ≠ 0 ∨ cac2(x) ≠ 0 }
-//     ◦ 40 participants (non-zero CAC in α)
-//     • γ : Gamma, { x ∈ α | cac1(x) = 0 ∧ cac2(x) = 0 }
-//     ◦ 49 participants (zero CAC in α)
-//     • η : Eta, { x ∈ β | Δcac(x) &gt; 10 }
-//     ◦ 17 participants (larger CAC increase)
-//     • θ : Theta, { x ∈ β | Δcac(x) ≤ 10 }
-//     ◦ 23 participants (smaller CAC increase)
-// </summary>
-[Serializable]
-public enum LeafSetName
-{
-    Zeta = 1, // Plaque regression
-    Gamma = 2, // Zero CAC
-    Theta = 3, // Smaller CAC increase  
-    Eta = 4 // Larger CAC increase
-}
-
-[Serializable]
-public enum SetName
-{
-    Omega = 0, // All participants, Zeta U Gamma U Theta U Eta
-    Alpha = 5, // Non-Zeta participants
-    Beta = 6, // Non-Zeta with non-zero CAC, Alpha Except Beta
-    Zeta = 1, // Plaque regression
-    Gamma = 2, // Zero CAC in Alpha, Alpha exclude Gamma
-    Theta = 3, // Smaller CAC increase in Beta
-    Eta = 4, // Larger CAC increase in Beta
-    BetaUZeta = 7,  // Beta union Zeta Eta and Theta are closely related to the Zeta set in terms of CAC
-}
-
-// <summary>
-//     “Element”
-//     It depersonalizes the data, avoids implying transactional state,
-//     and aligns with the mathematical framework of your subset partition.
-//     The updated code reflects this change while maintaining the same
-//     functionality, ensuring clarity and precision in your terminology.
-//     I think this will make your project easier to reason about as it grows.
-//     It also avoids the potential confusion of using a term like "Participant" when the
-//     data does not actually contain personal information.
-// </summary>
 [Serializable]
 public class Element
 {
@@ -74,7 +19,7 @@ public class Element
         Id = id ?? throw new ArgumentNullException(nameof(id));
 
         Visits = visits;
-        MemberSet = ComputeSetState(visits[0], visits[1]);
+        MemberSet = SetRules.ComputeSetState(visits[0], visits[1]);
 
         DTps = MathUtils.Diff(Visits[0].Tps, Visits[1].Tps);
         DCac = MathUtils.Diff(Visits[0].Cac, Visits[1].Cac);
@@ -201,28 +146,13 @@ public class Element
 
     //LnTdCac is not valid since Td vars are already Ln transformed
 
-    public bool IsBeta => IsAlpha && (Visits[0].Cac != 0 || Visits[1].Cac != 0);
-    public bool IsAlpha => MemberSet != LeafSetName.Zeta; // Not Plaque regression
+    public bool IsBeta => SetRules.IsBeta(this);
+    public bool IsAlpha => SetRules.IsAlpha(this); // Not Plaque regression
 
-    public bool IsZeta => MemberSet == LeafSetName.Zeta;
-    public bool IsGamma => MemberSet == LeafSetName.Gamma;
-    public bool IsTheta => MemberSet == LeafSetName.Theta; // Smaller CAC increase
-    public bool IsEta => MemberSet == LeafSetName.Eta; // Larger CAC increase
-
-    private static LeafSetName ComputeSetState(Visit v1, Visit v2)
-    {
-        if (v2.Tps < v1.Tps || v2.Cac < v1.Cac)
-            return LeafSetName.Zeta; // Plaque regression
-
-        if (v1.Cac == 0 && v2.Cac == 0) return LeafSetName.Gamma; // Zero CAC
-
-        return (v2.Cac - v1.Cac) switch // Delta CAC
-        {
-            > 10 => LeafSetName.Eta,
-            <= 10 => LeafSetName.Theta,
-            _ => throw new NotImplementedException()
-        };
-    }
+    public bool IsZeta => SetRules.IsZeta(this);
+    public bool IsGamma => SetRules.IsGamma(this);
+    public bool IsTheta => SetRules.IsTheta(this); // Smaller CAC increase
+    public bool IsEta => SetRules.IsEta(this); // Larger CAC increase
 
     public override string ToString()
     {
