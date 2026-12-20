@@ -23,12 +23,13 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         return Success;
     }
 
+    private bool _isPermutationsNcpvVsCac;
     public string[] PermutationsNcpvVsCac()
     {
-        if (_isCool)
+        if (_isPermutationsNcpvVsCac)
             return [];
 
-        _isCool = true;
+        _isPermutationsNcpvVsCac = true;
 
         string[] names =
         [
@@ -423,7 +424,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         return names.ToArray();
     }
 
-    public static readonly string[] PresetNames = ["whycac", "visit", "delta", "cool", "lnstudy", "mono"];
+    public static readonly string[] PresetNames = ["whycac", "visit", "delta", "cool", "lnstudy", "mono", "ncpvvscac"];
 
     /// <summary>
     /// Titles for one console matrix command. Uses the same generators the console enqueues.
@@ -440,6 +441,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             "cool" => CoolMatrix(),
             "lnstudy" => LnStudy(),
             "mono" => ElemMono(),
+            "ncpvvscac" => PermutationsNcpvVsCac(),
             _ => throw new ArgumentException($"Unknown matrix '{name}'. Use {string.Join(", ", PresetNames)}.")
         };
     }
