@@ -191,6 +191,24 @@ async function plot() {
             slopes = await loadSlopes(series);
         } catch (error) {
             errors.push(error.message);
+            if (/same fit model/i.test(error.message)) {
+                if (chart) {
+                    chart.destroy();
+                    chart = null;
+                }
+                if (residualChart) {
+                    residualChart.destroy();
+                    residualChart = null;
+                }
+                drawn = [];
+                slopeReport = null;
+                paintSlopes([], null, "");
+                statsEl.replaceChildren();
+                messageEl.textContent = error.message;
+                pngButton.disabled = true;
+                csvButton.disabled = true;
+                return;
+            }
         }
     }
     draw(series, slopes);

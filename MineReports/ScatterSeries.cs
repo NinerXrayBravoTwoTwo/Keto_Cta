@@ -95,6 +95,7 @@ public static class ScatterSeries
             throw new ArgumentException("Slope comparisons need two or three series.");
 
         var plotted = series.Select(item => Build(miner, item.Title, item.Set, level)).ToArray();
+        RequireSameModel(plotted.Select(item => item.Title));
         var fits = plotted
             .Select(item => FitFromPoints(item.Points, TitleLanguage.Parse(item.Title).Fit))
             .ToArray();
@@ -222,6 +223,20 @@ public static class ScatterSeries
         if (parts.Length < 2)
             return (title.Trim(), "");
         return (parts[0].Trim(), parts[1].Trim());
+    }
+
+    private static void RequireSameModel(IEnumerable<string> titles)
+    {
+        FitModel? shared = null;
+        foreach (var title in titles)
+        {
+            var fit = TitleLanguage.Parse(title).Fit;
+            if (shared is null)
+                shared = fit;
+            else if (shared != fit)
+                throw new ArgumentException(
+                    $"Every scatter series must use the same fit model. '{title}' is {FitModifiers.ModelName(fit)}, not {FitModifiers.ModelName(shared.Value)}.");
+        }
     }
 
     private static double? Finite(double value) => double.IsFinite(value) ? value : null;
