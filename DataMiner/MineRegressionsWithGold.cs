@@ -423,7 +423,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         return names.ToArray();
     }
 
-    public static readonly string[] PresetNames = ["whycac", "visit", "ratio", "delta", "cool", "lnstudy", "mono"];
+    public static readonly string[] PresetNames = ["whycac", "visit", "delta", "cool", "lnstudy", "mono"];
 
     /// <summary>
     /// Titles for one console matrix command. Uses the same generators the console enqueues.
