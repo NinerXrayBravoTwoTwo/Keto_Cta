@@ -70,6 +70,8 @@
         .fit-scroll { overflow-x: auto; }
         .fit-scroll table { width: max-content; min-width: 100%; }
         .plane-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.4rem; vertical-align: -0.05rem; }
+        .leaf-legend { display: flex; flex-wrap: wrap; gap: 0.9rem 1.2rem; list-style: none; padding: 0; margin: 0.75rem 0 0; color: var(--muted); }
+        .leaf-legend i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: -0.05rem; border: 1px solid rgba(15, 23, 42, 0.45); }
         #fitStats h2 { margin-top: 0.2rem; }
         #fitStats h2 + .fit-scroll { margin-bottom: 1rem; }
         @media (max-width: 800px) {
@@ -139,6 +141,7 @@
                 <button type="button" id="camReset" class="secondary">Reset</button>
             </div>
             <p id="stereoNote" class="hint"></p>
+            <ul id="leafLegend" class="leaf-legend"></ul>
         </section>
         <section class="panel" id="fitStats" hidden>
             <h2>Fit statistics</h2>

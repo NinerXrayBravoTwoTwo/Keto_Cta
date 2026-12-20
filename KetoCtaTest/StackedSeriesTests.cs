@@ -108,7 +108,7 @@ public class StackedSeriesTests
     }
 
     [Fact]
-    public void PairingKeepsSubjectIdsAndUnpairedFitDoesNot()
+    public void PairingWritesDisplacementsAndUnpairedFitKeepsIdsAndLeaves()
     {
         var paired = JsonDocument.Parse(StackedSeries.FromQuery(Miner.Value, Query(pair: "true")));
         var loose = JsonDocument.Parse(StackedSeries.FromQuery(Miner.Value, Query(pair: "false")));
@@ -141,8 +141,12 @@ public class StackedSeriesTests
         Assert.Equal(overlap, displaced);
 
         Assert.Empty(loose.RootElement.GetProperty("displacements").EnumerateArray());
-        Assert.All(loose.RootElement.GetProperty("levels")[0].GetProperty("points").EnumerateArray(),
-            point => Assert.Equal(JsonValueKind.Null, point.GetProperty("id").ValueKind));
+        Assert.Empty(loose.RootElement.GetProperty("unpairedCounts").EnumerateArray());
+        Assert.All(loose.RootElement.GetProperty("levels")[0].GetProperty("points").EnumerateArray(), point =>
+        {
+            Assert.False(string.IsNullOrEmpty(point.GetProperty("id").GetString()));
+            Assert.Contains(point.GetProperty("set").GetString(), LeafMembership.Priority);
+        });
     }
 
     [Fact]

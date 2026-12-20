@@ -12,6 +12,16 @@ const setColors = {
     Beta: "#fb923c",
     BetaUZeta: "#5eead4"
 };
+// Point colors follow the stereogram leaves. Level lines keep setColors above,
+// including Zeta #f5d76e and Gamma #93c5fd.
+const leafColors = {
+    Eta: "#86efac",
+    Theta: "#d8b4fe",
+    Zeta: "#fde047",
+    Gamma: "#7dd3fc"
+};
+const defaultDot = "#38bdf8";
+const leafLegendEl = document.getElementById("leafLegend");
 
 const levelsEl = document.getElementById("levels");
 const messageEl = document.getElementById("message");
@@ -391,8 +401,60 @@ function titleCell(color, title) {
     return cell;
 }
 
+function leafById(result) {
+    const map = new Map();
+    for (const level of result.levels || []) {
+        for (const point of level.points || []) {
+            if (point.id && point.set)
+                map.set(point.id, point.set);
+        }
+    }
+    return map;
+}
+
+function leafOf(point, leaves) {
+    if (point.set) return point.set;
+    if (point.id && leaves.has(point.id)) return leaves.get(point.id);
+    return null;
+}
+
+function colorForLeaf(set) {
+    return leafColors[set] || defaultDot;
+}
+
+function paintLeafLegend(result) {
+    const leaves = leafById(result);
+    const seen = new Set();
+    const counts = { Eta: 0, Theta: 0, Zeta: 0, Gamma: 0 };
+    let other = 0;
+    for (const level of result.levels || []) {
+        for (const point of level.points || []) {
+            const key = point.id || null;
+            if (key) {
+                if (seen.has(key)) continue;
+                seen.add(key);
+            }
+            const name = leafOf(point, leaves);
+            if (Object.prototype.hasOwnProperty.call(counts, name)) counts[name] += 1;
+            else other += 1;
+        }
+    }
+    const items = Object.entries(counts).map(([name, count]) => legendItem(name, count, leafColors[name]));
+    if (other) items.push(legendItem("Other", other, defaultDot));
+    leafLegendEl.replaceChildren(...items);
+}
+
+function legendItem(name, count, color) {
+    const item = document.createElement("li");
+    const swatch = document.createElement("i");
+    swatch.style.background = color;
+    item.append(swatch, document.createTextNode(`${name} ${count}`));
+    return item;
+}
+
 function draw(result) {
     fillLevelStats(result);
+    paintLeafLegend(result);
     syncStage();
     const theme = currentTheme();
     const anaglyph = stereoMode() === "anaglyph";
@@ -417,6 +479,7 @@ function buildTraces(result) {
     const showMean = document.getElementById("showMean").checked;
     const showPrediction = document.getElementById("showPrediction").checked;
 
+    const leaves = leafById(result);
     (result.levels || []).forEach((level, index) => {
         const color = colorForLevel(index);
         const name = level.label || ("Level " + (index + 1));
@@ -433,12 +496,12 @@ function buildTraces(result) {
                 type: "scatter3d",
                 mode: "markers",
                 name,
-                showlegend: claim(),
+                showlegend: false,
                 x: points.map(point => point.x),
                 y: points.map(point => point.y),
                 z: points.map(() => level.z),
-                text: points.map(point => point.id || ""),
-                marker: { color, size: 4 },
+                text: points.map(point => [point.id, leafOf(point, leaves)].filter(Boolean).join(" ")),
+                marker: { color: points.map(point => colorForLeaf(leafOf(point, leaves))), size: 4 },
                 hovertemplate: "%{text}<br>x=%{x:.4f}<br>y=%{y:.4f}<br>z=%{z}<extra>" + name + "</extra>"
             });
         }
@@ -451,6 +514,19 @@ function buildTraces(result) {
         if (showPrediction) {
             pushLine(traces, level, color, name + " prediction", point => point.predictionLower, 2, 0.85, 0.16, claim);
             pushLine(traces, level, color, name + " prediction", point => point.predictionUpper, 2, 0.85, 0.16, () => false);
+        }
+        if (legend) {
+            traces.push({
+                type: "scatter3d",
+                mode: "markers",
+                name,
+                showlegend: true,
+                x: [null],
+                y: [null],
+                z: [null],
+                marker: { color, size: 4 },
+                hoverinfo: "skip"
+            });
         }
     });
     return traces;
