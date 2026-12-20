@@ -1,0 +1,108 @@
+namespace DataMiner.TitleGrammar;
+
+public enum RankKind
+{
+    None = 0,
+    RankA = 1,
+    RankD = 2
+}
+
+public enum UnaryOperator
+{
+    Plus,
+    Minus
+}
+
+public enum BinaryOperator
+{
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Power
+}
+
+public abstract record TitleExpr
+{
+    public required int Column { get; init; }
+}
+
+public sealed record NumberExpr : TitleExpr
+{
+    public required double Value { get; init; }
+    public required string Lexeme { get; init; }
+}
+
+public sealed record VariableExpr : TitleExpr
+{
+    public required string RawName { get; init; }
+    public string? CanonicalName { get; init; }
+    public int? VisitIndex { get; init; }
+    public SetRef? Set { get; init; }
+}
+
+public sealed record SetRef
+{
+    public required string RawName { get; init; }
+    public string? CanonicalName { get; init; }
+    public required int TransitionIndex { get; init; }
+    public required int Column { get; init; }
+}
+
+public sealed record CallExpr : TitleExpr
+{
+    public required string RawName { get; init; }
+    public string? CanonicalName { get; init; }
+    public required IReadOnlyList<TitleExpr> Arguments { get; init; }
+}
+
+public sealed record UnaryExpr : TitleExpr
+{
+    public required UnaryOperator Operator { get; init; }
+    public required TitleExpr Operand { get; init; }
+}
+
+public sealed record BinaryExpr : TitleExpr
+{
+    public required BinaryOperator Operator { get; init; }
+    public required TitleExpr Left { get; init; }
+    public required TitleExpr Right { get; init; }
+}
+
+public sealed record GroupExpr : TitleExpr
+{
+    public required TitleExpr Inner { get; init; }
+}
+
+public abstract record TitleSide
+{
+    public required int Column { get; init; }
+}
+
+public sealed record RankSide : TitleSide
+{
+    public required RankKind Rank { get; init; }
+    public required string RawName { get; init; }
+}
+
+public sealed record ExprSide : TitleSide
+{
+    public required TitleExpr Expression { get; init; }
+}
+
+public sealed record ParsedTitle
+{
+    public required string Source { get; init; }
+    public required TitleSide Dependent { get; init; }
+    public required TitleSide Regressor { get; init; }
+    public required string CanonicalDependent { get; init; }
+    public required string CanonicalRegressor { get; init; }
+    public required string CanonicalTitle { get; init; }
+    public required string TitleId { get; init; }
+
+    public bool IsRank => Dependent is RankSide || Regressor is RankSide;
+
+    public RankKind DependentRank => Dependent is RankSide rank ? rank.Rank : RankKind.None;
+
+    public RankKind RegressorRank => Regressor is RankSide rank ? rank.Rank : RankKind.None;
+}
