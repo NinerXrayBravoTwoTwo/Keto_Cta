@@ -25,11 +25,7 @@ public class DatasetLoaderTests
         Assert.Equal(100, subjects.Count);
         Assert.Equal("1", subjects[0].Id);
         Assert.Equal("100", subjects[99].Id);
-        Assert.All(subjects, subject => Assert.Equal(2, subject.Visits.Count));
-        Assert.Equal("V1", subjects[0].Visits[0].Id);
-        Assert.Equal("V2", subjects[0].Visits[1].Id);
-        Assert.Null(subjects[0].Visits[0].VisitDate);
-        Assert.Null(subjects[0].Visits[1].VisitDate);
+        Assert.All(subjects, subject => Assert.Equal(2, subject.VisitCount));
     }
 
     [Fact]
@@ -37,27 +33,27 @@ public class DatasetLoaderTests
     {
         var subject = DatasetLoader.LoadSubjects(Quant)[0];
 
-        Assert.Equal(0, subject.Visits[0].Tps);
-        Assert.Equal(0, subject.Visits[1].Tps);
-        Assert.Equal(0, subject.Visits[0].Cac);
-        Assert.Equal(0, subject.Visits[1].Cac);
-        Assert.Equal(9.3, subject.Visits[0].Ncpv);
-        Assert.Equal(18.8, subject.Visits[1].Ncpv);
-        Assert.Equal(0.004, subject.Visits[0].Pav);
-        Assert.Equal(0.007, subject.Visits[1].Pav);
-        Assert.True(double.IsNaN(subject.Visits[0].Qangio));
-        Assert.True(double.IsNaN(subject.Visits[0].Heartflow));
+        Assert.Equal(0, subject.Get("Tps", 0));
+        Assert.Equal(0, subject.Get("Tps", 1));
+        Assert.Equal(0, subject.Get("Cac", 0));
+        Assert.Equal(0, subject.Get("Cac", 1));
+        Assert.Equal(9.3, subject.Get("Ncpv", 0));
+        Assert.Equal(18.8, subject.Get("Ncpv", 1));
+        Assert.Equal(0.004, subject.Get("Pav", 0));
+        Assert.Equal(0.007, subject.Get("Pav", 1));
+        Assert.True(double.IsNaN(subject.Get("Qangio", 0)));
+        Assert.True(double.IsNaN(subject.Get("Heartflow", 0)));
     }
 
     [Fact]
     public void GoldMinerStillJoinsQangioOnTheSameSubjects()
     {
         var miner = new GoldMiner(Quant, Qangio);
-        var withQangio = miner.Omega.Where(e => !double.IsNaN(e.Visits[0].Qangio)).Select(e => e.Id).ToArray();
+        var withQangio = miner.Omega.Where(e => !double.IsNaN(e.Get("Qangio", 0))).Select(e => e.Id).ToArray();
 
         Assert.Equal(["2", "48", "53", "82", "85", "86", "87", "93", "96", "100"], withQangio);
-        Assert.Equal(14, miner.Omega.Single(e => e.Id == "2").Visits[0].Qangio);
-        Assert.Equal(14, miner.Omega.Single(e => e.Id == "2").Visits[1].Qangio);
+        Assert.Equal(14, miner.Omega.Single(e => e.Id == "2").Get("Qangio", 0));
+        Assert.Equal(14, miner.Omega.Single(e => e.Id == "2").Get("Qangio", 1));
     }
 
     [Fact]
@@ -69,16 +65,16 @@ public class DatasetLoaderTests
 
         var subject = LoadText(header, row)[0];
 
-        Assert.Equal(2, subject.Visits[0].Tps);
-        Assert.Equal(3, subject.Visits[1].Tps);
-        Assert.Equal(27, subject.Visits[0].Cac);
-        Assert.Equal(41, subject.Visits[1].Cac);
-        Assert.Equal(9.3, subject.Visits[0].Ncpv);
-        Assert.Equal(18.8, subject.Visits[1].Ncpv);
-        Assert.Equal(0.1, subject.Visits[0].Tcpv);
-        Assert.Equal(0.2, subject.Visits[1].Tcpv);
-        Assert.Equal(0.004, subject.Visits[0].Pav);
-        Assert.Equal(0.007, subject.Visits[1].Pav);
+        Assert.Equal(2, subject.Get("Tps", 0));
+        Assert.Equal(3, subject.Get("Tps", 1));
+        Assert.Equal(27, subject.Get("Cac", 0));
+        Assert.Equal(41, subject.Get("Cac", 1));
+        Assert.Equal(9.3, subject.Get("Ncpv", 0));
+        Assert.Equal(18.8, subject.Get("Ncpv", 1));
+        Assert.Equal(0.1, subject.Get("Tcpv", 0));
+        Assert.Equal(0.2, subject.Get("Tcpv", 1));
+        Assert.Equal(0.004, subject.Get("Pav", 0));
+        Assert.Equal(0.007, subject.Get("Pav", 1));
     }
 
     [Fact]
@@ -91,20 +87,17 @@ public class DatasetLoaderTests
             "V2_Percent_Atheroma_Volume,V3_Percent_Atheroma_Volume,V1_Percent_Atheroma_Volume";
         const string row = "55,1,40,2,27,1,30.5,9.3,18.8,0.1,0.4,0.2,0.007,0.011,0.004";
 
-        var subjects = LoadText(header, row);
-        var element = subjects[0].ToElement();
+        var subject = LoadText(header, row)[0];
 
-        Assert.Equal(3, subjects[0].Visits.Count);
-        Assert.Equal(3, element.Visits.Count);
-        Assert.Equal("V3", element.Visits[2].Id);
-        Assert.Equal(2, element.Visits[2].Tps);
-        Assert.Equal(55, element.Visits[2].Cac);
-        Assert.Equal(30.5, element.Visits[2].Ncpv);
-        Assert.Equal(0.4, element.Visits[2].Tcpv);
-        Assert.Equal(0.011, element.Visits[2].Pav);
-        Assert.True(double.IsNaN(element.Visits[2].Qangio));
+        Assert.Equal(3, subject.VisitCount);
+        Assert.Equal(2, subject.Get("Tps", 2));
+        Assert.Equal(55, subject.Get("Cac", 2));
+        Assert.Equal(30.5, subject.Get("Ncpv", 2));
+        Assert.Equal(0.4, subject.Get("Tcpv", 2));
+        Assert.Equal(0.011, subject.Get("Pav", 2));
+        Assert.True(double.IsNaN(subject.Get("Qangio", 2)));
         // Set membership still uses visits 0 and 1 only: CAC 27 to 40 is Eta.
-        Assert.Equal(LeafSetName.Eta, element.MemberSet);
+        Assert.Equal(LeafSetName.Eta, subject.MemberSet);
     }
 
     [Theory]
@@ -117,9 +110,9 @@ public class DatasetLoaderTests
         var subjects = DatasetLoader.LoadSubjects(reader);
 
         Assert.Single(subjects);
-        Assert.Equal(9.3, subjects[0].Visits[0].Ncpv);
-        Assert.Equal(18.8, subjects[0].Visits[1].Ncpv);
-        Assert.Equal(0.007, subjects[0].Visits[1].Pav);
+        Assert.Equal(9.3, subjects[0].Get("Ncpv", 0));
+        Assert.Equal(18.8, subjects[0].Get("Ncpv", 1));
+        Assert.Equal(0.007, subjects[0].Get("Pav", 1));
     }
 
     [Fact]
@@ -131,7 +124,7 @@ public class DatasetLoaderTests
             File.WriteAllText(path, TwoVisitHeader + "\r\n" + TwoVisitRow + "\r\n", new UTF8Encoding(false));
             var subjects = DatasetLoader.LoadSubjects(path);
             Assert.Single(subjects);
-            Assert.Equal(0.004, subjects[0].Visits[0].Pav);
+            Assert.Equal(0.004, subjects[0].Get("Pav", 0));
         }
         finally
         {
@@ -176,12 +169,12 @@ public class DatasetLoaderTests
         Assert.Equal(2, subjects.Count);
         Assert.Equal("1", subjects[0].Id);
         Assert.Equal("3", subjects[1].Id);
-        Assert.Equal(1, subjects[1].Visits[0].Tps);
-        Assert.Equal(4, subjects[1].Visits[1].Cac);
+        Assert.Equal(1, subjects[1].Get("Tps", 0));
+        Assert.Equal(4, subjects[1].Get("Cac", 1));
     }
 
     [Fact]
-    public void BlankMeasureKeepsTodaysSkipBehavior()
+    public void BlankMeasureStaysMissingAndKeepsTheSubject()
     {
         var text = string.Join('\n',
             TwoVisitHeader,
@@ -191,8 +184,11 @@ public class DatasetLoaderTests
         using var reader = new StringReader(text);
         var subjects = DatasetLoader.LoadSubjects(reader);
 
-        Assert.Single(subjects);
-        Assert.Equal("2", subjects[0].Id);
+        Assert.Equal(2, subjects.Count);
+        Assert.Equal("1", subjects[0].Id);
+        Assert.True(double.IsNaN(subjects[0].Get("Ncpv", 0)));
+        Assert.Equal(18.8, subjects[0].Get("Ncpv", 1));
+        Assert.Equal("2", subjects[1].Id);
     }
 
     [Fact]

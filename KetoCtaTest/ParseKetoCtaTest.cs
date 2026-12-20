@@ -48,10 +48,10 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         var rGamma = RegressionDNcpvDCac(gammas, "Ncpv1 - Ncpv0 vs Cac1 - Cac0 - Gamma");
         var rTheta = RegressionDNcpvDCac(thetas, "Ncpv1 - Ncpv0 vs Cac1 - Cac0 - Theta");
         var rEta = RegressionDNcpvDCac(etas, "Ncpv1 - Ncpv0 vs Cac1 - Cac0 - Etas");
-        RegressionPvalue RegressionDNcpvDCac(IEnumerable<Element> targetElements, string label)
+        RegressionPvalue RegressionDNcpvDCac(IEnumerable<Subject> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
-            dataPoints.AddRange(targetElements.Select(item => (item.DNcpv, item.DCac)));
+            dataPoints.AddRange(targetElements.Select(item => ((item.Get("Ncpv", 1) - item.Get("Ncpv", 0)), (item.Get("Cac", 1) - item.Get("Cac", 0)))));
             var regression = new RegressionPvalue(dataPoints);
 
             testOutputHelper.WriteLine(Message(label, regression));
@@ -79,10 +79,10 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         var rTheta = RegressionLnDTpsLnDCac(thetas, "Theta");
         var rEta = RegressionLnDTpsLnDCac(etas, "Etas");
         return;
-        RegressionPvalue RegressionLnDTpsLnDCac(IEnumerable<Element> targetElements, string label)
+        RegressionPvalue RegressionLnDTpsLnDCac(IEnumerable<Subject> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
-            dataPoints.AddRange(targetElements.Select(item => (item.LnDTps, item.LnDCac)));
+            dataPoints.AddRange(targetElements.Select(item => (MathUtils.Ln(item.Get("Tps", 1) - item.Get("Tps", 0)), MathUtils.Ln(item.Get("Cac", 1) - item.Get("Cac", 0)))));
             var regression = new RegressionPvalue(dataPoints);
             testOutputHelper.WriteLine(Message(label, regression));
             return regression;
@@ -108,10 +108,10 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         var rTheta = RegressionLnDNcpvLnDCac(thetas, "Theta");
         var rEta = RegressionLnDNcpvLnDCac(etas, "Etas");
         return;
-        RegressionPvalue RegressionLnDNcpvLnDCac(IEnumerable<Element> targetElements, string label)
+        RegressionPvalue RegressionLnDNcpvLnDCac(IEnumerable<Subject> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
-            dataPoints.AddRange(targetElements.Select(item => (item.LnDPav, item.LnDCac)));
+            dataPoints.AddRange(targetElements.Select(item => (MathUtils.Ln(item.Get("Pav", 1) - item.Get("Pav", 0)), MathUtils.Ln(item.Get("Cac", 1) - item.Get("Cac", 0)))));
             var regression = new RegressionPvalue(dataPoints);
             testOutputHelper.WriteLine(Message(label, regression));
             return regression;
@@ -137,10 +137,10 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         var rTheta = RegressionLnDTcpvLnDCac(thetas, "Theta");
         var rEta = RegressionLnDTcpvLnDCac(etas, "Etas");
         return;
-        RegressionPvalue RegressionLnDTcpvLnDCac(IEnumerable<Element> targetElements, string label)
+        RegressionPvalue RegressionLnDTcpvLnDCac(IEnumerable<Subject> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
-            dataPoints.AddRange(targetElements.Select(item => (item.LnDTcpv, item.LnDCac)));
+            dataPoints.AddRange(targetElements.Select(item => (MathUtils.Ln(item.Get("Tcpv", 1) - item.Get("Tcpv", 0)), MathUtils.Ln(item.Get("Cac", 1) - item.Get("Cac", 0)))));
             var regression = new RegressionPvalue(dataPoints);
             testOutputHelper.WriteLine(Message(label, regression));
             return regression;
@@ -176,11 +176,11 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
 
         return;
 
-        RegressionPvalue RegressionLnNcpvLnDCac(IEnumerable<Element> targetElements, string label)
+        RegressionPvalue RegressionLnNcpvLnDCac(IEnumerable<Subject> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
 
-            dataPoints.AddRange(targetElements.Select(item => (item.LnDNcpv, LnDCp: item.LnDCac)));
+            dataPoints.AddRange(targetElements.Select(item => (MathUtils.Ln(item.Get("Ncpv", 1) - item.Get("Ncpv", 0)), LnDCp: MathUtils.Ln(item.Get("Cac", 1) - item.Get("Cac", 0)))));
 
             var regression = new RegressionPvalue(dataPoints);
 
@@ -218,7 +218,7 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         //// Stacked NCPV bar graph dumper
         //testOutputHelper.WriteLine("\n\index, v1.Ncpv, DNcpv,v1.LnNcpv, LnDNcpv");
         //foreach (var item in omegas)
-        //    testOutputHelper.WriteLine($"{item.Id},{item.Visits[0].Ncpv:F4}, {item.DNcpv:F4}, {item.Ln(item.Visits[0].Ncpv):F4}, {item.LnDNcpv:F4}");
+        //    testOutputHelper.WriteLine($"{item.Id},{item.Visits[0].Ncpv:F4}, {(item.Get("Ncpv", 1) - item.Get("Ncpv", 0)):F4}, {item.Ln(item.Visits[0].Ncpv):F4}, {MathUtils.Ln(item.Get("Ncpv", 1) - item.Get("Ncpv", 0)):F4}");
 
         testOutputHelper.WriteLine("\nZeta\n");
 
@@ -233,34 +233,37 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         // Lnv1.ncpv vs Lnv2.v2.Ncpv
         foreach (var item in zetas)
         {
-            var v1 = item.Visits[0];
-            var v2 = item.Visits[1];
             var sb = new StringBuilder();
+            var dTps = item.Get("Tps", 1) - item.Get("Tps", 0);
+            var dCac = item.Get("Cac", 1) - item.Get("Cac", 0);
+            var dNcpv = item.Get("Ncpv", 1) - item.Get("Ncpv", 0);
+            var dTcpv = item.Get("Tcpv", 1) - item.Get("Tcpv", 0);
+            var dPav = item.Get("Pav", 1) - item.Get("Pav", 0);
 
-            if (item.DTps < 0) sb.Append("Tps ");
-            if (item.DCac < 0) sb.Append("Cac ");
-            if (item.DNcpv < 0) sb.Append("Ncpv ");
-            if (item.DTcpv < 0) sb.Append("Tcpv ");
-            if (item.DPav < 0) sb.Append("Pav ");
+            if (dTps < 0) sb.Append("Tps ");
+            if (dCac < 0) sb.Append("Cac ");
+            if (dNcpv < 0) sb.Append("Ncpv ");
+            if (dTcpv < 0) sb.Append("Tcpv ");
+            if (dPav < 0) sb.Append("Pav ");
 
             testOutputHelper.WriteLine(
-                $"{item.Id},{item.Visits[0].LnNcpv:F4}, {item.Visits[1].LnNcpv:F4}, "
-                + $"{v1.Ncpv:F4}, {v2.Ncpv:F4}, "
-                + $"{v1.Tps:F4}, {v2.Tps:F4}, "
-                + $"{v1.Cac:F4}, {v2.Cac:F4}, "
-                + $"{item.DTps:F4}, {item.DCac:F4}, {item.DNcpv:F4}, {item.DTcpv:F4}, {item.DPav:F4}, {sb}"
+                $"{item.Id},{MathUtils.Ln(item.Get("Ncpv", 0)):F4}, {MathUtils.Ln(item.Get("Ncpv", 1)):F4}, "
+                + $"{item.Get("Ncpv", 0):F4}, {item.Get("Ncpv", 1):F4}, "
+                + $"{item.Get("Tps", 0):F4}, {item.Get("Tps", 1):F4}, "
+                + $"{item.Get("Cac", 0):F4}, {item.Get("Cac", 1):F4}, "
+                + $"{dTps:F4}, {dCac:F4}, {dNcpv:F4}, {dTcpv:F4}, {dPav:F4}, {sb}"
             );
         }
 
         return;
 
 
-        RegressionPvalue RegressLnV1V2Ncpv(IEnumerable<Element> targetElements, string label)
+        RegressionPvalue RegressLnV1V2Ncpv(IEnumerable<Subject> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
 
             dataPoints.AddRange(targetElements.Select(
-                item => (item.Visits[0].LnNcpv, item.Visits[1].LnNcpv)));
+                item => (MathUtils.Ln(item.Get("Ncpv", 0)), MathUtils.Ln(item.Get("Ncpv", 1)))));
 
             var regression = new RegressionPvalue(dataPoints);
 
@@ -296,11 +299,11 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         return;
 
 
-        RegressionPvalue RegressionV1V2Tps(IEnumerable<Element> targetElements, string label)
+        RegressionPvalue RegressionV1V2Tps(IEnumerable<Subject> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
             dataPoints.AddRange(targetElements.Select(item =>
-                ((double)item.Visits[0].Tps, (double)item.Visits[1].Tps)));
+                ((double)item.Get("Tps", 0), (double)item.Get("Tps", 1))));
 
             var regression = new RegressionPvalue(dataPoints);
 
@@ -334,12 +337,12 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         return;
 
 
-        RegressionPvalue RegressionV1V2Cac(IEnumerable<Element> targetElements, string label)
+        RegressionPvalue RegressionV1V2Cac(IEnumerable<Subject> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
 
             dataPoints.AddRange(targetElements.Select(item =>
-               ((double)item.Visits[0].Cac, (double)item.Visits[1].Cac)));
+               ((double)item.Get("Cac", 0), (double)item.Get("Cac", 1))));
 
             var regression = new RegressionPvalue(dataPoints);
 
@@ -374,12 +377,12 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         return;
 
 
-        RegressionPvalue RegressionV1V2Tcpv(IEnumerable<Element> targetElements, string label)
+        RegressionPvalue RegressionV1V2Tcpv(IEnumerable<Subject> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
 
             dataPoints.AddRange(targetElements.Select(item =>
-                (item.Visits[0].Tcpv, item.Visits[1].Tcpv)));
+                (item.Get("Tcpv", 0), item.Get("Tcpv", 1))));
 
             var regression = new RegressionPvalue(dataPoints);
             testOutputHelper.WriteLine(Message(label, regression));
@@ -390,8 +393,8 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
     }
     #endregion
 
-    private Element[] Elements(List<Element> elements, out Element[] alphas, out Element[] zetas, out Element[] gammas,
-        out Element[] thetas, out Element[] etas)
+    private Subject[] Elements(List<Subject> elements, out Subject[] alphas, out Subject[] zetas, out Subject[] gammas,
+        out Subject[] thetas, out Subject[] etas)
     {
         var omegas = elements.Where(e => e.MemberSet is LeafSetName.Zeta or LeafSetName.Gamma or LeafSetName.Theta or LeafSetName.Eta).ToArray();
 
@@ -410,7 +413,7 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         return omegas;
     }
 
-    private void PrintTable(Element[] setElements, string label)
+    private void PrintTable(Subject[] setElements, string label)
     {
         testOutputHelper.WriteLine(
             $"\n{label}\n"
@@ -428,17 +431,14 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         // Lnv1.ncpv vs Lnv2.v2.Ncpv
         foreach (var item in setElements)
         {
-            var v1 = item.Visits[0];
-            var v2 = item.Visits[1];
-
             testOutputHelper.WriteLine(
-                $"{item.Id},{item.LnDNcpv:F4}, {item.LnDCac:F4}, "
-                + $"{v1.Ncpv:F4}, {v2.Ncpv:F4}, "
-                + $"{v1.Cac:F4}, {v2.Cac:F4}, "
-                + $"{v1.Tps:F4}, {v2.Tps:F4}, "
-                + $"{v1.Pav:F4}, {v2.Pav:F4}, "
-                + $"{v1.Tcpv:F4}, {v2.Tcpv:F4}, "
-                + $"{item.DTps:F4}, {item.DCac:F4}, {item.DNcpv:F4}, {item.DTcpv:F4}, {item.DPav:F4}"
+                $"{item.Id},{MathUtils.Ln(item.Get("Ncpv", 1) - item.Get("Ncpv", 0)):F4}, {MathUtils.Ln(item.Get("Cac", 1) - item.Get("Cac", 0)):F4}, "
+                + $"{item.Get("Ncpv", 0):F4}, {item.Get("Ncpv", 1):F4}, "
+                + $"{item.Get("Cac", 0):F4}, {item.Get("Cac", 1):F4}, "
+                + $"{item.Get("Tps", 0):F4}, {item.Get("Tps", 1):F4}, "
+                + $"{item.Get("Pav", 0):F4}, {item.Get("Pav", 1):F4}, "
+                + $"{item.Get("Tcpv", 0):F4}, {item.Get("Tcpv", 1):F4}, "
+                + $"{item.Get("Tps", 1) - item.Get("Tps", 0):F4}, {item.Get("Cac", 1) - item.Get("Cac", 0):F4}, {item.Get("Ncpv", 1) - item.Get("Ncpv", 0):F4}, {item.Get("Tcpv", 1) - item.Get("Tcpv", 0):F4}, {item.Get("Pav", 1) - item.Get("Pav", 0):F4}"
             );
         }
     }
@@ -448,6 +448,6 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
         return $"'{label}' slope: {regression.Slope:F5} N: {regression.N} R2: {regression.RSquared:F5} PValue: {regression.PValue:F5} Y-intercept: {regression.YIntercept:F4}";
     }
 
-    private static List<Element> ReadCsvFile(string path)
-        => DatasetLoader.LoadElements(path);
+    private static List<Subject> ReadCsvFile(string path)
+        => DatasetLoader.LoadSubjects(path);
 }

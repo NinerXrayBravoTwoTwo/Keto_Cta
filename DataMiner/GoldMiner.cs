@@ -30,7 +30,7 @@ public partial class GoldMiner
         Eta = SetRules.Members(SetName.Eta, elements);
         BetaUZeta = SetRules.Members(SetName.BetaUZeta, elements);
 
-        _setNameToData = new Dictionary<SetName, Element[]>
+        _setNameToData = new Dictionary<SetName, Subject[]>
         {
             { SetName.Omega, Omega },
             { SetName.Alpha, Alpha },
@@ -43,24 +43,24 @@ public partial class GoldMiner
         };
     }
 
-    public Element[] Omega;
-    public Element[] Alpha;
-    public Element[] Beta;
-    public Element[] Zeta;
-    public Element[] Gamma;
-    public Element[] Theta;
-    public Element[] Eta;
-    public Element[] BetaUZeta;
+    public Subject[] Omega;
+    public Subject[] Alpha;
+    public Subject[] Beta;
+    public Subject[] Zeta;
+    public Subject[] Gamma;
+    public Subject[] Theta;
+    public Subject[] Eta;
+    public Subject[] BetaUZeta;
 
-    private readonly Dictionary<SetName, Element[]> _setNameToData;
+    private readonly Dictionary<SetName, Subject[]> _setNameToData;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CreateSelector> _selectorCache = new();
 
     #region load Data
 
-    public IEnumerable<Element> Elements => Omega;
+    public IEnumerable<Subject> Elements => Omega;
 
     /// <summary>
-    /// Reads a Keto-CTA CSV file from the specified path and parses its contents into a list of <see cref="Element"/> objects.
+    /// Reads a Keto-CTA CSV file from the specified path and parses its contents into a list of <see cref="Subject"/> objects.
     /// </summary>
     /// <remarks>The header row names each column with a visit prefix (V1_, V2_, ...) and a measure stem.
     /// Columns are mapped through the data dictionary, so visit count and column order come from the header.
@@ -68,12 +68,11 @@ public partial class GoldMiner
     /// <param name="ketoCtaPath">The file path of the CSV file to read. The file must exist and be accessible.</param>
     /// <param name="qAngioData"></param>
     /// <param name="heartFlowData"></param>
-    /// <returns>A list of <see cref="Element"/> objects created from the parsed rows of the CSV file.  Each <see
-    /// cref="Element"/> contains one <see cref="Visit"/> per visit named in the header.</returns>
-    private static List<Element> ReadKetoCtaFile(string ketoCtaPath, List<QAngio>? qAngioData = null, List<HeartflowData>? heartFlowData = null)
+    /// <returns>A list of <see cref="Subject"/> objects created from the parsed rows of the CSV file.</returns>
+    private static List<Subject> ReadKetoCtaFile(string ketoCtaPath, List<QAngio>? qAngioData = null, List<HeartflowData>? heartFlowData = null)
     {
         _ = heartFlowData;
-        return DatasetLoader.LoadElements(ketoCtaPath, qAngioData);
+        return DatasetLoader.LoadSubjects(ketoCtaPath, qAngioData);
     }
 
     private static List<QAngio> ReadQangioCsvFile(string qAngioPath)
@@ -252,33 +251,39 @@ public partial class GoldMiner
                 "Td-QAngio-yrs")
         };
 
-        foreach (var element in elements.OrderByDescending(e => e.TdCac))
+        foreach (var element in elements.OrderByDescending(e => TdOf(e, "Cac")))
         {
             reportBuffer.Add(string.Format(
                 rowFormat,
                 element.Id, // 0
                 element.MemberSet,
-                FormatNumber(element.Visits[0].Cac, 0),
-                FormatNumber(element.Visits[1].Cac, 0),
-                FormatNumber(element.CacPredict, 2), // 4
+                FormatNumber(element.Get("Cac", 0), 0),
+                FormatNumber(element.Get("Cac", 1), 0),
+                FormatNumber(PredictOf(element, "Cac"), 2), // 4
 
-                FormatNumber(element.Visits[0].Tps, 0),
-                FormatNumber(element.Visits[1].Tps, 0),
-                FormatNumber(element.TpsPredict, 2), // 7
+                FormatNumber(element.Get("Tps", 0), 0),
+                FormatNumber(element.Get("Tps", 1), 0),
+                FormatNumber(PredictOf(element, "Tps"), 2), // 7
 
-                FormatNumber(element.Visits[0].Ncpv, 1),
-                FormatNumber(element.Visits[1].Ncpv, 1),
-                FormatNumber(element.NcpvPredict, 2), // 10
+                FormatNumber(element.Get("Ncpv", 0), 1),
+                FormatNumber(element.Get("Ncpv", 1), 1),
+                FormatNumber(PredictOf(element, "Ncpv"), 2), // 10
 
-                FormatNumber(element.TdCac.Td, 5),
-                FormatNumber(element.TdTps.Td, 5),
-                FormatNumber(element.TdNcpv.Td, 5),
-                FormatNumber(element.TdQangio.Td, 5) //14
+                FormatNumber(TdOf(element, "Cac").Td, 5),
+                FormatNumber(TdOf(element, "Tps").Td, 5),
+                FormatNumber(TdOf(element, "Ncpv").Td, 5),
+                FormatNumber(TdOf(element, "Qangio").Td, 5) //14
             ));
         }
 
         return reportBuffer.ToArray();
     }
+
+    private static (double Td, bool isInfinite) TdOf(Subject subject, string measure)
+        => MathUtils.Td(subject.Get(measure, 0), subject.Get(measure, 1));
+
+    private static double PredictOf(Subject subject, string measure)
+        => MathUtils.DblPredict(TdOf(subject, measure), subject.Get(measure, 1), 1);
 
     private static string FormatNumber(double value, int precision)
     {
@@ -315,29 +320,29 @@ public partial class GoldMiner
 
         myData.AddRange(from element in Elements
                         where IsSetNameMatch(element.MemberSet, leafSetNames)
-                        select $"{element.Id},{element.MemberSet},{element.Visits[0].Cac},{element.Visits[1].Cac},{element.Visits[0].Tps},{element.Visits[1].Tps},{element.Visits[0].Ncpv},{element.Visits[1].Ncpv}");
+                        select $"{element.Id},{element.MemberSet},{element.Get("Cac", 0)},{element.Get("Cac", 1)},{element.Get("Tps", 0)},{element.Get("Tps", 1)},{element.Get("Ncpv", 0)},{element.Get("Ncpv", 1)}");
 
         var Id = (from element in Elements where IsSetNameMatch(element.MemberSet, leafSetNames) select element.Id)
             .ToList();
 
         var Cac0 = (from element in Elements
                     where IsSetNameMatch(element.MemberSet, leafSetNames)
-                    select element.Visits[0].Cac).ToList();
+                    select element.Get("Cac", 0)).ToList();
         var Cac1 = (from element in Elements
                     where IsSetNameMatch(element.MemberSet, leafSetNames)
-                    select element.Visits[1].Cac).ToList();
+                    select element.Get("Cac", 1)).ToList();
         var Tps0 = (from element in Elements
                     where IsSetNameMatch(element.MemberSet, leafSetNames)
-                    select element.Visits[0].Tps).ToList();
+                    select element.Get("Tps", 0)).ToList();
         var Tps1 = (from element in Elements
                     where IsSetNameMatch(element.MemberSet, leafSetNames)
-                    select element.Visits[1].Tps).ToList();
+                    select element.Get("Tps", 1)).ToList();
         var Ncpv0 = (from element in Elements
                      where IsSetNameMatch(element.MemberSet, leafSetNames)
-                     select element.Visits[0].Ncpv).ToList();
+                     select element.Get("Ncpv", 0)).ToList();
         var Ncpv1 = (from element in Elements
                      where IsSetNameMatch(element.MemberSet, leafSetNames)
-                     select element.Visits[1].Ncpv).ToList();
+                     select element.Get("Ncpv", 1)).ToList();
 
         myData.AddRange(
         [

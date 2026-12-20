@@ -15,7 +15,7 @@ namespace DataMiner
             XSelector = SideSelector(Compiled.Regressor);
         }
 
-        public Func<Element, (string id, double x, double y)> Selector
+        public Func<Subject, (string id, double x, double y)> Selector
         {
             get
             {
@@ -28,11 +28,11 @@ namespace DataMiner
             }
         }
 
-        private Func<Element, (string id, double x)> XSelector { get; }
+        private Func<Subject, (string id, double x)> XSelector { get; }
 
-        private Func<Element, (string id, double y)> YSelector { get; }
+        private Func<Subject, (string id, double y)> YSelector { get; }
 
-        private static Func<Element, (string id, double z)> SideSelector(CompiledSide side)
+        private static Func<Subject, (string id, double z)> SideSelector(CompiledSide side)
         {
             if (side.IsRank)
                 return e => (e.Id, 0);

@@ -57,14 +57,29 @@ public enum SetName
 // </summary>
 public static class SetRules
 {
-    public static LeafSetName ComputeSetState(Visit v1, Visit v2)
+    public static LeafSetName ComputeSetState(Subject subject)
     {
-        if (v2.Tps < v1.Tps || v2.Cac < v1.Cac)
+        ArgumentNullException.ThrowIfNull(subject);
+        return ComputeSetState(
+            subject.Get("Tps", 0),
+            subject.Get("Cac", 0),
+            subject.Get("Tps", 1),
+            subject.Get("Cac", 1));
+    }
+
+    /// <summary>
+    /// Same leaf rule as before: Zeta if TPS or CAC fell, else Gamma if both CAC
+    /// values are 0, else Eta or Theta by the CAC change over 10. Visit indexes
+    /// 0 and 1 are the study's visit 1 and visit 2.
+    /// </summary>
+    public static LeafSetName ComputeSetState(double v1Tps, double v1Cac, double v2Tps, double v2Cac)
+    {
+        if (v2Tps < v1Tps || v2Cac < v1Cac)
             return LeafSetName.Zeta; // Plaque regression
 
-        if (v1.Cac == 0 && v2.Cac == 0) return LeafSetName.Gamma; // Zero CAC
+        if (v1Cac == 0 && v2Cac == 0) return LeafSetName.Gamma; // Zero CAC
 
-        return (v2.Cac - v1.Cac) switch // Delta CAC
+        return (v2Cac - v1Cac) switch // Delta CAC
         {
             > 10 => LeafSetName.Eta,
             <= 10 => LeafSetName.Theta,
@@ -72,24 +87,24 @@ public static class SetRules
         };
     }
 
-    public static bool IsBeta(Element element) => IsAlpha(element) && (element.Visits[0].Cac != 0 || element.Visits[1].Cac != 0);
-    public static bool IsAlpha(Element element) => element.MemberSet != LeafSetName.Zeta; // Not Plaque regression
+    public static bool IsBeta(Subject subject) => IsAlpha(subject) && (subject.Get("Cac", 0) != 0 || subject.Get("Cac", 1) != 0);
+    public static bool IsAlpha(Subject subject) => subject.MemberSet != LeafSetName.Zeta; // Not Plaque regression
 
-    public static bool IsZeta(Element element) => element.MemberSet == LeafSetName.Zeta;
-    public static bool IsGamma(Element element) => element.MemberSet == LeafSetName.Gamma;
-    public static bool IsTheta(Element element) => element.MemberSet == LeafSetName.Theta; // Smaller CAC increase
-    public static bool IsEta(Element element) => element.MemberSet == LeafSetName.Eta; // Larger CAC increase
+    public static bool IsZeta(Subject subject) => subject.MemberSet == LeafSetName.Zeta;
+    public static bool IsGamma(Subject subject) => subject.MemberSet == LeafSetName.Gamma;
+    public static bool IsTheta(Subject subject) => subject.MemberSet == LeafSetName.Theta; // Smaller CAC increase
+    public static bool IsEta(Subject subject) => subject.MemberSet == LeafSetName.Eta; // Larger CAC increase
 
-    public static Element[] Members(SetName setName, IEnumerable<Element> elements) => setName switch
+    public static Subject[] Members(SetName setName, IEnumerable<Subject> subjects) => setName switch
     {
-        SetName.Omega => elements.Where(e => e.MemberSet is LeafSetName.Zeta or LeafSetName.Gamma or LeafSetName.Theta or LeafSetName.Eta).ToArray(),
-        SetName.Alpha => elements.Where(e => e.MemberSet is LeafSetName.Theta or LeafSetName.Eta or LeafSetName.Gamma).ToArray(),
-        SetName.Beta => elements.Where(e => e.MemberSet is LeafSetName.Theta or LeafSetName.Eta).ToArray(),
-        SetName.Zeta => elements.Where(e => e.MemberSet == LeafSetName.Zeta).ToArray(),
-        SetName.Gamma => elements.Where(e => e.MemberSet == LeafSetName.Gamma).ToArray(),
-        SetName.Theta => elements.Where(e => e.MemberSet == LeafSetName.Theta).ToArray(),
-        SetName.Eta => elements.Where(e => e.MemberSet == LeafSetName.Eta).ToArray(),
-        SetName.BetaUZeta => elements.Where(e => e.MemberSet is LeafSetName.Theta or LeafSetName.Eta or LeafSetName.Zeta).ToArray(),
+        SetName.Omega => subjects.Where(e => e.MemberSet is LeafSetName.Zeta or LeafSetName.Gamma or LeafSetName.Theta or LeafSetName.Eta).ToArray(),
+        SetName.Alpha => subjects.Where(e => e.MemberSet is LeafSetName.Theta or LeafSetName.Eta or LeafSetName.Gamma).ToArray(),
+        SetName.Beta => subjects.Where(e => e.MemberSet is LeafSetName.Theta or LeafSetName.Eta).ToArray(),
+        SetName.Zeta => subjects.Where(e => e.MemberSet == LeafSetName.Zeta).ToArray(),
+        SetName.Gamma => subjects.Where(e => e.MemberSet == LeafSetName.Gamma).ToArray(),
+        SetName.Theta => subjects.Where(e => e.MemberSet == LeafSetName.Theta).ToArray(),
+        SetName.Eta => subjects.Where(e => e.MemberSet == LeafSetName.Eta).ToArray(),
+        SetName.BetaUZeta => subjects.Where(e => e.MemberSet is LeafSetName.Theta or LeafSetName.Eta or LeafSetName.Zeta).ToArray(),
         _ => throw new ArgumentOutOfRangeException(nameof(setName), setName, null)
     };
 }

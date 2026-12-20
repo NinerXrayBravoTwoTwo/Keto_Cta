@@ -17,13 +17,8 @@ namespace KetoCtaTest
         [Fact]
         public void StaticCompileAttributeNormalizeTest()
         {
-            List<Visit> visits =
-            [
-                new("1", DateTime.Now.AddDays(-365), 100, 50, 20.5, 30.0, 15.0),
-                new("2", DateTime.Now, 110, 55, 22.0, 33.0, 16.5)
-            ];
-
-            var element = new Element("1", visits);
+            var element = SubjectTestHelper.TwoVisit(
+                "1", 100, 50, 110, 55, ncpv0: 20.5, ncpv1: 22.0, tcpv0: 30.0, tcpv1: 33.0, pav0: 15.0, pav1: 16.5);
             string[] titles =
             [
                 "Tps0 vs. Cac0",
@@ -128,8 +123,8 @@ namespace KetoCtaTest
             var selector = new CreateSelector("Cac1/Ln(Ncpv1) vs Cac0");
             var firstElement = miner.Elements.First();
             var point = selector.Selector(firstElement);
-            Assert.Equal(firstElement.Visits[0].Cac, point.x);
-            Assert.Equal(TitleRuntime.Divide(firstElement.Visits[1].Cac, MathUtils.Ln(firstElement.Visits[1].Ncpv)), point.y);
+            Assert.Equal(firstElement.Get("Cac", 0), point.x);
+            Assert.Equal(TitleRuntime.Divide(firstElement.Get("Cac", 1), MathUtils.Ln(firstElement.Get("Ncpv", 1))), point.y);
         }
 
         [Fact]

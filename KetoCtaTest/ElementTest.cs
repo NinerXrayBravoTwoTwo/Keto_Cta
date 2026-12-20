@@ -9,146 +9,72 @@ public class ElementTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void Participant_Constructor_ValidParameters_ShouldCreateInstance()
     {
-        // Arrange
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 0, 9.3, 0, 0.004),
-            new("V2", null, 0, 0, 18.8, 0, 0.007)
-        };
-        // Act
-        var element = new Element("d4e5f", visits);
-        // Assert
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 0, 0, 0, ncpv0: 9.3, ncpv1: 18.8, pav0: 0.004, pav1: 0.007);
         Assert.NotNull(element);
         Assert.Equal("d4e5f", element.Id);
-
-        Assert.Equal(2, element.Visits.Count);
-
+        Assert.Equal(2, element.VisitCount);
         _testOutputHelper.WriteLine(element.ToString());
     }
 
     [Fact]
     public void Participant_Constructor_VisitsLessThanTwo_ShouldThrowArgumentException()
     {
-        // Arrange
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 0, 9.3, 0, 0.004)
-        };
-        // Act & Assert
-        var exception = Assert.Throws<ArgumentException>(() => new Element("d4e5f", visits));
-        Assert.Contains("Visits list must contain at least two visits.", exception.Message);
+        var values = SlotMap.Current.Allocate(1);
+        var exception = Assert.Throws<ArgumentException>(() => Subject.Create("d4e5f", 1, values));
+        Assert.Contains("visits 0 and 1", exception.Message);
     }
 
     [Fact]
-    public void Participant_Constructor_NullVisits_ShouldThrowArgumentNullException()
+    public void Participant_Constructor_NullValues_ShouldThrowArgumentNullException()
     {
-        // Arrange
-        List<Visit>? visits = null;
-        // Act & Assert
-        var exception = Assert.Throws<ArgumentNullException>(() => new Element("d4e5f", visits!));
-        Assert.Equal("Value cannot be null. (Parameter 'visits')", exception.Message);
+        var exception = Assert.Throws<ArgumentNullException>(() => Subject.Create("d4e5f", 2, null!));
+        Assert.Equal("Value cannot be null. (Parameter 'values')", exception.Message);
     }
 
     [Fact]
     public void ToString_ValidData_ShouldReturnExpectedString()
     {
-        // Arrange
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 0, 9.3, 0, 0.004),
-            new("V2", null, 0, 0, 18.8, 0, 0.007)
-        };
-
-        var element = new Element("d4e5f", visits);
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 0, 0, 0, ncpv0: 9.3, ncpv1: 18.8, pav0: 0.004, pav1: 0.007);
         _testOutputHelper.WriteLine(element.ToString());
 
-
-        // Act
         var result = element.ToString();
-        // Assert
-        var id = "d4e5f";
-        Assert.Contains($"Id: {id}", result);
-        Assert.Equal(2, element.Visits.Count);
+        Assert.Contains("Id: d4e5f", result);
+        Assert.Equal(2, element.VisitCount);
     }
 
     [Fact]
     public void Participant_Constructor_NullParticipantId_ShouldThrowArgumentNullException()
     {
-        // Arrange
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 0, 9.3, 0, 0.004),
-            new("V2", null, 0, 0, 18.8, 0, 0.007)
-        };
-        // Act & Assert
-        var exception = Assert.Throws<ArgumentNullException>(() => new Element(null!, visits));
+        var subject = SubjectTestHelper.TwoVisit("d4e5f", 0, 0, 0, 0, ncpv0: 9.3, ncpv1: 18.8, pav0: 0.004, pav1: 0.007);
+        var exception = Assert.Throws<ArgumentNullException>(() => Subject.Create(null!, 2, subject.Values));
         Assert.Equal("Value cannot be null. (Parameter 'id')", exception.Message);
     }
 
     [Fact]
     public void IsZeta_ValidData_ShouldReturnTrue()
     {
-        // Arrange
-        var visits = new List<Visit>
-        {
-            new("V1", null, 1, 1, 9.3, 0, 0.004),
-            new("V2", null, 0, 0, 18.8, 0, 0.007)
-        };
-        var element = new Element("d4e5f", visits);
-        // Act
-        var isZeta = element.IsZeta;
-        // Assert
-        Assert.True(isZeta);
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 1, 1, 0, 0, ncpv0: 9.3, ncpv1: 18.8, pav0: 0.004, pav1: 0.007);
+        Assert.True(element.IsZeta);
     }
 
     [Fact]
     public void IsZeta_InvalidData_ShouldReturnFalse()
     {
-        // Arrange
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 0, 18.8, 0, 0.002),
-            new("V2", null, 1, 1, 19.3, 1, 0.007)
-        };
-        var element = new Element("d4e5f", visits);
-        // Act
-        var isZeta = element.IsZeta;
-        // Assert
-        Assert.False(isZeta);
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 0, 1, 1, ncpv0: 18.8, ncpv1: 19.3, pav0: 0.002, pav1: 0.007);
+        Assert.False(element.IsZeta);
     }
 
     [Fact]
     public void ElementIsBetaSetIfAllCleerlyValuesAreZero()
     {
-        // Arrange
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 0, 0, 0, 0),
-            new("V2", null, 0, 0, 0, 0, 0)
-        };
-
-        var element = new Element("d4e5f", visits);
-
-        // Act
-        var isBeta = element.IsGamma;
-
-        Assert.True(isBeta, $"Element should be in Gamma set when all values are zero. {element.MemberSet}");
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 0, 0, 0, ncpv0: 0, ncpv1: 0);
+        Assert.True(element.IsGamma, $"Element should be in Gamma set when all values are zero. {element.MemberSet}");
     }
-
 
     [Fact]
     public void IsAlpha_ZetaFalse_AlphaTrue()
     {
-        // Arrange so is not a Zeta element
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 0, 0, 0, 0), // delta Cp is 0
-            new("V2", null, 0, 0, 0, 0, 0)
-        };
-
-        // Act & Assert all zeros both visits should be in Alpha not Zeta
-        var element = new Element("d4e5f", visits);
-
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 0, 0, 0, ncpv0: 0, ncpv1: 0);
         _testOutputHelper.WriteLine(element.ToString());
         Assert.False(element.IsZeta, "Is not supposed to be Zeta");
     }
@@ -156,29 +82,14 @@ public class ElementTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void IsGammaLimit_ReturnTrue()
     {
-        // Arrange so is a Beta Participant delta-CAC >= 0 and TPS >= 0, should fail IsGamma
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 21, 0, 0, 0), //cac is positive but the delta cac is 0
-            new("V2", null, 0, 21, 0, 0, 0)
-        };
-        var element = new Element("d4e5f", visits);
-
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 21, 0, 21, ncpv0: 0, ncpv1: 0);
         _testOutputHelper.WriteLine(element.ToString());
 
         Assert.False(element.IsGamma, "Is not supposed to be Gamma");
-        Assert.Equal(0, element.DCac);
+        Assert.Equal(0, element.Get("Cac", 1) - element.Get("Cac", 0));
 
-
-        // Arrange so is a Gamma Participant CAC = 0 both visits and delta TPS not negative
         var lowTpc = RandomGen.Next(0, 10);
-        visits = new List<Visit>
-        {
-            new("V1", null, lowTpc, 0, 0, 0, 0), // delta Cp is 0
-            new("V2", null, RandomGen.Next(lowTpc, 10), 0, 0, 0, 0)
-        };
-        element = new Element("d4e5f", visits);
-
+        element = SubjectTestHelper.TwoVisit("d4e5f", lowTpc, 0, RandomGen.Next(lowTpc, 10), 0, ncpv0: 0, ncpv1: 0);
         _testOutputHelper.WriteLine(element.ToString());
 
         Assert.True(element.IsGamma, " Expected both visits to have CAC = 0");
@@ -187,66 +98,40 @@ public class ElementTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void IsBetaLimit_ReturnTrue()
     {
-        // Arrange so is a Beta Participant delta-CAC >= 0 and TPS >= 0, should fail IsGamma
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 21, 0, 0, 0), //cp is positive but the delta cac is 0
-            new("V2", null, 0, 21, 0, 0, 0)
-        };
-        var element = new Element("d4e5f", visits);
-
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 21, 0, 21, ncpv0: 0, ncpv1: 0);
         _testOutputHelper.WriteLine(element.ToString());
 
         Assert.False(element.IsGamma, "Is not supposed to be Gamma");
-        Assert.Equal(0, element.DCac);
+        Assert.Equal(0, element.Get("Cac", 1) - element.Get("Cac", 0));
     }
 
     [Fact]
     public void IsEtaLimit_ReturnTrue()
     {
-        // Arrange so is a Beta Participant delta-CAC >= 0 and TPS >= 0, should fail IsGamma
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 21, 0, 0, 0), //cac is positive but the delta cac is 0
-            new("V2", null, 0, 32, 0, 0, 0)
-        };
-        var element = new Element("d4e5f", visits);
-
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 21, 0, 32, ncpv0: 0, ncpv1: 0);
         _testOutputHelper.WriteLine(element.ToString());
 
         Assert.True(element.IsEta, "Expected result to belong to Eta");
-        Assert.Equal(11, element.DCac);
+        Assert.Equal(11, element.Get("Cac", 1) - element.Get("Cac", 0));
     }
 
     [Fact]
     public void IsThetaLimit_ReturnTrue()
     {
-        // Arrange so is a Beta Participant delta-CAC >= 0 and TPS >= 0, should fail IsGamma
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 21, 0, 0, 0), //cac is positive but the delta cac is 0
-            new("V2", null, 0, 31, 0, 0, 0)
-        };
-        var element = new Element("d4e5f", visits);
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 21, 0, 31, ncpv0: 0, ncpv1: 0);
         _testOutputHelper.WriteLine(element.ToString());
         Assert.True(element.MemberSet == LeafSetName.Theta, "Expected result to belong to Theta");
         Assert.True(element.IsTheta, "Expected result to belong to Theta");
-        Assert.Equal(10, element.DCac);
+        Assert.Equal(10, element.Get("Cac", 1) - element.Get("Cac", 0));
     }
 
     [Fact]
     public void IsThetaLimit_ReturnFalse()
     {
-        // Arrange so is a Beta Participant delta-CAC >= 0 and TPS >= 0, should fail IsGamma
-        var visits = new List<Visit>
-        {
-            new("V1", null, 0, 21, 0, 0, 0), //cac is positive but the delta cac is 0
-            new("V2", null, 0, 32, 0, 0, 0)
-        };
-        var element = new Element("d4e5f", visits);
+        var element = SubjectTestHelper.TwoVisit("d4e5f", 0, 21, 0, 32, ncpv0: 0, ncpv1: 0);
         _testOutputHelper.WriteLine(element.ToString());
         Assert.False(element.MemberSet == LeafSetName.Theta, "element.MemberSet == SetName.Theta");
         Assert.False(element.IsTheta, "element is supposed to be Beta");
-        Assert.Equal(11, element.DCac);
+        Assert.Equal(11, element.Get("Cac", 1) - element.Get("Cac", 0));
     }
 }

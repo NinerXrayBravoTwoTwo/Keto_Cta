@@ -87,12 +87,12 @@ public class SetRulesPreservationTests
         Assert.Equal(LeafSetName.Eta, cacChangeJustAboveTen.MemberSet);
         Assert.Equal(LeafSetName.Gamma, gammaCacZeroBothVisits.MemberSet);
 
-        Assert.Equal(LeafSetName.Zeta, SetRules.ComputeSetState(tpsFallsCacZeroBothVisits.Visits[0], tpsFallsCacZeroBothVisits.Visits[1]));
-        Assert.Equal(LeafSetName.Zeta, SetRules.ComputeSetState(cacFallsToZero.Visits[0], cacFallsToZero.Visits[1]));
-        Assert.Equal(LeafSetName.Theta, SetRules.ComputeSetState(cacChangeExactlyTen.Visits[0], cacChangeExactlyTen.Visits[1]));
-        Assert.Equal(LeafSetName.Eta, SetRules.ComputeSetState(cacChangeJustAboveTen.Visits[0], cacChangeJustAboveTen.Visits[1]));
+        Assert.Equal(LeafSetName.Zeta, SetRules.ComputeSetState(tpsFallsCacZeroBothVisits));
+        Assert.Equal(LeafSetName.Zeta, SetRules.ComputeSetState(cacFallsToZero));
+        Assert.Equal(LeafSetName.Theta, SetRules.ComputeSetState(cacChangeExactlyTen));
+        Assert.Equal(LeafSetName.Eta, SetRules.ComputeSetState(cacChangeJustAboveTen));
 
-        Element[] elements =
+        Subject[] elements =
         [
             tpsFallsCacZeroBothVisits,
             cacFallsToZero,
@@ -114,15 +114,15 @@ public class SetRulesPreservationTests
     }
 
     private static void AssertPartition(
-        Element[] elements,
-        Element[] omega,
-        Element[] alpha,
-        Element[] beta,
-        Element[] zeta,
-        Element[] gamma,
-        Element[] eta,
-        Element[] theta,
-        Element[] betaUZeta)
+        Subject[] elements,
+        Subject[] omega,
+        Subject[] alpha,
+        Subject[] beta,
+        Subject[] zeta,
+        Subject[] gamma,
+        Subject[] eta,
+        Subject[] theta,
+        Subject[] betaUZeta)
     {
         var omegaIds = Ids(omega);
         var alphaIds = Ids(alpha);
@@ -165,21 +165,18 @@ public class SetRulesPreservationTests
             Assert.Equal(element.IsEta, element.MemberSet == LeafSetName.Eta);
             Assert.Equal(element.IsTheta, element.MemberSet == LeafSetName.Theta);
             Assert.Equal(element.IsAlpha, element.MemberSet != LeafSetName.Zeta);
-            Assert.Equal(element.IsBeta, element.IsAlpha && (element.Visits[0].Cac != 0 || element.Visits[1].Cac != 0));
+            Assert.Equal(element.IsBeta, element.IsAlpha && (element.Get("Cac", 0) != 0 || element.Get("Cac", 1) != 0));
         });
     }
 
-    private static HashSet<string> Ids(IEnumerable<Element> elements) =>
+    private static HashSet<string> Ids(IEnumerable<Subject> elements) =>
         elements.Select(element => element.Id).ToHashSet();
 
-    private static bool Contains(IEnumerable<Element> elements, string id) =>
+    private static bool Contains(IEnumerable<Subject> elements, string id) =>
         elements.Any(element => element.Id == id);
 
-    private static Element ElementWith(string id, int tps0, int tps1, int cac0, int cac1) =>
-        new(id, [
-            new Visit("a", null, tps0, cac0, 1, 0, 0),
-            new Visit("b", null, tps1, cac1, 1, 0, 0)
-        ]);
+    private static Subject ElementWith(string id, int tps0, int tps1, int cac0, int cac1) =>
+        SubjectTestHelper.TwoVisit(id, tps0, cac0, tps1, cac1);
 
     private static List<GoldenRow> ReadGolden()
     {
