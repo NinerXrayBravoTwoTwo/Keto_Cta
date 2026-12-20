@@ -51,7 +51,7 @@ public class BackgroundMinerSessionTests
     {
         using var session = new BackgroundMinerSession(Quant, Qangio, maxTitles: 50);
         session.Start();
-        session.Enqueue(["LnNcpv1 vs. LnCac0"]);
+        session.Enqueue(["Ln(Ncpv1) vs. Ln(Cac0)"]);
         WaitUntil(session, status => status.TitlesDone >= 1 && status.TitlesQueued == 0);
 
         session.Stop();

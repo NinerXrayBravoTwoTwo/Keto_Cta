@@ -67,27 +67,27 @@ Stop it with Ctrl+C in that terminal.
 - http://127.0.0.1:5176/stacked.html — two or more regressions stacked on a Z axis.
 - A scatter link can carry the chart:
 
-  `http://127.0.0.1:5176/scatter.html?title=LnDNcpv%20vs.%20LnDCac&set=Eta&title2=LnDNcpv%20vs.%20LnDCac&set2=Theta&title3=LnDNcpv%20vs.%20LnDCac&set3=Zeta&level=0.95&legend=tl`
+  `http://127.0.0.1:5176/scatter.html?title=Ln(Ncpv1%20-%20Ncpv0)%20vs.%20Ln(Cac1%20-%20Cac0)&set=Eta&title2=Ln(Ncpv1%20-%20Ncpv0)%20vs.%20Ln(Cac1%20-%20Cac0)&set2=Theta&title3=Ln(Ncpv1%20-%20Ncpv0)%20vs.%20Ln(Cac1%20-%20Cac0)&set3=Zeta&level=0.95&legend=tl`
 
   `title` is the chart title. `set` is one set name. `title2`/`set2` and `title3`/`set3` add the second and third series. `level` is the band confidence level between 0 and 1 (default 0.95). `legend` is `tl`, `tr`, `bl`, or `br` and places the chart legend, not the statistics.
 
 - A stacked link repeats one block per level. `pair` is `true` or `false`. `conf` is the confidence level (default 0.95). `label1` is the Z label; `z1` is optional and defaults to the level number:
 
-  `http://127.0.0.1:5176/stacked.html?title1=LnCac1%20vs.%20LnCac0/LnNcpv1&set1=Beta&title2=LnCac1%20vs.%20LnCac0/LnNcpv0&set2=Beta&pair=true&conf=0.95`
+  `http://127.0.0.1:5176/stacked.html?title1=Ln(Cac1)%20vs.%20Ln(Cac0)/Ln(Ncpv1)&set1=Beta&title2=Ln(Cac1)%20vs.%20Ln(Cac0)/Ln(Ncpv0)&set2=Beta&pair=true&conf=0.95`
 
   The same query works on `GET /api/stacked` and returns `StackedRegressionResult.ToJson()`. Stereo is page-only: `stereo` is `off`, `cross` (right eye on the left), `parallel` (left eye on the left), or `anaglyph`. `sep` is the eye separation in degrees (default 4). `swap` is `true` or `false`.
 
 - http://127.0.0.1:5176/stereo.html — the same two regressions as a free-fusion pair. Each subject keeps its y and moves in x, so the x shift reads as depth. `view` is `parallel` (left eye on the left) or `cross` (right eye on the left). `swap` exchanges which regression is the left eye. `width` and `gap` are CSS pixels; at 96 px per inch, centers about 6 cm apart are a usual parallel-view spacing. `band` is `1` to draw the mean band.
 
-  `http://127.0.0.1:5176/stereo.html?title1=LnCac1%20vs.%20LnCac0/LnNcpv1&set1=Beta&title2=LnCac1%20vs.%20LnCac0/LnNcpv0&set2=Beta&view=parallel&swap=false&width=220&gap=8`
+  `http://127.0.0.1:5176/stereo.html?title1=Ln(Cac1)%20vs.%20Ln(Cac0)/Ln(Ncpv1)&set1=Beta&title2=Ln(Cac1)%20vs.%20Ln(Cac0)/Ln(Ncpv0)&set2=Beta&view=parallel&swap=false&width=220&gap=8`
 
-![Scatter page for LnNcpv1 vs. LnCac0, Beta](../docs/images/scatter-page.png)
+![Scatter page for Ln(Ncpv1) vs. Ln(Cac0), Beta](../docs/images/scatter-page.png)
 
 ## Mining page
 
 The header links open the scatter page and the stacked-regression page.
 
-**Titles.** One chart title per line. The text left of `vs` or `vs.` is Y (vertical). The text on the right is X. Example: `LnNcpv1 vs. LnCac0`.
+**Titles.** One chart title per line. The text left of `vs` or `vs.` is Y (vertical). The text on the right is X. Example: `Ln(Ncpv1) vs. Ln(Cac0)`.
 
 **Presets.** Each button fills the box with one console matrix and shows how many titles that matrix has. Counts on the current CSVs:
 
@@ -97,9 +97,9 @@ The header links open the scatter page and the stacked-regression page.
 | visit | 12 | enabled |
 | whycac | 24 | enabled |
 | lnstudy | 26 | enabled |
-| mono | 64 | enabled |
-| delta | 276 | enabled |
-| ratio | 105,808 | disabled |
+| mono | 60 | enabled |
+| delta | 288 | enabled |
+| ratio | 127,296 | disabled |
 
 **Add titles** appends the box to the background queue. **Start** and **Stop** match the console: stop really stops, and start runs again. **Clear** stops the workers first, then drops the dusts, so a batch that is still finishing cannot refill the list. The status line shows queued titles, titles done, dust count, and the cap.
 
@@ -154,7 +154,7 @@ If the in-memory dust queue is already over 40,000, further titles are skipped. 
 
 ## Caution
 
-`ratio` is about 105,808 titles. The button is disabled at the default cap, and the API refuses it with a message that names `Mining:MaxTitles` and says to run it from the console. A full mine takes hours. Start with **cool** (8 titles) or **visit** (12).
+`ratio` is 127,296 titles, larger than the default `Mining:MaxTitles` cap. The button is disabled at that cap, and the API refuses it with a message that names `Mining:MaxTitles` and says to run it from the console. A full mine takes hours. Start with **cool** (8 titles) or **visit** (12). Titles use the explicit grammar, for example `Ln(Ncpv1) vs. Ln(Cac0)` and `Cac1 - Cac0 vs. RankA`.
 
 ## Troubleshooting
 

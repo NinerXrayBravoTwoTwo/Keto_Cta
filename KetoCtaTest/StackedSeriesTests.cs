@@ -14,10 +14,10 @@ public class StackedSeriesTests
 
     private static readonly Lazy<GoldMiner> Miner = new(() => new GoldMiner(Quant, Qangio));
 
-    // LnCac / LnNcpv are ln(|value| + 1). This is the supported spelling of
-    // Ln(Cac1+1) vs. Ln(Cac0+1)/Ln(Ncpv1+1).
-    private const string OverNcpv1 = "LnCac1 vs. LnCac0/LnNcpv1";
-    private const string OverNcpv0 = "LnCac1 vs. LnCac0/LnNcpv0";
+    // Ln(Cac) / Ln(Ncpv) are ln(|value| + 1). Ln(Cac1+1) is rejected because
+    // the +1 is already part of Ln.
+    private const string OverNcpv1 = "Ln(Cac1) vs. Ln(Cac0)/Ln(Ncpv1)";
+    private const string OverNcpv0 = "Ln(Cac1) vs. Ln(Cac0)/Ln(Ncpv0)";
 
     [Fact]
     public void ParseReadsLevelsPairConfidenceAndOptionalZ()
@@ -157,7 +157,7 @@ public class StackedSeriesTests
         Assert.Equal(0.5, levels[0].GetProperty("z").GetDouble());
         Assert.Equal("ncpv0", levels[0].GetProperty("label").GetString());
         Assert.Equal(2.5, levels[1].GetProperty("z").GetDouble());
-        Assert.Equal("LnCac1", json.RootElement.GetProperty("axes").GetProperty("yLabel").GetString());
+        Assert.Equal("Ln(Cac1)", json.RootElement.GetProperty("axes").GetProperty("yLabel").GetString());
         Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("axes").GetProperty("xLabel").ValueKind);
     }
 
@@ -172,7 +172,7 @@ public class StackedSeriesTests
             StackedSeries.FromQuery(Miner.Value, Query(set1: "Nope")));
 
         Assert.Contains("Level 1", badTitle.Message);
-        Assert.Contains("Invalid regression string format", plus.Message);
+        Assert.Contains("constant added directly inside Ln", plus.Message);
         Assert.Contains("Unknown set", unknown.Message);
     }
 

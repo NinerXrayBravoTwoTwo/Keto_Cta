@@ -18,7 +18,7 @@ public static class ScatterSeries
         ArgumentNullException.ThrowIfNull(miner);
         var chartTitle = (title ?? "").Trim();
         if (chartTitle.Length == 0)
-            throw new ArgumentException("Enter a chart title, for example LnNcpv1 vs. LnCac0.");
+            throw new ArgumentException("Enter a chart title, for example Ln(Ncpv1) vs. Ln(Cac0).");
         if (!double.IsFinite(level) || level <= 0 || level >= 1)
             throw new ArgumentException("Confidence level must be between 0 and 1.");
 
@@ -206,6 +206,9 @@ public static class ScatterSeries
 
     public static (string Y, string X) AxisLabels(string title)
     {
+        if (DataMiner.TitleGrammar.TitleLanguage.TryParse(title, out var parsed, out _) && parsed is not null)
+            return (parsed.CanonicalDependent, parsed.CanonicalRegressor);
+
         var parts = Regex.Split(title.Trim(), @"\s+vs\.?\s+", RegexOptions.IgnoreCase);
         if (parts.Length < 2)
             return (title.Trim(), "");

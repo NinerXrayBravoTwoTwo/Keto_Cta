@@ -20,7 +20,7 @@ public class ScatterSeriesTests
     public void FitAndPointsMatchTheDustPipeline()
     {
         var miner = new GoldMiner(Quant, Qangio);
-        const string title = "LnNcpv1 vs. LnCac0";
+        const string title = "Ln(Ncpv1) vs. Ln(Cac0)";
         var dust = miner.GoldDust(title).Single(item => item.SetName == SetName.Beta);
         var series = ScatterSeries.Build(miner, title, "Beta");
 
@@ -30,8 +30,8 @@ public class ScatterSeriesTests
         Assert.Equal(dust.Regression.PValue, series.Fit.P);
         Assert.Equal((int)dust.Regression.N, series.Fit.N);
         Assert.Equal(dust.Regression.SlopeStandardError, series.Fit.SlopeStandardError);
-        Assert.Equal("LnNcpv1", series.YLabel);
-        Assert.Equal("LnCac0", series.XLabel);
+        Assert.Equal("Ln(Ncpv1)", series.YLabel);
+        Assert.Equal("Ln(Cac0)", series.XLabel);
         Assert.Equal(dust.Regression.DataPoints.Select(point => point.x), series.Points.Select(point => point.X));
         Assert.Equal(dust.Regression.DataPoints.Select(point => point.y), series.Points.Select(point => point.Y));
         Assert.Equal(dust.Regression.IdPoints, series.Points.Select(point => point.Id));
@@ -42,7 +42,7 @@ public class ScatterSeriesTests
     public void SlopeStandardErrorMatchesTheFreshRegressionForBeta()
     {
         var miner = new GoldMiner(Quant, Qangio);
-        var series = ScatterSeries.Build(miner, "LnNcpv1 vs. LnCac0", "Beta");
+        var series = ScatterSeries.Build(miner, "Ln(Ncpv1) vs. Ln(Cac0)", "Beta");
         var fresh = new RegressionPvalue(series.Points.Select(point => (point.X, point.Y)).ToList());
         var interval = fresh.ConfidenceIntervalPlus(series.Level);
 
@@ -64,7 +64,7 @@ public class ScatterSeriesTests
     public void BetaRatioFitMatchesTheStackedLibraryValues()
     {
         var miner = new GoldMiner(Quant, Qangio);
-        var series = ScatterSeries.Build(miner, "LnCac1 vs. LnCac0/LnNcpv1", "Beta");
+        var series = ScatterSeries.Build(miner, "Ln(Cac1) vs. Ln(Cac0)/Ln(Ncpv1)", "Beta");
         var fresh = new RegressionPvalue(series.Points.Select(point => (point.X, point.Y)).ToList());
 
         Assert.Equal(40, series.Fit.N);
@@ -104,7 +104,7 @@ public class ScatterSeriesTests
         }
 
         var miner = new GoldMiner(Quant, Qangio);
-        var series = ScatterSeries.Build(miner, "LnNcpv1 vs. LnCac0", "Beta");
+        var series = ScatterSeries.Build(miner, "Ln(Ncpv1) vs. Ln(Cac0)", "Beta");
         var again = new RegressionPvalue(series.Points.Select(point => (point.X, point.Y)).ToList());
         var beta = again.Residuals();
         Assert.Equal(beta.Count, series.Residuals.Count);
@@ -121,7 +121,7 @@ public class ScatterSeriesTests
     public void ZetaMatchesItsOwnDustAndIsNotBeta()
     {
         var miner = new GoldMiner(Quant, Qangio);
-        const string title = "LnNcpv1 vs. LnCac0";
+        const string title = "Ln(Ncpv1) vs. Ln(Cac0)";
         var beta = ScatterSeries.Build(miner, title, "Beta");
         var zeta = ScatterSeries.Build(miner, title, "zeta");
         var dust = miner.AuDust(SetName.Zeta, title);
@@ -137,7 +137,7 @@ public class ScatterSeriesTests
     public void UnknownSetAndBadTitleAreRefused()
     {
         var miner = new GoldMiner(Quant, Qangio);
-        var unknown = Assert.Throws<ArgumentException>(() => ScatterSeries.Build(miner, "LnNcpv1 vs. LnCac0", "Nope"));
+        var unknown = Assert.Throws<ArgumentException>(() => ScatterSeries.Build(miner, "Ln(Ncpv1) vs. Ln(Cac0)", "Nope"));
         var badTitle = Assert.Throws<ArgumentException>(() => ScatterSeries.Build(miner, "not a title", "Omega"));
 
         Assert.Contains("Unknown set", unknown.Message);
@@ -148,7 +148,7 @@ public class ScatterSeriesTests
     public void BetaBandMatchesTheFormulaAndIsNarrowestAtTheMean()
     {
         var miner = new GoldMiner(Quant, Qangio);
-        var series = ScatterSeries.Build(miner, "LnNcpv1 vs. LnCac0", "Beta");
+        var series = ScatterSeries.Build(miner, "Ln(Ncpv1) vs. Ln(Cac0)", "Beta");
         Assert.Equal(0.95, series.Level);
         Assert.NotNull(series.MeanBand);
         Assert.NotNull(series.PredictionBand);
@@ -221,8 +221,8 @@ public class ScatterSeriesTests
         var miner = new GoldMiner(Quant, Qangio);
         (string Title, string Set)[] requested =
         [
-            ("LnDNcpv vs. LnDCac", "Eta"),
-            ("LnDNcpv vs. LnDCac", "Theta")
+            ("Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)", "Eta"),
+            ("Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)", "Theta")
         ];
         var report = ScatterSeries.Compare(miner, requested);
         var fits = requested.Select(item => FitOnPlottedPoints(miner, item.Title, item.Set)).ToArray();
@@ -234,7 +234,7 @@ public class ScatterSeriesTests
         Assert.Equal(expected.Adjustment.ToString(), report.Adjustment);
         Assert.Equal(2, report.SeriesCount);
         Assert.Equal(expected.Pairwise.Count, report.Pairs.Count);
-        AssertPair(expected.Pairwise[0], report.Pairs[0], "Eta", "Theta", "LnDNcpv vs. LnDCac");
+        AssertPair(expected.Pairwise[0], report.Pairs[0], "Eta", "Theta", "Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)");
         AssertHomogeneity(expected.Homogeneity, report.Homogeneity);
     }
 
@@ -244,9 +244,9 @@ public class ScatterSeriesTests
         var miner = new GoldMiner(Quant, Qangio);
         (string Title, string Set)[] requested =
         [
-            ("LnDNcpv vs. LnDCac", "Eta"),
-            ("LnDNcpv vs. LnDCac", "Theta"),
-            ("LnDNcpv vs. LnDCac", "Zeta")
+            ("Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)", "Eta"),
+            ("Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)", "Theta"),
+            ("Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)", "Zeta")
         ];
         var report = ScatterSeries.Compare(miner, requested);
         var fits = requested.Select(item => FitOnPlottedPoints(miner, item.Title, item.Set)).ToArray();
@@ -255,9 +255,9 @@ public class ScatterSeriesTests
         Assert.Equal(3, report.SeriesCount);
         Assert.Equal(3, report.Pairs.Count);
         Assert.Equal(expected.Pairwise.Count, report.Pairs.Count);
-        AssertPair(expected.Pairwise[0], report.Pairs[0], "Eta", "Theta", "LnDNcpv vs. LnDCac");
-        AssertPair(expected.Pairwise[1], report.Pairs[1], "Eta", "Zeta", "LnDNcpv vs. LnDCac");
-        AssertPair(expected.Pairwise[2], report.Pairs[2], "Theta", "Zeta", "LnDNcpv vs. LnDCac");
+        AssertPair(expected.Pairwise[0], report.Pairs[0], "Eta", "Theta", "Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)");
+        AssertPair(expected.Pairwise[1], report.Pairs[1], "Eta", "Zeta", "Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)");
+        AssertPair(expected.Pairwise[2], report.Pairs[2], "Theta", "Zeta", "Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)");
         Assert.Equal(new[] { 0, 1 }, new[] { report.Pairs[0].IndexA, report.Pairs[0].IndexB });
         Assert.Equal(new[] { 0, 2 }, new[] { report.Pairs[1].IndexA, report.Pairs[1].IndexB });
         Assert.Equal(new[] { 1, 2 }, new[] { report.Pairs[2].IndexA, report.Pairs[2].IndexB });
@@ -311,7 +311,7 @@ public class ScatterSeriesTests
     public void LevelOutsideZeroToOneIsRefused()
     {
         var miner = new GoldMiner(Quant, Qangio);
-        var error = Assert.Throws<ArgumentException>(() => ScatterSeries.Build(miner, "LnNcpv1 vs. LnCac0", "Beta", 1.2));
+        var error = Assert.Throws<ArgumentException>(() => ScatterSeries.Build(miner, "Ln(Ncpv1) vs. Ln(Cac0)", "Beta", 1.2));
         Assert.Contains("between 0 and 1", error.Message);
     }
 

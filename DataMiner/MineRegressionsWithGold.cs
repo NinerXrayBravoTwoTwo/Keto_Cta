@@ -2,7 +2,6 @@
 
 public class MineRegressionsWithGold(GoldMiner goldMiner)
 {
-    // Load dust  Element Delta vs. Element Delta
     private bool _doneMineOperation = false;
     public bool MineOperation()
     {
@@ -35,31 +34,31 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         [
             "Ncpv0 vs. Cac0",
             "Ncpv1 vs. Cac1",
-            "DNcpv vs. DCac",
-            "GeoMeanNcpv vs. GeoMeanCac",
+            "Ncpv1 - Ncpv0 vs. Cac1 - Cac0",
+            "(Ncpv0 * Ncpv1) ^ 0.5 vs. (Cac0 * Cac1) ^ 0.5",
             "Ncpv0/Ncpv1 vs. Cac0/Cac1",
-            "TdNcpv vs. TdCac",
+            "Td(Ncpv0, Ncpv1, 1) vs. Td(Cac0, Cac1, 1)",
 
-            "LnNcpv0 vs. LnCac0",
-            "LnNcpv1 vs. LnCac1",
-            "LnDNcpv vs. LnDCac",
-            "LnGeoMeanNcpv vs. LnGeoMeanCac",
+            "Ln(Ncpv0) vs. Ln(Cac0)",
+            "Ln(Ncpv1) vs. Ln(Cac1)",
+            "Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)",
+            "Ln((Ncpv0 * Ncpv1) ^ 0.5) vs. Ln((Cac0 * Cac1) ^ 0.5)",
             "Ln(Ncpv1/Ncpv0) vs. Ln(Cac1/Cac0)",
-            "LnTdNcpv vs. LnTdCac",
+            "Ln(Td(Ncpv0, Ncpv1, 1)) vs. Ln(Td(Cac0, Cac1, 1))",
 
-            "QAngio0 vs. Cac0",
-            "QAngio1 vs. Cac1",
-            "DQAngio vs. DCac",
-            "GeoMeanQAngio vs. GeoMeanCac",
+            "Qangio0 vs. Cac0",
+            "Qangio1 vs. Cac1",
+            "Qangio1 - Qangio0 vs. Cac1 - Cac0",
+            "(Qangio0 * Qangio1) ^ 0.5 vs. (Cac0 * Cac1) ^ 0.5",
             "Qangio1/Qangio0 vs. Cac1/Cac0",
-            "TdQAngio vs. TdCac",
+            "Td(Qangio0, Qangio1, 1) vs. Td(Cac0, Cac1, 1)",
 
-            "LnQAngio0 vs. LnCac0",
-            "LnQAngio1 vs. LnCac1",
-            "LnDQAngio vs. LnDCac",
-            "GeoMeanQangio vs. GeoMeanCac",
+            "Ln(Qangio0) vs. Ln(Cac0)",
+            "Ln(Qangio1) vs. Ln(Cac1)",
+            "Ln(Qangio1 - Qangio0) vs. Ln(Cac1 - Cac0)",
+            "(Qangio0 * Qangio1) ^ 0.5 vs. (Cac0 * Cac1) ^ 0.5",
             "Ln(Qangio1/Qangio1) vs. Ln(Cac1/Cac0)",
-            "LnTdQAngio0 vs. LnTdCac"
+            "Ln(Td(Qangio0, Qangio1, 1)) vs. Ln(Td(Cac0, Cac1, 1))"
         ];
         return names.ToArray();
     }
@@ -71,237 +70,142 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
 
     public bool Success { get; internal set; }
 
-    public static string[] VisitAttributes =
-    [
-        "Tps", "Cac", "Ncpv", "Tcpv", "Pav", "Qangio", "LnTps", "LnCac", "LnNcpv", "LnTcpv", "LnPav", "LnQangio"
-    ];
-    // perl -ane 'print "\"".$F[0]."\", " if /\S/;' elemVar
-    public static string[] ElementAttributes =
-    [
-        "DTps", "DCac", "DNcpv", "DTcpv", "DPav", "DQangio", "GeoMeanTps", "GeoMeanCac", "GeoMeanNcpv", "GeoMeanTcpv",
-        "GeoMeanPav", "GeoMeanQangio", "LnDTps", "LnDCac", "LnDNcpv", "LnDTcpv", "LnDPav", "LnDQangio", "LnGeoMeanTps",
-        "LnGeoMeanCac", "LnGeoMeanNcpv", "LnGeoMeanTcpv", "LnGeoMeanPav", "LnGeoMeanQangio", "TdTps", "TdCac", "TdNcpv",
-        "TdTcpv", "TdPav", "TdQangio",
-        "MaxNcpv", "LnMaxNcpv", "MinNcpv", "LnMinNcpv", "MaxCac", "LnMinCac",
-        "CacPredict", "NcpvPredict", "LnCacPredict", "LnNcpvPredict"
-    ];
+    public static string[] RawMeasures { get; } =
+        ["Tps", "Cac", "Ncpv", "Tcpv", "Pav", "Qangio"];
+
+    public static string[] VisitAttributes { get; } = BuildVisitAttributes();
+
+    public static string[] ElementAttributes { get; } = BuildElementAttributes();
 
     public static string[] PermutationsRank(string[] visitAttributes, string[] elementAttributes)
     {
+        _ = visitAttributes;
         List<string> permutations = [];
 
-        foreach (var attr in visitAttributes) permutations.Add($"{attr} vs. RankA");
-        foreach (var attr in elementAttributes) permutations.Add($"{attr} vs. RankA");
-        foreach (var attr in visitAttributes) permutations.Add($"{attr} vs. RankD");
-        foreach (var attr in elementAttributes) permutations.Add($"{attr} vs. RankD");
+        foreach (var measure in RawMeasures)
+        {
+            permutations.Add($"{measure}0 vs. RankA");
+            permutations.Add($"{measure}1 vs. RankA");
+            permutations.Add($"Ln({measure}0) vs. RankA");
+            permutations.Add($"Ln({measure}1) vs. RankA");
+            permutations.Add($"{measure}0 vs. RankD");
+            permutations.Add($"{measure}1 vs. RankD");
+            permutations.Add($"Ln({measure}0) vs. RankD");
+            permutations.Add($"Ln({measure}1) vs. RankD");
+        }
 
-        foreach (var visit in VisitAttributes.Where(v => !v.StartsWith("Ln")))
+        foreach (var attr in elementAttributes)
+        {
+            permutations.Add($"{attr} vs. RankA");
+            permutations.Add($"{attr} vs. RankD");
+        }
+
+        foreach (var visit in RawMeasures)
         {
             permutations.Add($"{visit}1/{visit}0 vs. RankA");
             permutations.Add($"{visit}0/{visit}1 vs. RankA");
-
-            permutations.Add($"Ln({visit}1/{visit}0) vs. RankA"); // In practice these are identical to the above except in magnitude
+            permutations.Add($"Ln({visit}1/{visit}0) vs. RankA");
             permutations.Add($"Ln({visit}0/{visit}1) vs. RankA");
         }
 
         return permutations.ToArray();
     }
+
     public static string[] PermutationsA(string[] visitAttributes, string[] elementAttributes)
     {
+        _ = visitAttributes;
         List<string> permutations = [];
-        // VVV 
-        foreach (var reg in visitAttributes) //regressor loop z
-            foreach (var num in visitAttributes.Where(a => !a.StartsWith("Ln"))) // y
-                foreach (var den in visitAttributes.Where(a => !a.StartsWith("Ln"))) //x
-                {
+        var ratioElements = elementAttributes.Where(attr => !attr.StartsWith("Ln(", StringComparison.Ordinal)).ToArray();
+
+        foreach (var reg in RawMeasures)
+            foreach (var num in RawMeasures)
+                foreach (var den in RawMeasures)
                     for (var x = 0; x < 2; x++)
                         for (var y = 0; y < 2; y++)
                             for (var z = 0; z < 2; z++)
-                                if (!$"{num}{x}".Equals($"{den}{y}")) // skip if numerator and denominator are the same
+                                if (!$"{num}{x}".Equals($"{den}{y}"))
                                 {
                                     permutations.Add($"{num}{x}/{den}{y} vs. {reg}{z}");
                                     permutations.Add($"Ln({num}{x}/{den}{y}) vs. {reg}{z}");
+                                    permutations.Add($"{num}{x}/{den}{y} vs. Ln({reg}{z})");
+                                    permutations.Add($"Ln({num}{x}/{den}{y}) vs. Ln({reg}{z})");
                                 }
-                }
 
-        //EVV
-        foreach (var reg in elementAttributes) //regressor loop
-            foreach (var num in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var den in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                {
+        foreach (var reg in elementAttributes)
+            foreach (var num in RawMeasures)
+                foreach (var den in RawMeasures)
                     for (var y = 0; y < 2; y++)
                         for (var z = 0; z < 2; z++)
                         {
-                            permutations.Add($"{num}/{den}{y} vs. {reg}{z}");
-                            permutations.Add($"Ln({num}/{den}{y}) vs. {reg}{z}");
+                            permutations.Add($"{num}{z}/{den}{y} vs. {reg}");
+                            permutations.Add($"Ln({num}{z}/{den}{y}) vs. {reg}");
                         }
+
+        foreach (var reg in RawMeasures)
+            foreach (var num in ratioElements)
+                foreach (var den in ratioElements)
+                    for (var z = 0; z < 2; z++)
+                    {
+                        if (num.Equals(den)) continue;
+                        permutations.Add($"{Paren(num)}/{Paren(den)} vs. {reg}{z}");
+                        permutations.Add($"Ln({Paren(num)}/{Paren(den)}) vs. {reg}{z}");
+                        permutations.Add($"{Paren(num)}/{Paren(den)} vs. Ln({reg}{z})");
+                        permutations.Add($"Ln({Paren(num)}/{Paren(den)}) vs. Ln({reg}{z})");
+                    }
+
+        foreach (var reg in elementAttributes)
+            foreach (var num in ratioElements)
+                foreach (var den in ratioElements)
+                {
+                    if (num.Equals(den)) continue;
+                    permutations.Add($"{Paren(num)}/{Paren(den)} vs. {reg}");
+                    permutations.Add($"Ln({Paren(num)}/{Paren(den)}) vs. {reg}");
                 }
 
-        //VEE
-        foreach (var reg in visitAttributes) //regressor loop
-            foreach (var num in ElementAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var den in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                {
-                    for (var x = 0; x < 2; x++)
-                    {
-                        permutations.Add($"{num}{x}/{den} vs. {reg}");
-                        permutations.Add($"Ln({num}{x}/{den}) vs. {reg}");
-                    }
-                }
-        // EEE
-        foreach (var reg in elementAttributes) //regressor loop
-            foreach (var num in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var den in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                {
-                    if (!num.Equals(den))
-                    {
-                        if (!num.Equals(den))
-                        {
-                            permutations.Add($"{num}/{den} vs. {reg}");
-                            permutations.Add($"Ln({num}/{den}) vs. {reg}");
-                        }
-                    }
-                }
-
-        // EVE
-        foreach (var reg in elementAttributes) //regressor loop
-            foreach (var num in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var den in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                {
+        foreach (var reg in elementAttributes)
+            foreach (var num in RawMeasures)
+                foreach (var den in ratioElements)
                     for (var y = 0; y < 2; y++)
                     {
-                        permutations.Add($"{num}/{den}{y} vs. {reg}");
-                        permutations.Add($"Ln({num}/{den}{y}) vs. {reg}");
+                        permutations.Add($"{num}{y}/{Paren(den)} vs. {reg}");
+                        permutations.Add($"Ln({num}{y}/{Paren(den)}) vs. {reg}");
                     }
-                }
 
         return permutations.ToArray();
     }
+
     public static string[] PermutationsB(string[] visitAttributes, string[] elementAttributes)
     {
-        /*
-         * VVVV
-         * EEEE
-         * VEVE
-         * EVEV
-         * VVEE
-         * EEVV
-         */
+        _ = visitAttributes;
         List<string> permutations = [];
 
-        // Visit attributes permutations VVVV
-        foreach (var depD in visitAttributes.Where(a => !a.StartsWith("Ln"))) //regressor loop
-            foreach (var depN in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var regN in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                    foreach (var regD in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                    {
+        foreach (var depD in RawMeasures)
+            foreach (var depN in RawMeasures)
+                foreach (var regN in RawMeasures)
+                    foreach (var regD in RawMeasures)
                         for (var x = 0; x < 2; x++)
                             for (var y = 0; y < 2; y++)
                                 for (var z = 0; z < 2; z++)
                                     for (var o = 0; o < 2; o++)
                                     {
-                                        if (!$"{depD}{x}".Equals($"{depN}{y}") && !$"{regN}{z}".Equals($"{regD}{o}"))
-                                        {
-                                            var dependent = $"{depN}{x}/{depD}{y}";
-                                            var regressor = $"{regN}{z}/{regD}{o}";
-                                            if (dependent.Equals(regressor)) continue; // skip if regressor is the same as dependent
-
-                                            permutations.Add($"{depN}{x}/{depD}{y} vs. {regN}{z}/{regD}{o}");
-                                            permutations.Add($"Ln({depN}{x}/{depD}{y}) vs. Ln({regN}{z}/{regD}{o})");
-                                        }
+                                        if ($"{depD}{x}".Equals($"{depN}{y}") || $"{regN}{z}".Equals($"{regD}{o}"))
+                                            continue;
+                                        var dependent = $"{depN}{x}/{depD}{y}";
+                                        var regressor = $"{regN}{z}/{regD}{o}";
+                                        if (dependent.Equals(regressor)) continue;
+                                        permutations.Add($"{dependent} vs. {regressor}");
+                                        permutations.Add($"Ln({dependent}) vs. Ln({regressor})");
                                     }
-                    }
 
-        // Element attributes permutations EEEE
-        foreach (var depD in elementAttributes.Where(a => !a.StartsWith("Ln")))
-            foreach (var depN in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var regN in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                    foreach (var regD in elementAttributes.Where(a => !a.StartsWith("Ln")))
+        var ratioElements = elementAttributes.Where(attr => !attr.StartsWith("Ln(", StringComparison.Ordinal)).ToArray();
+        foreach (var depD in ratioElements)
+            foreach (var depN in ratioElements)
+                foreach (var regN in ratioElements)
+                    foreach (var regD in ratioElements)
                     {
-                        if (!depD.Equals(depN) && !regN.Equals(regD))
-                        {
-                            permutations.Add($"{depN}/{depD} vs. {regN}/{regD}");
-                            permutations.Add($"Ln({depN}/{depD}) vs. Ln({regN}/{regD})");
-                        }
-                    }
-
-        // Element and Visit attributes permutations VEVE
-        foreach (var depD in visitAttributes.Where(a => !a.StartsWith("Ln")))
-            foreach (var depN in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var regN in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                    foreach (var regD in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                    {
-                        for (var x = 0; x < 2; x++)
-                            for (var z = 0; z < 2; z++)
-                            {
-                                if (!$"{depD}{x}".Equals($"{depN}") && !$"{regN}{z}".Equals($"{regD}"))
-                                {
-                                    var dependent = $"{depN}{x}/{depD}";
-                                    var regressor = $"{regN}{z}/{regD}";
-                                    if (dependent.Equals(regressor)) continue; // skip if regressor is the same as dependent
-
-                                    permutations.Add($"{depN}{x}/{depD} vs. {regN}{z}/{regD}");
-                                    permutations.Add($"Ln({depN}{x}/{depD}) vs. Ln({regN}{z}/{regD})");
-                                }
-                            }
-                    }
-
-        // Visit attributes permutations EVEV
-        foreach (var depD in elementAttributes.Where(a => !a.StartsWith("Ln"))) //regressor loop
-            foreach (var depN in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var regN in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                    foreach (var regD in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                    {
-                        for (var y = 0; y < 2; y++)
-                            for (var o = 0; o < 2; o++)
-                            {
-                                if (!$"{depD}".Equals($"{depN}{y}") && !$"{regN}".Equals($"{regD}{o}"))
-                                {
-                                    var dependent = $"{depN}/{depD}{y}";
-                                    var regressor = $"{regN}/{regD}{o}";
-                                    if (dependent.Equals(regressor)) continue; // skip if regressor is the same as dependent
-
-                                    permutations.Add($"{depN}/{depD}{y} vs. {regN}/{regD}{o}");
-                                    permutations.Add($"Ln({depN}/{depD}{y}) vs. Ln({regN}/{regD}{o})");
-                                }
-                            }
-                    }
-
-        // Visit attributes permutations VVEE
-        foreach (var depD in visitAttributes.Where(a => !a.StartsWith("Ln"))) //regressor loop
-            foreach (var depN in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var regN in ElementAttributes.Where(a => !a.StartsWith("Ln")))
-                    foreach (var regD in ElementAttributes.Where(a => !a.StartsWith("Ln")))
-                    {
-                        for (var x = 0; x < 2; x++)
-                            for (var y = 0; y < 2; y++)
-                            {
-                                if (!$"{depD}{x}".Equals($"{depN}{y}") && !$"{regN}".Equals($"{regD}"))
-                                {
-                                    var dependent = $"{depN}{x}/{depD}{y}";
-                                    var regressor = $"{regN}/{regD}";
-                                    if (dependent.Equals(regressor)) continue; // skip if regressor is the same as dependent
-
-                                    permutations.Add($"{depN}{x}/{depD}{y} vs. {regN}/{regD}");
-                                    permutations.Add($"Ln({depN}{x}/{depD}{y}) vs. Ln({regN}/{regD})");
-                                }
-                            }
-
-                    }
-
-        // Visit attributes permutations EEVV
-        foreach (var depD in ElementAttributes.Where(a => !a.StartsWith("Ln"))) //regressor loop
-            foreach (var depN in elementAttributes.Where(a => !a.StartsWith("Ln")))
-                foreach (var regN in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                    foreach (var regD in visitAttributes.Where(a => !a.StartsWith("Ln")))
-                    {
-                        for (var z = 0; z < 2; z++)
-                            for (var o = 0; o < 2; o++)
-                            {
-                                permutations.Add($"{depN}/{depD} vs. {regN}{z}/{regD}{o}");
-                                permutations.Add($"Ln({depN}/{depD}) vs. Ln({regN}{z}/{regD}{o})");
-                            }
-
+                        if (depD.Equals(depN) || regN.Equals(regD)) continue;
+                        permutations.Add($"{Paren(depN)}/{Paren(depD)} vs. {Paren(regN)}/{Paren(regD)}");
+                        permutations.Add($"Ln({Paren(depN)}/{Paren(depD)}) vs. Ln({Paren(regN)}/{Paren(regD)})");
                     }
 
         return permutations.ToArray();
@@ -313,8 +217,12 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         if (_isV1vsV0matrix) return [];
         _isV1vsV0matrix = true;
 
-        var names = VisitAttributes
-            .Select(visit => $"{visit}1 vs. {visit}0").ToList();
+        var names = new List<string>();
+        foreach (var measure in RawMeasures)
+        {
+            names.Add($"{measure}1 vs. {measure}0");
+            names.Add($"Ln({measure}1) vs. Ln({measure}0)");
+        }
 
         return names.ToArray();
     }
@@ -327,21 +235,18 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         _isRatioVsDelta = true;
 
         var names = new List<string>();
-        foreach (var vAttr in VisitAttributes.Where(v => !v.StartsWith("Ln", StringComparison.OrdinalIgnoreCase)))
-            foreach (var eAttr in ElementAttributes.Where(e => !e.StartsWith("Ln", StringComparison.OrdinalIgnoreCase)))
+        foreach (var vAttr in RawMeasures)
+            foreach (var eAttr in ElementAttributes.Where(e => !e.StartsWith("Ln(", StringComparison.Ordinal)))
             {
                 names.Add($"{vAttr}1/{vAttr}0 vs. {eAttr}");
-                names.Add(eAttr.Contains("Td", StringComparison.InvariantCultureIgnoreCase) // growth or half-life is already log transformed, compounded log transforms are futile, you will become noise.
+                names.Add(eAttr.Contains("Td(", StringComparison.Ordinal)
                     ? $"Ln({vAttr}1/{vAttr}0) vs. {eAttr}"
-                    : $"Ln({vAttr}1/{vAttr}0) vs. Ln{eAttr}");
+                    : $"Ln({vAttr}1/{vAttr}0) vs. Ln({eAttr})");
             }
 
         return names.ToArray();
     }
 
-    /// <summary>
-    /// MonoVarient mine
-    /// </summary>
     private bool _isRank;
     public string[] ElemMono()
     {
@@ -351,8 +256,8 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         _isRank = true;
 
         var names = ElementAttributes.Select(e => $"{e} vs. RankA").ToList();
-        names.AddRange(VisitAttributes.Select(v => $"{v}1/{v}0 vs. RankA"));
-        names.AddRange(VisitAttributes.Select(v => $"Ln({v}1/{v}0) vs. RankA"));
+        names.AddRange(RawMeasures.Select(v => $"{v}1/{v}0 vs. RankA"));
+        names.AddRange(RawMeasures.Select(v => $"Ln({v}1/{v}0) vs. RankA"));
 
         return names.ToArray();
     }
@@ -376,7 +281,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             "Ln(Cac0/Cac1) vs. Ln(Ncpv0/Ncpv1)",
             "Ln(Qangio1/Qangio0) vs. Ln(Ncpv1/Ncpv0)",
             "Ln(Qangio0/Qangio1) vs. Ln(Cac1/Cac0)"
-
         ];
         return names.ToArray();
     }
@@ -392,45 +296,39 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         string[] names =
         [
             "Cac1 vs. Cac0",
-            "LnCac1 vs. LnCac0",
-            "Cac1/Cac0 vs. DCac",
-            "Cac0/Cac1 vs. DCac",
-            "Ln(Cac1/LnCac0) vs. LnDCac",
-            "Ln(Cac0/LnCac1) vs. LnDCac",
+            "Ln(Cac1) vs. Ln(Cac0)",
+            "Cac1/Cac0 vs. Cac1 - Cac0",
+            "Cac0/Cac1 vs. Cac1 - Cac0",
+            "Ln(Cac1/Ln(Cac0)) vs. Ln(Cac1 - Cac0)",
+            "Ln(Cac0/Ln(Cac1)) vs. Ln(Cac1 - Cac0)",
 
-            "Ln(Cac1/LnCac0) vs. RankA",
-            "Ln(Cac0/LnCac1) vs. RankA",
-            "Cac1/LnCac0 vs. RankA",
-            "Cac0/LnCac1 vs. RankA",
-            "DCac vs. RankA",
-            "LnDCac vs. RankA",
-            "TdCac vs. RankA",
-            "LnTdCac vs. RankA",
+            "Ln(Cac1/Ln(Cac0)) vs. RankA",
+            "Ln(Cac0/Ln(Cac1)) vs. RankA",
+            "Cac1/Ln(Cac0) vs. RankA",
+            "Cac0/Ln(Cac1) vs. RankA",
+            "Cac1 - Cac0 vs. RankA",
+            "Ln(Cac1 - Cac0) vs. RankA",
+            "Td(Cac0, Cac1, 1) vs. RankA",
+            "Ln(Td(Cac0, Cac1, 1)) vs. RankA",
 
             "Ncpv1 vs. Ncpv0",
-            "LnNcpv1 vs. LnNcpv0",
-            "Ncpv1/Ncpv0 vs. DNcpv",
-            "Ncpv0/Ncpv1 vs. DNcpv",
-            "Ln(Ncpv1/LnNcpv0) vs. LnDNcpv",
-            "Ln(Ncpv0/LnNcpv1) vs. LnDNcpv",
-            "Ln(Ncpv1/LnNcpv0) vs. RankA",
-            "Ln(Ncpv0/LnNcpv1) vs. RankA",
-            "DNcpv vs. RankA",
-            "LnDNcpv vs. RankA",
-            "TdNcpv vs. RankA",
-            "LnTdNcpv vs. RankA"
-
+            "Ln(Ncpv1) vs. Ln(Ncpv0)",
+            "Ncpv1/Ncpv0 vs. Ncpv1 - Ncpv0",
+            "Ncpv0/Ncpv1 vs. Ncpv1 - Ncpv0",
+            "Ln(Ncpv1/Ln(Ncpv0)) vs. Ln(Ncpv1 - Ncpv0)",
+            "Ln(Ncpv0/Ln(Ncpv1)) vs. Ln(Ncpv1 - Ncpv0)",
+            "Ln(Ncpv1/Ln(Ncpv0)) vs. RankA",
+            "Ln(Ncpv0/Ln(Ncpv1)) vs. RankA",
+            "Ncpv1 - Ncpv0 vs. RankA",
+            "Ln(Ncpv1 - Ncpv0) vs. RankA",
+            "Td(Ncpv0, Ncpv1, 1) vs. RankA",
+            "Ln(Td(Ncpv0, Ncpv1, 1)) vs. RankA"
         ];
         return names.ToArray();
     }
 
     public static readonly string[] PresetNames = ["whycac", "visit", "delta", "cool", "lnstudy", "mono", "ncpvvscac"];
 
-    /// <summary>
-    /// Titles for one console matrix command. Uses the same generators the console enqueues.
-    /// A new instance returns the full list; the one-shot flags still apply if the console
-    /// calls the generators again on an instance it already used.
-    /// </summary>
     public string[] TitlesFor(string name)
     {
         return (name ?? "").Trim().ToLowerInvariant() switch
@@ -445,5 +343,72 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             _ => throw new ArgumentException($"Unknown matrix '{name}'. Use {string.Join(", ", PresetNames)}.")
         };
     }
+
+    private static string[] BuildVisitAttributes()
+    {
+        var names = new List<string>();
+        foreach (var measure in RawMeasures)
+        {
+            names.Add(measure + "0");
+            names.Add(measure + "1");
+            names.Add($"Ln({measure}0)");
+            names.Add($"Ln({measure}1)");
+        }
+
+        return names.ToArray();
+    }
+
+    private static string[] BuildElementAttributes()
+    {
+        var names = new List<string>();
+        foreach (var measure in RawMeasures)
+        {
+            names.Add($"{measure}1 - {measure}0");
+            names.Add($"Ln({measure}1 - {measure}0)");
+            names.Add($"({measure}0 * {measure}1) ^ 0.5");
+            names.Add($"Ln(({measure}0 * {measure}1) ^ 0.5)");
+            names.Add($"Td({measure}0, {measure}1, 1)");
+            names.Add($"Ln(Td({measure}0, {measure}1, 1))");
+        }
+
+        names.Add("Max(Ncpv0, Ncpv1)");
+        names.Add("Ln(Max(Ncpv0, Ncpv1))");
+        names.Add("Min(Ncpv0, Ncpv1)");
+        names.Add("Ln(Min(Ncpv0, Ncpv1))");
+        names.Add("Max(Cac0, Cac1)");
+        names.Add("Ln(Max(Cac0, Cac1))");
+        names.Add("Min(Cac0, Cac1)");
+        names.Add("Ln(Min(Cac0, Cac1))");
+        names.Add("Predict(Cac0, Cac1, 1, 1)");
+        names.Add("Predict(Ncpv0, Ncpv1, 1, 1)");
+        names.Add("Ln(Predict(Cac0, Cac1, 1, 1))");
+        names.Add("Ln(Predict(Ncpv0, Ncpv1, 1, 1))");
+        return names.ToArray();
+    }
+
+    private static void AddRatioPairs(
+        List<string> permutations,
+        string[] depN,
+        string[] depD,
+        string[] regN,
+        string[] regD)
+    {
+        foreach (var leftDen in depD)
+            foreach (var leftNum in depN)
+                foreach (var rightNum in regN)
+                    foreach (var rightDen in regD)
+                    {
+                        if (leftNum.Equals(leftDen) || rightNum.Equals(rightDen))
+                            continue;
+                        var dependent = $"{Paren(leftNum)}/{Paren(leftDen)}";
+                        var regressor = $"{Paren(rightNum)}/{Paren(rightDen)}";
+                        if (dependent.Equals(regressor))
+                            continue;
+                        permutations.Add($"{dependent} vs. {regressor}");
+                        permutations.Add($"Ln({dependent}) vs. Ln({regressor})");
+                    }
+    }
+
+    private static string Paren(string expr)
+        => expr.Contains(' ') || expr.Contains('^') ? "(" + expr + ")" : expr;
 }
-// end of class MineRegressionsWithGold

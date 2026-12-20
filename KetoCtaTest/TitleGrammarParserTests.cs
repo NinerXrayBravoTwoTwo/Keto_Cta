@@ -90,8 +90,8 @@ public class TitleGrammarParserTests
     [Fact]
     public void ParserIsNotWiredIntoCreateSelector()
     {
-        var selector = new DataMiner.CreateSelector("LnNcpv1 vs. LnCac0");
-        Assert.Equal("LnNcpv1 vs LnCac0", selector.Title);
+        var selector = new DataMiner.CreateSelector("Ln(Ncpv1) vs. Ln(Cac0)");
+        Assert.Equal("Ln(Ncpv1) vs. Ln(Cac0)", selector.Title);
         Assert.Throws<ParseError>(() => TitleLanguage.Parse("LnNcpv1 vs. LnCac0"));
     }
 
