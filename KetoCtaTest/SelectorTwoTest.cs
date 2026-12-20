@@ -1,4 +1,5 @@
 using DataMiner;
+using DataMiner.TitleGrammar;
 using Keto_Cta;
 using LinearRegression;
 
@@ -6,17 +7,11 @@ namespace KetoCtaTest
 {
     public class SelectorTwoTest(ITestOutputHelper testOutputHelper)
     {
-
         [Fact]
         public void ValidInput_CreatesSelectors()
         {
-            // Arrange
-            // Act
-            var (token, numerator, denominator) = Compile.Build("LnTps1");
-            // Assert
-            Assert.Equal(Token.Visit, token);
-            Assert.Equal("Visits[1].LnTps", numerator);
-            Assert.Equal(string.Empty, denominator);
+            var parsed = TitleLanguage.Parse("Ln(Tps1) vs. Cac0");
+            Assert.Equal("Ln(Tps1)", parsed.CanonicalDependent);
         }
 
         [Fact]
@@ -29,32 +24,27 @@ namespace KetoCtaTest
             ];
 
             var element = new Element("1", visits);
+            string[] titles =
+            [
+                "Tps0 vs. Cac0",
+                "Ln(Cac0) vs. Ncpv0",
+                "Tcpv0 vs. Pav1",
+                "Qangio1 vs. Tps1 - Tps0",
+                "Cac1 - Cac0 vs. Ncpv1 - Ncpv0"
+            ];
 
-            // Arrange
-            var allAttributes = "tps0|cac0|ncpv0|tCPV0|PAv1|Qangio1|dtps|Dcac|DNCpv|DTcpV|DPav|DQangio".Split('|');
-            // Act
-            var x = 1;
-            while (x++ < 3)
+            foreach (var title in titles)
             {
-                foreach (var attribute in allAttributes)
-                {
-                    var attLn = x % 2 == 0 ? "ln" + attribute : attribute;
-                    var normalized = Compile.AttributeCaseNormalize(attLn);
-                    testOutputHelper.WriteLine($"Normalized attribute: {attLn} -> {normalized}");
-                    var compiled = Compile.Build(normalized);
-                    // look up the expected normalized attLn
-                    var reflectValue =
-                        (double)(MazeTwistyPassages.GetNestedPropertyValue(element, compiled.numerator) ?? double.NaN);
-                    testOutputHelper.WriteLine($"\tCompiled   attribute: {attLn} -> {compiled} -> {reflectValue:F2}");
-
-                }
+                var selector = new CreateSelector(title);
+                var point = selector.Selector(element);
+                testOutputHelper.WriteLine($"{title} -> {point}");
+                Assert.Equal(element.Id, point.id);
             }
         }
 
         [Fact]
         public void SimpleDataSetXyLookup()
         {
-            // Arrange
             const string path = "TestData/keto-cta-quant-and-semi-quant.csv";
             var goldMiner = new GoldMiner(path);
 
@@ -62,27 +52,16 @@ namespace KetoCtaTest
             var c2Selector = new CreateSelector(title);
 
             var selResult = goldMiner.Zeta.Select(c2Selector.Selector);
-
-            // Act 1
-            var enumerable = selResult as (string id, double x, double y)[] ?? selResult.ToArray();
-            var valueTuples = selResult as (string id, double x, double y)[] ?? enumerable.ToArray();
+            var valueTuples = selResult.ToArray();
             foreach (var (id, x, y) in valueTuples)
-            {
                 testOutputHelper.WriteLine($"Element ID: {id}, X: {x}, Y: {y}");
-            }
 
-            var xyList = valueTuples
-                .Select(tuple => (tuple.x, tuple.y))
-                .ToList();
-
-            // Assert
+            var xyList = valueTuples.Select(tuple => (tuple.x, tuple.y)).ToList();
             var regression = new RegressionPvalue(xyList);
 
-            // Act 2
             Assert.NotNull(selResult);
             Assert.NotEmpty(xyList);
             Assert.NotNull(regression);
-            // Assert.Equal(0.00003316389, regression.PValue, 0.000033);
             Assert.Equal(2.851e-9, regression.PValue, 5.7e-11);
             testOutputHelper.WriteLine($"Regression: {regression}");
         }
@@ -90,53 +69,26 @@ namespace KetoCtaTest
         [Fact]
         public void RatioRegressor()
         {
-            // Arrange
-            const string ratio = "LnCac0/LnNcpv1";
-
-            // Act
-            var compile = Compile.Build(ratio);
-            Assert.Equal("Visits[0].LnCac", compile.numerator);
-            Assert.Equal("Visits[1].LnNcpv", compile.denominator);
+            var parsed = TitleLanguage.Parse("Cac1 vs. Ln(Cac0)/Ln(Ncpv1)");
+            Assert.Equal("Ln(Cac0)/Ln(Ncpv1)", parsed.CanonicalRegressor);
         }
 
         [Fact]
         public void RatioRegressionCreateSelector()
         {
-            // Arrange
             const string path = "TestData/keto-cta-quant-and-semi-quant.csv";
             var goldMiner = new GoldMiner(path);
-
             const string ratio = "Cac0 / Ncpv1 vs Cac0";
-
-            // Act
             var c2 = new CreateSelector(ratio);
-
-            // Assert
             var sel = goldMiner.Zeta.Select(c2.Selector).ToList();
             Assert.NotNull(sel);
             testOutputHelper.WriteLine($"Ratio Regression: {ratio}");
             testOutputHelper.WriteLine(c2.ToString());
-
-            var valueTriples = sel.ToArray();
-            foreach (var (id, x, y) in valueTriples)
-            {
-                testOutputHelper.WriteLine($"Element ID: {id}, X: {x}, Y: {y}");
-            }
-
-            var xyList = valueTriples
-                .Select(tuple => (tuple.x, tuple.y))
-                .ToList();
-
-            foreach (var list in xyList)
-            {
-                testOutputHelper.WriteLine($"X: {list.x}, Y: {list.y}");
-            }
         }
 
         [Fact]
         public void GetRatioDataTest()
         {
-            // Arrange
             const string path = "TestData/keto-cta-quant-and-semi-quant.csv";
             _ = new GoldMiner(path);
 
@@ -144,76 +96,49 @@ namespace KetoCtaTest
             foreach (var title in titles)
             {
                 var selector = new CreateSelector(title);
-                testOutputHelper.WriteLine(
-                    $"Title -> Compiled; {selector.Title} \t: {selector.DependentCompile} vs {selector.RegressorCompile}");
+                testOutputHelper.WriteLine($"Title -> Compiled; {selector.Title}");
             }
 
-            // Act
             Assert.True(true);
         }
 
         [Fact]
         public void TransformLnNoRatio()
         {
-            // Arrange
-            //string[] att = ["Ln(Cac1)", "Ln(DCac)"];
-
-            var selector = new CreateSelector("Ln(Ncpv1) vs Ln(DCac)");
-
-            Assert.Equal("Visits[1].LnNcpv", selector.DependentCompile.numerator);
-            Assert.Equal("LnDCac", selector.RegressorCompile.numerator);
+            var selector = new CreateSelector("Ln(Ncpv1) vs Ln(Cac1 - Cac0)");
+            Assert.Equal("Ln(Ncpv1) vs. Ln(Cac1 - Cac0)", selector.Title);
+            Assert.Equal("Ln(Ncpv1)", selector.DependentCompile.numerator);
+            Assert.Equal("Ln(Cac1 - Cac0)", selector.RegressorCompile.numerator);
         }
 
         [Fact]
         public void EmptyDenominatorError()
         {
-            // Arrange
-            var title = "LnCac1 vs. Ln(DCac / DTcpv)";
-
-            // Act
+            var title = "Ln(Cac1) vs. Ln((Cac1 - Cac0)/(Tcpv1 - Tcpv0))";
             var selector = new CreateSelector(title);
-
-            // Validate
             testOutputHelper.WriteLine(
                 $"Title: {title};   Dep: {selector.DependentCompile} vs Reg: {selector.RegressorCompile}");
-            Assert.Equal("DCac", selector.RegressorCompile.numerator);
-            Assert.Equal("DTcpv", selector.RegressorCompile.denominator);
+            Assert.Equal("Ln((Cac1 - Cac0)/(Tcpv1 - Tcpv0))", selector.RegressorCompile.numerator);
         }
 
         [Fact]
         public void CompareReflectionGetPropertyMethods()
         {
-            // Arrange
-            var miner = new GoldMiner(
-                "TestData/keto-cta-quant-and-semi-quant.csv"); // Ensure this file exists and is valid
-            var selector = new CreateSelector("Cac1/LnNcpv1 vs Cac0");
-            var reg = selector.RegressorCompile;
-            var dep = selector.DependentCompile;
-
-            testOutputHelper.WriteLine(selector.Title);
-            testOutputHelper.WriteLine($"{dep} vs {reg}");
-
-            Assert.Equal("Visits[0].Cac", reg.numerator);
-            Assert.Equal("Visits[1].LnNcpv", dep.denominator);
-            Assert.Equal("Visits[1].Cac", dep.numerator);
-
-            // Act
+            var miner = new GoldMiner("TestData/keto-cta-quant-and-semi-quant.csv");
+            var selector = new CreateSelector("Cac1/Ln(Ncpv1) vs Cac0");
             var firstElement = miner.Elements.First();
-            var reflectionValue = MazeTwistyPassages.GetNestedPropertyValue(firstElement, reg.numerator);
-            var directValue = firstElement.Visits[1].Cac; // Assuming direct access is possible
-
-            // Validate
-            Assert.Equal(reflectionValue, directValue);
+            var point = selector.Selector(firstElement);
+            Assert.Equal(firstElement.Visits[0].Cac, point.x);
+            Assert.Equal(TitleRuntime.Divide(firstElement.Visits[1].Cac, MathUtils.Ln(firstElement.Visits[1].Ncpv)), point.y);
         }
 
         [Fact]
         public void CreateSelector_ShouldCreateIndependentSelectors()
         {
-            var selector = new CreateSelector("Cac1/LnNcpv1 vs Cac0");
-            Assert.Equal("Visits[1].Cac", selector.DependentCompile.numerator);
-            Assert.Equal("Visits[1].LnNcpv", selector.DependentCompile.denominator);
-            Assert.Equal("Visits[0].Cac", selector.RegressorCompile.numerator);
+            var selector = new CreateSelector("Cac1/Ln(Ncpv1) vs Cac0");
+            Assert.Equal("Cac1/Ln(Ncpv1) vs. Cac0", selector.Title);
+            Assert.Equal("Cac1/Ln(Ncpv1)", selector.DependentCompile.numerator);
+            Assert.Equal("Cac0", selector.RegressorCompile.numerator);
         }
-
     }
 }

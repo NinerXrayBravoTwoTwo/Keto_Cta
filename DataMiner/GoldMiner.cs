@@ -53,7 +53,7 @@ public partial class GoldMiner
     public Element[] BetaUZeta;
 
     private readonly Dictionary<SetName, Element[]> _setNameToData;
-    private readonly Dictionary<string, CreateSelector> _selectorCache = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CreateSelector> _selectorCache = new();
 
     #region load Data
 
@@ -186,7 +186,7 @@ public partial class GoldMiner
                 selector = new CreateSelector(chartTitle);
 
                 if (!selector.IsDepRegByRank)
-                    _selectorCache.Add(chartTitle.ToLower(), selector);
+                    _selectorCache.TryAdd(chartTitle.ToLower(), selector);
             }
             catch (ArgumentException ex)
             {

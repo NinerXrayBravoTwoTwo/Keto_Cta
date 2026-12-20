@@ -12,7 +12,7 @@ namespace KetoCtaTest
             const string path = "TestData/keto-cta-quant-and-semi-quant.csv";
             var goldMiner = new GoldMiner(path);
 
-            const string title = "DNcpv vs. RankD";
+            const string title = "Ncpv1 - Ncpv0 vs. RankD";
             var selector = new CreateSelector(title);
             var cor = new RankSelector(selector, goldMiner.Eta);
 
@@ -55,7 +55,7 @@ namespace KetoCtaTest
             const string path = "TestData/keto-cta-quant-and-semi-quant.csv";
             var goldMiner = new GoldMiner(path);
 
-            const string title = "RankD vs. DNcpv";
+            const string title = "RankD vs. Ncpv1 - Ncpv0";
             var selector = new CreateSelector(title);
             var cor = new RankSelector(selector, goldMiner.Eta);
 
@@ -98,7 +98,7 @@ namespace KetoCtaTest
             const string path = "TestData/keto-cta-quant-and-semi-quant.csv";
             var goldMiner = new GoldMiner(path);
 
-            const string title = "DCac vs. RankA";
+            const string title = "Cac1 - Cac0 vs. RankA";
             var selector = new CreateSelector(title);
             var selResult = goldMiner.Zeta.Select(selector.Selector);
 
@@ -154,7 +154,7 @@ namespace KetoCtaTest
             const string path = "TestData/keto-cta-quant-and-semi-quant.csv";
             var goldMiner = new GoldMiner(path);
 
-            const string title = "DNcpv vs. RankD";
+            const string title = "Ncpv1 - Ncpv0 vs. RankD";
             var selector = new CreateSelector(title);
             var selResult = goldMiner.Eta.Select(selector.Selector);
 

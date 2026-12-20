@@ -38,8 +38,8 @@ let charts = [];
 
 fillSelect(set1El, "Beta");
 fillSelect(set2El, "Beta");
-title1El.value = "LnCac1 vs. LnCac0/LnNcpv1";
-title2El.value = "LnCac1 vs. LnCac0/LnNcpv0";
+title1El.value = "Ln(Cac1) vs. Ln(Cac0)/Ln(Ncpv1)";
+title2El.value = "Ln(Cac1) vs. Ln(Cac0)/Ln(Ncpv0)";
 applyUrl();
 syncLayoutReadout();
 syncThemeButton();

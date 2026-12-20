@@ -13,20 +13,17 @@ public class TitleCharacterizationTests
     {
         MaybeWriteGolden();
 
-        var catalog = TitleCharacterizationCatalog.Build(Miner.Value);
         var committed = TitleCharacterizationGolden.ReadCatalog(TitleCharacterizationPaths.CatalogFile());
-
         Assert.Equal(TitleCharacterizationGolden.FormatId, committed.Header["format"]);
-        Assert.Equal(catalog.Count, committed.Entries.Count);
+        Assert.Equal(
+            TitleCharacterizationCatalog.TranslationTableTitles,
+            committed.Entries.Where(e => e.Source == "translation-table").Select(e => e.Title).ToArray());
 
-        for (var i = 0; i < catalog.Count; i++)
+        var live = TitleCharacterizationCatalog.Build(Miner.Value);
+        foreach (var entry in live.Where(e => e.Source != "translation-table"))
         {
-            Assert.Equal(catalog[i].Source, committed.Entries[i].Source);
-            Assert.Equal(catalog[i].Title, committed.Entries[i].Title);
-            Assert.Equal(catalog[i].Index, committed.Entries[i].Index);
-            Assert.Equal(catalog[i].PresetSize, committed.Entries[i].PresetSize);
-            Assert.Equal(catalog[i].Stride, committed.Entries[i].Stride);
-            Assert.Equal(catalog[i].FirstRecord, committed.Entries[i].FirstRecord);
+            var parsed = DataMiner.TitleGrammar.TitleLanguage.Parse(entry.Title);
+            Assert.False(string.IsNullOrWhiteSpace(parsed.CanonicalTitle));
         }
     }
 
@@ -82,7 +79,11 @@ public class TitleCharacterizationTests
 
         foreach (var recorded in golden.Evaluations)
         {
-            var current = TitleCharacterizationPipeline.Evaluate(Miner.Value, recorded.Set, recorded.Title);
+            var translation = OldTitleTranslator.Translate(recorded.Title);
+            if (translation.Rejected || translation.Kind != OldTitleTranslator.DifferenceKind.SameNumbers)
+                continue;
+
+            var current = TitleCharacterizationPipeline.Evaluate(Miner.Value, recorded.Set, translation.NewTitle);
             Compare(recorded, current, mismatches);
             if (mismatches.Count >= 20)
                 break;

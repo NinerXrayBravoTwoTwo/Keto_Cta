@@ -99,7 +99,7 @@ string MetaDataY(RegressionPvalue regr)
 
 #endregion
 
-var vsPattern = @"^([A-Z\d\s\(/\(\)]+)\s(vs\.?)\s([A-Z\d\s\(/\(\)]+)\s*(-.+)?$";
+var vsPattern = @"^.+\s+vs\.?\s+.+$";
 
 // Wait for user input before closing the console window
 Console.WriteLine("\nPress Enter to exit or type a Chart Title to view its regression data (e.g., 'Cac0 vs. Cac1'):");
@@ -472,7 +472,7 @@ while (true)
     {
         // Parse for subset name, if none default to Queued Dusts: {goldMiner.DustQueue.Count}
         var tokens = Match(command, vsPattern, RegexOptions.IgnoreCase);
-        string[] title = tokens.Groups[4].Success ? command.Split('-') : [command];
+        string[] title = SplitTitleAndSet(command);
 
         if (!tokens.Success)
         {
@@ -498,7 +498,7 @@ while (true)
 
         // User wants specific LMHR sub phenotype set
 
-        var inst = tokens.Groups[4].Success ? title[1].ToLower() : string.Empty;
+        var inst = title.Length > 1 ? title[1].ToLower() : string.Empty;
         var isAllPhenotypes = inst.Contains("all");
 
         // Scan decorations for set names
@@ -527,5 +527,19 @@ while (true)
             Console.WriteLine("You have requested a regression I have no data definition for, or a possible timing conflict error on Regression-Dictionary? Try Again.");
         }
     }
+}
+
+static string[] SplitTitleAndSet(string command)
+{
+    var marker = command.LastIndexOf(" - ", StringComparison.Ordinal);
+    if (marker < 0)
+        return [command];
+
+    var maybeSet = command[(marker + 3)..].Trim();
+    if (Enum.GetNames<Keto_Cta.SetName>().Any(name => maybeSet.Contains(name, StringComparison.OrdinalIgnoreCase))
+        || maybeSet.Contains("all", StringComparison.OrdinalIgnoreCase))
+        return [command[..marker].Trim(), maybeSet];
+
+    return [command];
 }
 

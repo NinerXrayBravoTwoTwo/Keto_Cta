@@ -1,6 +1,5 @@
-﻿using Keto_Cta;
-using System.Text.RegularExpressions;
-using static DataMiner.MazeTwistyPassages;
+﻿using DataMiner.TitleGrammar;
+using Keto_Cta;
 
 public enum Token
 {
@@ -20,39 +19,22 @@ namespace DataMiner
     {
         public CreateSelector(string dependentVsRegressor)
         {
-            // delete any whitespace
-            var regressionString = dependentVsRegressor.Trim();
-
-            var vsPattern = @"^(ln\([A-Z\d]+(\s*/\s*[A-Z\d]+)?\)|[A-Z\d]+(\s*/\s*[A-Z\d]+)?)\s+(vs\.?)\s+(ln\([A-Z\d]+(\s*/\s*[A-Z\d]+)?\)|[A-Z\d]+(\s*/\s*[A-Z\d]+)?)\s*$";
-            var match = Regex.Match(regressionString, vsPattern, RegexOptions.IgnoreCase);
-
-            if (!match.Success)
-                throw new ArgumentException($"Invalid regression string format: {regressionString}");
-
-            var dependent = match.Groups[1].Value;
-            var regressor = match.Groups[5].Value;
-            Title = $"{dependent} vs {regressor}";
-
-            DependentCompile = Compile.Build(dependent);
-            RegressorCompile = Compile.Build(regressor);
-            System.Diagnostics.Debug.WriteLine($"After Compile: {dependentVsRegressor} Mapped: {DependentCompile.numerator}/{DependentCompile.denominator} vs {RegressorCompile.numerator}/{RegressorCompile.denominator}");
-
-            YSelector = InternalCreateSelector(DependentCompile.numerator, DependentCompile.denominator, DependentCompile.token);
-            XSelector = InternalCreateSelector(RegressorCompile.numerator, RegressorCompile.denominator, RegressorCompile.token);
-            System.Diagnostics.Debug.WriteLine($"After InternalCreate: {dependentVsRegressor} Mapped: {DependentCompile.numerator}/{DependentCompile.denominator} vs {RegressorCompile.numerator}/{RegressorCompile.denominator}");
+            Compiled = TitleCompiler.Compile(dependentVsRegressor);
+            Title = Compiled.Parsed.CanonicalTitle;
+            DependentCompile = TokenFor(Compiled.Parsed.Dependent);
+            RegressorCompile = TokenFor(Compiled.Parsed.Regressor);
+            YSelector = SideSelector(Compiled.Dependent);
+            XSelector = SideSelector(Compiled.Regressor);
         }
 
         public Func<Element, (string id, double x, double y)> Selector
         {
             get
             {
-                // ToDo: Add OrdAsc, OrdDesc support
-
                 return e =>
                 {
                     var (idx, x) = XSelector(e);
                     var (idy, y) = YSelector(e);
-
                     return (idx, x, y);
                 };
             }
@@ -62,50 +44,59 @@ namespace DataMiner
 
         private Func<Element, (string id, double y)> YSelector { get; }
 
-        private static Func<Element, (string id, double z)> InternalCreateSelector(string numerator, string denominator, Token token)
+        private static Func<Element, (string id, double z)> SideSelector(CompiledSide side)
         {
-            if (token is Token.Ratio or Token.LnRatio)
-            {
-                return e =>
-                {
-                    var id = e.Id;
-                    var valueN = (double)(GetNestedPropertyValue(e, numerator) ?? double.NaN);
-                    var valueD = (double)(GetNestedPropertyValue(e, denominator) ?? double.NaN);
+            if (side.IsRank)
+                return e => (e.Id, 0);
 
-                    // Handle division by zero
-                    if (valueN == 0)
-                        return (id, 0);
-
-                    return token == Token.LnRatio
-                        ? (id, MathUtils.Ln(valueD == 0 ? 0 : valueN / valueD))
-                        : (id, valueD == 0 ? 0 : valueN / valueD);
-
-                };
-            }
-            return e =>
-            {
-                var id = e.Id;
-                var valueN = Convert.ToDouble(GetNestedPropertyValue(e, numerator));
-                return (id, valueN);
-            };
+            var evaluate = side.Evaluate ?? throw new InvalidOperationException("Compiled side has no evaluator.");
+            return e => (e.Id, evaluate(e));
         }
 
         public string Title { get; init; }
 
-        public override string ToString()
-        {
-            return $"{Title}";
-        }
+        public override string ToString() => Title;
+
+        public CompiledTitle Compiled { get; }
 
         public (Token token, string numerator, string denominator) DependentCompile { get; }
 
         public (Token token, string numerator, string denominator) RegressorCompile { get; }
 
         public bool IsDepRegByRank
-            => DependentCompile.token == Token.RankA
-                                 || DependentCompile.token == Token.RankD
-                                 || RegressorCompile.token == Token.RankA
-                                 || RegressorCompile.token == Token.RankD
-                                 ;
+            => DependentCompile.token is Token.RankA or Token.RankD
+               || RegressorCompile.token is Token.RankA or Token.RankD;
+
+        private static (Token token, string numerator, string denominator) TokenFor(TitleSide side)
+        {
+            if (side is RankSide { Rank: RankKind.RankA } rankA)
+                return (Token.RankA, rankA.RawName, string.Empty);
+            if (side is RankSide { Rank: RankKind.RankD } rankD)
+                return (Token.RankD, rankD.RawName, string.Empty);
+
+            var expr = ((ExprSide)side).Expression;
+            var token = Classify(expr);
+            return (token, CanonicalPrinter.PrintSide(side), string.Empty);
+        }
+
+        private static Token Classify(TitleExpr expr)
+        {
+            expr = Unwrap(expr);
+            return expr switch
+            {
+                VariableExpr => Token.Visit,
+                CallExpr { CanonicalName: "Ln" } call when Unwrap(call.Arguments[0]) is BinaryExpr { Operator: BinaryOperator.Divide }
+                    => Token.LnRatio,
+                BinaryExpr { Operator: BinaryOperator.Divide } => Token.Ratio,
+                _ => Token.Element
+            };
+        }
+
+        private static TitleExpr Unwrap(TitleExpr expr)
+        {
+            while (expr is GroupExpr group)
+                expr = group.Inner;
+            return expr;
+        }
     }
 }

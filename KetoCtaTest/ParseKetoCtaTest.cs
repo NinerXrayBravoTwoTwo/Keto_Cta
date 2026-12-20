@@ -41,13 +41,13 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
             out var thetas,
             out var etas);
 
-        testOutputHelper.WriteLine($"\nDNcpv vs DCac\n");
-        var rOmega = RegressionDNcpvDCac(omegas, "DNcpv vs DCac - Omega");
-        var rAlphas = RegressionDNcpvDCac(alphas, "DNcpv vs DCac - Alpha");
-        var rZeta = RegressionDNcpvDCac(zetas, "DNcpv vs DCac - Zeta");
-        var rGamma = RegressionDNcpvDCac(gammas, "DNcpv vs DCac - Gamma");
-        var rTheta = RegressionDNcpvDCac(thetas, "DNcpv vs DCac - Theta");
-        var rEta = RegressionDNcpvDCac(etas, "DNcpv vs DCac - Etas");
+        testOutputHelper.WriteLine($"\nNcpv1 - Ncpv0 vs Cac1 - Cac0\n");
+        var rOmega = RegressionDNcpvDCac(omegas, "Ncpv1 - Ncpv0 vs Cac1 - Cac0 - Omega");
+        var rAlphas = RegressionDNcpvDCac(alphas, "Ncpv1 - Ncpv0 vs Cac1 - Cac0 - Alpha");
+        var rZeta = RegressionDNcpvDCac(zetas, "Ncpv1 - Ncpv0 vs Cac1 - Cac0 - Zeta");
+        var rGamma = RegressionDNcpvDCac(gammas, "Ncpv1 - Ncpv0 vs Cac1 - Cac0 - Gamma");
+        var rTheta = RegressionDNcpvDCac(thetas, "Ncpv1 - Ncpv0 vs Cac1 - Cac0 - Theta");
+        var rEta = RegressionDNcpvDCac(etas, "Ncpv1 - Ncpv0 vs Cac1 - Cac0 - Etas");
         RegressionPvalue RegressionDNcpvDCac(IEnumerable<Element> targetElements, string label)
         {
             var dataPoints = new List<(double x, double y)>();
@@ -71,7 +71,7 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
             out var gammas,
             out var thetas,
             out var etas);
-        testOutputHelper.WriteLine($"\nLnDNcpv vs LnDCac\n");
+        testOutputHelper.WriteLine($"\nLn(Ncpv1 - Ncpv0) vs Ln(Cac1 - Cac0)\n");
         var rOmega = RegressionLnDTpsLnDCac(omegas, "Omega");
         var rAlphas = RegressionLnDTpsLnDCac(alphas, "Alpha");
         var rZeta = RegressionLnDTpsLnDCac(zetas, "Zeta");
@@ -100,7 +100,7 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
             out var gammas,
             out var thetas,
             out var etas);
-        testOutputHelper.WriteLine($"\nLnDNcpv vs LnDCac\n");
+        testOutputHelper.WriteLine($"\nLn(Ncpv1 - Ncpv0) vs Ln(Cac1 - Cac0)\n");
         var rOmega = RegressionLnDNcpvLnDCac(omegas, "Omega");
         var rAlphas = RegressionLnDNcpvLnDCac(alphas, "Alpha");
         var rZeta = RegressionLnDNcpvLnDCac(zetas, "Zeta");
@@ -129,7 +129,7 @@ public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
             out var gammas,
             out var thetas,
             out var etas);
-        testOutputHelper.WriteLine($"\nLnDNcpv vs LnDCac\n");
+        testOutputHelper.WriteLine($"\nLn(Ncpv1 - Ncpv0) vs Ln(Cac1 - Cac0)\n");
         var rOmega = RegressionLnDTcpvLnDCac(omegas, "Omega");
         var rAlphas = RegressionLnDTcpvLnDCac(alphas, "Alpha");
         var rZeta = RegressionLnDTcpvLnDCac(zetas, "Zeta");

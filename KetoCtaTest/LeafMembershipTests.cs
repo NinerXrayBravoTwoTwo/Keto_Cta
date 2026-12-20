@@ -61,9 +61,9 @@ public class LeafMembershipTests
         var miner = new GoldMiner(Quant, Qangio);
         var json = StackedSeries.FromQuery(miner, new Dictionary<string, string?>
         {
-            ["title1"] = "LnCac1 vs. LnCac0/LnNcpv1",
+            ["title1"] = "Ln(Cac1) vs. Ln(Cac0)/Ln(Ncpv1)",
             ["set1"] = "Omega",
-            ["title2"] = "LnCac1 vs. LnCac0/LnNcpv0",
+            ["title2"] = "Ln(Cac1) vs. Ln(Cac0)/Ln(Ncpv0)",
             ["set2"] = "Omega",
             ["pair"] = "true"
         });

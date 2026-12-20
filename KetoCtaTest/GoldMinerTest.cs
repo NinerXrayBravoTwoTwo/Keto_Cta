@@ -11,17 +11,17 @@ namespace KetoCtaTest
         public void Dust_ValidSetNameAndChartTitle_ReturnsDust()
         {
             var miner = new GoldMiner("TestData/keto-cta-quant-and-semi-quant.csv"); // Assume test.csv populates datasets
-            var dust = miner.AuDust(SetName.Omega, "Tps0 vs. DTps");
+            var dust = miner.AuDust(SetName.Omega, "Tps0 vs. Tps1 - Tps0");
             Assert.NotNull(dust);
             Assert.Equal(SetName.Omega, dust.SetName);
-            Assert.Equal("Tps0 vs. DTps", dust.RegressionName);
+            Assert.Equal("Tps0 vs. Tps1 - Tps0", dust.RegressionName);
         }
 
         [Fact]
         public void Dust_UnsupportedSetName_ReturnsNull()
         {
             var miner = new GoldMiner("TestData/keto-cta-quant-and-semi-quant.csv");
-            var dust = miner.AuDust((SetName)999, "Tps0 vs. DTps");
+            var dust = miner.AuDust((SetName)999, "Tps0 vs. Tps1 - Tps0");
             Assert.Null(dust);
         }
 
@@ -36,7 +36,7 @@ namespace KetoCtaTest
         [Fact]
         public void CreateSelector_ValidChartTitle_SetsNonNullSelector()
         {
-            var selector = new CreateSelector("Tps0 vs. DTps");
+            var selector = new CreateSelector("Tps0 vs. Tps1 - Tps0");
             Assert.NotNull(selector.Selector);
 
         }
@@ -79,8 +79,8 @@ namespace KetoCtaTest
         {
             var mine = new GoldMiner("TestData/keto-cta-quant-and-semi-quant.csv");
             var result = new List<Dust>();
-            result.AddRange(mine.GoldDust("DNcpv vs. DCac"));
-            result.AddRange(mine.GoldDust("LnDNcpv vs. LnDCac"));
+            result.AddRange(mine.GoldDust("Ncpv1 - Ncpv0 vs. Cac1 - Cac0"));
+            result.AddRange(mine.GoldDust("Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)"));
             Assert.NotNull(result);
             Assert.Equal(16, result.Count());
 

@@ -11,7 +11,7 @@ public class DustQueryFilterTests
         ("Cac1 vs. Cac0", "BetaUZeta", 0.04),
         ("Ln Zeta ratio vs. Cac0", "Eta", 0.001),
         ("Cac0/Cac1 vs. Ncpv0/Ncpv1", "Gamma", null),
-        ("DCac vs. RankA", "Omega", 0)
+        ("Cac1 - Cac0 vs. RankA", "Omega", 0)
     ];
 
     [Fact]

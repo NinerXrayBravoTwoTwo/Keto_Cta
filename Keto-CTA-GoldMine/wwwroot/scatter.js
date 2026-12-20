@@ -118,7 +118,7 @@ function addSeriesRow(title, setName) {
     const row = document.createElement("div");
     row.className = "filters series-row";
     row.innerHTML = `
-        <label>Title <input type="text" class="title" autocomplete="off" placeholder="LnDNcpv vs. LnDCac"></label>
+        <label>Title <input type="text" class="title" autocomplete="off" placeholder="Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)"></label>
         <label>Set <select class="set"></select></label>
         <button type="button" class="secondary remove">Remove series</button>`;
     const titleInput = row.querySelector(".title");

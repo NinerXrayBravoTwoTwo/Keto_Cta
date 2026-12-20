@@ -50,8 +50,8 @@ let compositeTimer = 0;
 
 const fromUrl = levelsFromUrl();
 const start = fromUrl.length >= 2 ? fromUrl : [
-    blankLevel("LnCac1 vs. LnCac0/LnNcpv1"),
-    blankLevel("LnCac1 vs. LnCac0/LnNcpv0")
+    blankLevel("Ln(Cac1) vs. Ln(Cac0)/Ln(Ncpv1)"),
+    blankLevel("Ln(Cac1) vs. Ln(Cac0)/Ln(Ncpv0)")
 ];
 start.forEach(level => addLevel(level));
 applyUrlFlags();
@@ -174,7 +174,7 @@ function addLevel(level) {
     const label = row.querySelector(".label");
     const select = row.querySelector(".set");
     title.value = level.title;
-    title.placeholder = level.placeholder || "LnCac1 vs. LnCac0";
+    title.placeholder = level.placeholder || "Ln(Cac1) vs. Ln(Cac0)";
     label.value = level.label || level.title;
     label.dataset.auto = level.auto ? "1" : "0";
     fillSelect(select, level.set);
