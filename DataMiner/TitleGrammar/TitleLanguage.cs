@@ -12,13 +12,16 @@ public static class TitleLanguage
         context ??= TitleContext.CurrentStudy;
 
         var parser = new TitleParser(title);
-        var (dependent, regressor) = parser.ParseTitle();
+        var (dependent, regressor, modifiers) = parser.ParseTitle();
         dependent = TitleResolver.Resolve(dependent, context);
         regressor = TitleResolver.Resolve(regressor, context);
+        var fit = FitModifiers.Resolve(modifiers, dependent, regressor);
 
         var canonicalDependent = CanonicalPrinter.PrintSide(dependent);
         var canonicalRegressor = CanonicalPrinter.PrintSide(regressor);
-        var canonicalTitle = canonicalDependent + " vs. " + canonicalRegressor;
+        var canonicalBase = canonicalDependent + " vs. " + canonicalRegressor;
+        var suffix = FitModifiers.CanonicalSuffix(fit);
+        var canonicalTitle = canonicalBase + suffix;
         return new ParsedTitle
         {
             Source = title,
@@ -26,8 +29,11 @@ public static class TitleLanguage
             Regressor = regressor,
             CanonicalDependent = canonicalDependent,
             CanonicalRegressor = canonicalRegressor,
+            CanonicalBaseTitle = canonicalBase,
             CanonicalTitle = canonicalTitle,
-            TitleId = TitleId.Compute(canonicalDependent, canonicalRegressor)
+            TitleId = TitleId.Compute(canonicalDependent, canonicalRegressor, suffix),
+            BaseTitleId = TitleId.Compute(canonicalDependent, canonicalRegressor),
+            Fit = fit
         };
     }
 

@@ -90,6 +90,21 @@ public sealed record ExprSide : TitleSide
     public required TitleExpr Expression { get; init; }
 }
 
+public enum FitModel
+{
+    Linear = 0,
+    Exp = 1,
+    Power = 2,
+    Log = 3
+}
+
+public sealed record TitleModifier
+{
+    public required string RawName { get; init; }
+    public required string RawValue { get; init; }
+    public required int Column { get; init; }
+}
+
 public sealed record ParsedTitle
 {
     public required string Source { get; init; }
@@ -98,7 +113,10 @@ public sealed record ParsedTitle
     public required string CanonicalDependent { get; init; }
     public required string CanonicalRegressor { get; init; }
     public required string CanonicalTitle { get; init; }
+    public required string CanonicalBaseTitle { get; init; }
     public required string TitleId { get; init; }
+    public required string BaseTitleId { get; init; }
+    public FitModel Fit { get; init; } = FitModel.Linear;
 
     public bool IsRank => Dependent is RankSide || Regressor is RankSide;
 
