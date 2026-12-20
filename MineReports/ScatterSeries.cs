@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using DataMiner;
+using DataMiner.TitleGrammar;
 using Keto_Cta;
 using LinearRegression;
 
@@ -39,13 +40,12 @@ public static class ScatterSeries
             throw new ArgumentException($"No regression for '{chartTitle}' in {set}. The title needs the form 'Y vs. X' and at least 3 finite points.");
 
         var regression = dust.Regression;
+        var fitModel = TitleLanguage.Parse(chartTitle).Fit;
         var ids = regression.IdPoints.ToArray();
-        var points = regression.DataPoints
-            .Select((point, index) => new ScatterPoint(index < ids.Length ? ids[index] : "", point.x, point.y))
-            .ToArray();
+        var points = PlotPoints(regression, ids);
         var labels = AxisLabels(chartTitle);
         // A fresh regression from the plotted points. Add/Dec would change the sums and leave DataPoints behind.
-        var fromPoints = new RegressionPvalue(points.Select(point => (point.X, point.Y)).ToList());
+        var fromPoints = FitFromPoints(points, fitModel);
         var slopeInterval = fromPoints.ConfidenceIntervalPlus(level);
         var interceptInterval = fromPoints.InterceptConfidenceInterval(level);
         var (meanBand, predictionBand) = Intervals(fromPoints, level);
@@ -76,7 +76,9 @@ public static class ScatterSeries
             level,
             meanBand,
             predictionBand,
-            residuals);
+            residuals,
+            FitModifiers.ModelName(fitModel),
+            FitCurve(fromPoints));
     }
 
     /// <summary>
@@ -94,7 +96,7 @@ public static class ScatterSeries
 
         var plotted = series.Select(item => Build(miner, item.Title, item.Set, level)).ToArray();
         var fits = plotted
-            .Select(item => new RegressionPvalue(item.Points.Select(point => (point.X, point.Y)).ToList()))
+            .Select(item => FitFromPoints(item.Points, TitleLanguage.Parse(item.Title).Fit))
             .ToArray();
         var compared = SlopeComparisons.CompareSlopes(fits, level);
         return ToReport(compared, plotted.Select(item => (item.Title, item.Set)).ToArray(), level);
@@ -151,7 +153,8 @@ public static class ScatterSeries
     {
         ArgumentNullException.ThrowIfNull(regression);
         ids ??= [];
-        return regression.Residuals()
+        var rows = regression.Curve == CurveFit.Linear ? regression.Residuals() : regression.CurveResiduals();
+        return rows
             .Select((point, index) => new ScatterResidual(
                 index < ids.Count ? ids[index] : "",
                 point.X,
@@ -173,7 +176,9 @@ public static class ScatterSeries
         RegressionPvalue regression, double level)
     {
         ArgumentNullException.ThrowIfNull(regression);
-        var xs = regression.DataPoints.Select(point => point.x).ToArray();
+        var xs = regression.Curve == CurveFit.Linear
+            ? regression.DataPoints.Select(point => point.x).ToArray()
+            : regression.CurveResiduals().Select(point => point.X).ToArray();
         if (xs.Length < 2)
             return (null, null);
 
@@ -186,8 +191,12 @@ public static class ScatterSeries
         for (var i = 0; i < BandSteps; i++)
         {
             var x = min + (max - min) * i / (BandSteps - 1d);
-            var meanInterval = regression.MeanResponseInterval(x, level);
-            var predictionInterval = regression.PredictionInterval(x, level);
+            var meanInterval = regression.Curve == CurveFit.Linear
+                ? regression.MeanResponseInterval(x, level)
+                : regression.CurveMeanResponseInterval(x, level);
+            var predictionInterval = regression.Curve == CurveFit.Linear
+                ? regression.PredictionInterval(x, level)
+                : regression.CurvePredictionInterval(x, level);
             if (!IsFinite(meanInterval))
                 meanOk = false;
             else
@@ -216,6 +225,55 @@ public static class ScatterSeries
     }
 
     private static double? Finite(double value) => double.IsFinite(value) ? value : null;
+
+    private static ScatterPoint[] PlotPoints(RegressionPvalue regression, string[] ids)
+    {
+        if (regression.Curve == CurveFit.Linear)
+        {
+            return regression.DataPoints
+                .Select((point, index) => new ScatterPoint(index < ids.Length ? ids[index] : "", point.x, point.y))
+                .ToArray();
+        }
+
+        return regression.CurveResiduals()
+            .Select((point, index) => new ScatterPoint(index < ids.Length ? ids[index] : "", point.X, point.Y))
+            .ToArray();
+    }
+
+    private static RegressionPvalue FitFromPoints(IReadOnlyList<ScatterPoint> points, FitModel fit)
+    {
+        var raw = points.Select(point => (point.Id, point.X, point.Y)).ToList();
+        return fit == FitModel.Linear
+            ? new RegressionPvalue(raw)
+            : new RegressionPvalue(raw, FitCurveMap.ToCurveFit(fit), OutOfDomainPoints.Drop);
+    }
+
+    private static IReadOnlyList<ScatterBandPoint>? FitCurve(RegressionPvalue regression)
+    {
+        if (regression.Curve == CurveFit.Linear)
+            return null;
+
+        var xs = regression.CurveResiduals().Select(point => point.X).ToArray();
+        if (xs.Length < 2)
+            return null;
+
+        var min = xs.Min();
+        var max = xs.Max();
+        if (min == max)
+            return null;
+
+        var curve = new List<ScatterBandPoint>(BandSteps);
+        for (var i = 0; i < BandSteps; i++)
+        {
+            var x = min + (max - min) * i / (BandSteps - 1d);
+            var y = regression.PredictY(x);
+            if (!double.IsFinite(y))
+                continue;
+            curve.Add(new ScatterBandPoint(x, y, y, y));
+        }
+
+        return curve.Count >= 2 ? curve : null;
+    }
 }
 
 public sealed record ScatterPoint(string Id, double X, double Y);
@@ -291,4 +349,6 @@ public sealed record ScatterResult(
     double Level,
     IReadOnlyList<ScatterBandPoint>? MeanBand,
     IReadOnlyList<ScatterBandPoint>? PredictionBand,
-    IReadOnlyList<ScatterResidual> Residuals);
+    IReadOnlyList<ScatterResidual> Residuals,
+    string Model = "linear",
+    IReadOnlyList<ScatterBandPoint>? FitCurve = null);

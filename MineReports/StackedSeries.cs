@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using DataMiner;
+using DataMiner.TitleGrammar;
 using Keto_Cta;
 using LinearRegression;
 
@@ -148,12 +149,36 @@ public static class StackedSeries
             YLabel: yAgree ? sharedY : null,
             ZLabel: "level");
 
-        var result = StackedRegression.Fit(inputs, request.Confidence, axes: axes);
+        var curve = FitCurveMap.ToCurveFit(SharedFit(request));
+        var result = curve == CurveFit.Linear
+            ? StackedRegression.Fit(inputs, request.Confidence, axes: axes)
+            : StackedRegression.Fit(
+                inputs,
+                request.Confidence,
+                axes: axes,
+                curve: curve,
+                outOfDomain: OutOfDomainPoints.Drop);
         return LeafMembership.AnnotatePoints(result.ToJson(), LeafMembership.ById(miner.Elements));
     }
 
     public static string FromQuery(GoldMiner miner, IReadOnlyDictionary<string, string?> query) =>
         Build(miner, Parse(query));
+
+    private static FitModel SharedFit(Request request)
+    {
+        FitModel? shared = null;
+        foreach (var level in request.Levels)
+        {
+            var fit = TitleLanguage.Parse(level.Title).Fit;
+            if (shared is null)
+                shared = fit;
+            else if (shared != fit)
+                throw new ArgumentException(
+                    $"Every level must use the same fit model. Level {level.Index} is {FitModifiers.ModelName(fit)}, not {FitModifiers.ModelName(shared.Value)}.");
+        }
+
+        return shared ?? FitModel.Linear;
+    }
 
     private static bool TryLevelIndex(string key, out int index)
     {

@@ -644,6 +644,8 @@ function ciText(fit, lowerKey, upperKey) {
 }
 
 function fitLine(series) {
+    if (series.fitCurve && series.fitCurve.length >= 2)
+        return series.fitCurve.map(point => ({ x: point.x, y: point.fit }));
     const fit = series.fit;
     if (fit.slope == null || fit.intercept == null || series.points.length < 2) return null;
     const xs = series.points.map(point => point.x);
