@@ -1,4 +1,5 @@
-﻿using Keto_Cta;
+﻿using DataMiner.TitleGrammar;
+using Keto_Cta;
 
 namespace DataMiner;
 
@@ -10,8 +11,8 @@ public class RankSelector
         Selector = selector;
         Elements = elements;
 
-        IsRegRank = selector.RegressorCompile.token is Token.RankA or Token.RankD;
-        IsDepRank = selector.DependentCompile.token is Token.RankA or Token.RankD;
+        IsRegRank = selector.RegressorRank is RankKind.RankA or RankKind.RankD;
+        IsDepRank = selector.DependentRank is RankKind.RankA or RankKind.RankD;
 
         if (IsRegRank && IsDepRank)
             throw new ArgumentException("Both Dependent and Regressor can not request ordinal status");
@@ -19,8 +20,8 @@ public class RankSelector
         if (!(IsRegRank || IsDepRank))
             throw new ArgumentException("The Regressor or Dependent must be an Rank to use this object");
 
-        IsAsc = IsRegRank && selector.RegressorCompile.token is Token.RankA
-                    || IsDepRank && selector.DependentCompile.token is Token.RankA;
+        IsAsc = IsRegRank && selector.RegressorRank is RankKind.RankA
+                    || IsDepRank && selector.DependentRank is RankKind.RankA;
 
         RawDataPoints = elements.Select(selector.Selector).ToArray();
 

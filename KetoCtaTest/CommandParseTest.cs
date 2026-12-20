@@ -1,3 +1,4 @@
+using DataMiner.TitleGrammar;
 using Keto_Cta;
 using MineReports;
 
@@ -18,8 +19,8 @@ namespace KetoCtaTest
             Assert.True(result.IsSuccess);
             Assert.Equal(100, result.Limit);
             Assert.Empty(result.SearchTerms);
-            Assert.Equal(Token.None, result.DependentToken);
-            Assert.Equal(Token.None, result.RegressionToken);
+            Assert.Equal(RankKind.None, result.DependentToken);
+            Assert.Equal(RankKind.None, result.RegressionToken);
             Assert.Empty(result.SetNames);
         }
 
@@ -35,8 +36,8 @@ namespace KetoCtaTest
             Assert.True(result.IsSuccess);
             Assert.Equal(30, result.Limit); // Default limit
             Assert.Empty(result.SearchTerms);
-            Assert.Equal(Token.None, result.DependentToken);
-            Assert.Equal(Token.None, result.RegressionToken);
+            Assert.Equal(RankKind.None, result.DependentToken);
+            Assert.Equal(RankKind.None, result.RegressionToken);
             Assert.Empty(result.SetNames);
         }
 
@@ -52,8 +53,8 @@ namespace KetoCtaTest
             Assert.True(result.IsSuccess);
             Assert.Equal(30, result.Limit); // Default limit when 0 is provided
             Assert.Empty(result.SearchTerms);
-            Assert.Equal(Token.None, result.DependentToken);
-            Assert.Equal(Token.None, result.RegressionToken);
+            Assert.Equal(RankKind.None, result.DependentToken);
+            Assert.Equal(RankKind.None, result.RegressionToken);
             Assert.Empty(result.SetNames);
         }
 
@@ -69,8 +70,8 @@ namespace KetoCtaTest
             Assert.True(result.IsSuccess);
             Assert.Equal(100, result.Limit);
             Assert.Equal(["searchTerm1", "searchTerm2"], result.SearchTerms);
-            Assert.Equal(Token.None, result.DependentToken);
-            Assert.Equal(Token.None, result.RegressionToken);
+            Assert.Equal(RankKind.None, result.DependentToken);
+            Assert.Equal(RankKind.None, result.RegressionToken);
             Assert.Empty(result.SetNames);
         }
 
@@ -79,15 +80,15 @@ namespace KetoCtaTest
         {
             // Arrange
             var cmdParser = new CommandParser("todo");
-            string cmdRequest = "todo 100 depVisit regLnRatio Omega Alpha theta eta";
+            string cmdRequest = "todo 100 depRankA regRankD Omega Alpha theta eta";
             // Act
             var result = cmdParser.Parse(cmdRequest);
             // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(100, result.Limit);
             Assert.Empty(result.SearchTerms);
-            Assert.Equal(Token.Visit, result.DependentToken);
-            Assert.Equal(Token.LnRatio, result.RegressionToken);
+            Assert.Equal(RankKind.RankA, result.DependentToken);
+            Assert.Equal(RankKind.RankD, result.RegressionToken);
             Assert.Equal([SetName.Omega, SetName.Alpha, SetName.Theta, SetName.Eta], result.SetNames);
             testOutputHelper.WriteLine(result.ToString());
 
@@ -98,15 +99,15 @@ namespace KetoCtaTest
         {
             // Arrange
             var cmdParser = new CommandParser("todo");
-            string cmdRequest = "todo 100 depVisit regLnRatio Omega Alpha";
+            string cmdRequest = "todo 100 depRankA regRankD Omega Alpha";
             // Act
             var result = cmdParser.Parse(cmdRequest);
             // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(100, result.Limit);
             Assert.Empty(result.SearchTerms);
-            Assert.Equal(Token.Visit, result.DependentToken);
-            Assert.Equal(Token.LnRatio, result.RegressionToken);
+            Assert.Equal(RankKind.RankA, result.DependentToken);
+            Assert.Equal(RankKind.RankD, result.RegressionToken);
             Assert.Equal([SetName.Omega, SetName.Alpha], result.SetNames);
 
         }
@@ -124,8 +125,8 @@ namespace KetoCtaTest
             Assert.False(result.IsSuccess);
             Assert.Equal(4, result.SearchTerms.Length);
             Assert.True(result.ToString().Contains("Error: Invalid comma", StringComparison.InvariantCultureIgnoreCase));
-            Assert.Equal(Token.None, result.DependentToken);
-            Assert.Equal(Token.None, result.RegressionToken);
+            Assert.Equal(RankKind.None, result.DependentToken);
+            Assert.Equal(RankKind.None, result.RegressionToken);
             Assert.Empty(result.SetNames);
             testOutputHelper.WriteLine(result.ToString());
         }
@@ -142,8 +143,8 @@ namespace KetoCtaTest
             Assert.True(result.IsSuccess);
             Assert.Equal(30, result.Limit);
             Assert.Empty(result.SearchTerms);
-            Assert.Equal(Token.None, result.DependentToken);
-            Assert.Equal(Token.None, result.RegressionToken);
+            Assert.Equal(RankKind.None, result.DependentToken);
+            Assert.Equal(RankKind.None, result.RegressionToken);
             Assert.Empty(result.SetNames);
         }
     }

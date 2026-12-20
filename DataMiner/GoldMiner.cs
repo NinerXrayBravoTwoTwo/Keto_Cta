@@ -214,7 +214,7 @@ public partial class GoldMiner
             !double.IsNaN(t.x) && !double.IsNaN(t.y) &&
             !double.IsInfinity(t.x) && !double.IsInfinity(t.y)).ToList());
 
-        return regression.DataPointsCount() < 3 ? null : new Dust(setName, chartTitle, regression, selector.DependentCompile.token, selector.RegressorCompile.token);
+        return regression.DataPointsCount() < 3 ? null : new Dust(setName, chartTitle, regression, selector.DependentRank, selector.RegressorRank);
     }
 
     public string[] PrintKetoCtaTd(SetName[] setNames)
