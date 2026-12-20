@@ -21,14 +21,14 @@ public partial class GoldMiner
         var elements = ReadKetoCtaFile(ketoCtaPath, qangio) ??
                        throw new ArgumentException("CSV file returned null elements.", nameof(ketoCtaPath));
 
-        Omega = elements.Where(e => e.MemberSet is LeafSetName.Zeta or LeafSetName.Gamma or LeafSetName.Theta or LeafSetName.Eta).ToArray();
-        Alpha = elements.Where(e => e.MemberSet is LeafSetName.Theta or LeafSetName.Eta or LeafSetName.Gamma).ToArray();
-        Beta = elements.Where(e => e.MemberSet is LeafSetName.Theta or LeafSetName.Eta).ToArray();
-        Zeta = elements.Where(e => e.MemberSet == LeafSetName.Zeta).ToArray();
-        Gamma = elements.Where(e => e.MemberSet == LeafSetName.Gamma).ToArray();
-        Theta = elements.Where(e => e.MemberSet == LeafSetName.Theta).ToArray();
-        Eta = elements.Where(e => e.MemberSet == LeafSetName.Eta).ToArray();
-        BetaUZeta = elements.Where(e => e.MemberSet is LeafSetName.Theta or LeafSetName.Eta or LeafSetName.Zeta).ToArray();
+        Omega = SetRules.Members(SetName.Omega, elements);
+        Alpha = SetRules.Members(SetName.Alpha, elements);
+        Beta = SetRules.Members(SetName.Beta, elements);
+        Zeta = SetRules.Members(SetName.Zeta, elements);
+        Gamma = SetRules.Members(SetName.Gamma, elements);
+        Theta = SetRules.Members(SetName.Theta, elements);
+        Eta = SetRules.Members(SetName.Eta, elements);
+        BetaUZeta = SetRules.Members(SetName.BetaUZeta, elements);
 
         _setNameToData = new Dictionary<SetName, Element[]>
         {
