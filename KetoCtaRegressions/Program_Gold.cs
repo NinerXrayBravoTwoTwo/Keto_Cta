@@ -404,10 +404,6 @@ while (true)
             string[] reportRows = [];
             switch (filter.ToLower())
             {
-                case "extended":
-                    reportRows = goldMiner.PrintKetoCtaExtended();
-                    break;
-
                 case "halflife":
                     reportRows = goldMiner.HalfLife(result.SetNames);
                     break;

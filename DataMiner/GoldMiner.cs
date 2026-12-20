@@ -370,10 +370,10 @@ public partial class GoldMiner
                     select element.Visits[1].Cac).ToList();
         var Tps0 = (from element in Elements
                     where IsSetNameMatch(element.MemberSet, leafSetNames)
-                    select element.Visits[0].Cac).ToList();
+                    select element.Visits[0].Tps).ToList();
         var Tps1 = (from element in Elements
                     where IsSetNameMatch(element.MemberSet, leafSetNames)
-                    select element.Visits[1].Cac).ToList();
+                    select element.Visits[1].Tps).ToList();
         var Ncpv0 = (from element in Elements
                      where IsSetNameMatch(element.MemberSet, leafSetNames)
                      select element.Visits[0].Ncpv).ToList();
@@ -395,48 +395,11 @@ public partial class GoldMiner
         ]);
 
         return myData.ToArray();
-        /*
-              # Input dataset
-               data = {
-                   "Id": [62,76,78,79,80,82,83,84,85,86,88,90,93,96,98,99,100],
-                   "Cac0": [27,69,81,53,66,191,217,17,222,211,88,388,199,556,265,194,221],
-                   "Cac1": [41,105,97,103,97,218,245,35,253,254,100,400,230,768,322,272,256],
-                   "Ncpv0": [45.3,53.4,82.4,130.5,78,233.8,169,58.9,244.9,365.6,238.5,147.2,290.8,255.8,200.3,71.8,450.6],
-                   "Ncpv1": [51.6,112.2,168.4,179,89.6,345.8,182.2,76.4,357.9,428.5,307.3,194.8,378.9,389.6,275.1,103.6,606.5]
-             */
     }
 
     private static bool IsSetNameMatch(LeafSetName dustSetName, LeafSetName[] setNames)
     {
         return setNames.Length == 0 || setNames.Contains(dustSetName);
-    }
-
-    public string[] PrintKetoCtaExtended(bool header = true)
-    {
-        if (!_setNameToData.TryGetValue(SetName.Omega, out var elements))
-        {
-            return [];
-        }
-
-        //V1_Total_Plaque_Score,V2_Total_Plaque_Score,V1_CAC,V2_CAC,V1_Non_Calcified_Plaque_Volume,V2_Non_Calcified_Plaque_Volume,V1_Total_Calcified_Plaque_Volume,V2_Total_Calcified_Plaque_Volume,V1_Percent_Atheroma_Volume,V2_Percent_Atheroma_Volume
-        // 
-        List<string> myData = header
-            ?
-            [
-                "Index,Set," +
-                "Tps0,Tps1,Cac0,Cac1,Ncpv0,Ncpv1,Tcpv0,Tcpv1,Pav0,Pav1,Qangio0,Qangio1," +
-                "LnTps0,LnTps1,LnCac0,LnCac1,LnNcpv0,LnNcpv1,LnTcpv0,LnTcpv1,LnPav0,LnPav1,LnQangio0,LnQangio1," +
-                "DTps,DCac,DNcpv,DTcpv,DPav,DQangio,LnDTps,LnDCac,LnDNcpv,LnDTcpv,LnDPav,LnDQangio"
-            ]
-            : [];
-
-        myData.AddRange(elements.Select(elem =>
-            $"{elem.Id},{elem.MemberSet}," +
-            $"{elem.Visits[0].Tps},{elem.Visits[1].Tps},{elem.Visits[0].Cac},{elem.Visits[1].Cac},{elem.Visits[0].Ncpv},{elem.Visits[1].Ncpv},{elem.Visits[0].Tcpv},{elem.Visits[1].Tcpv},{elem.Visits[0].Pav},{elem.Visits[1].Pav},{elem.Visits[0].Qangio},{elem.Visits[1].Qangio}," +
-            $"{elem.Visits[0].LnTps},{elem.Visits[1].LnTps},{elem.Visits[0].LnCac},{elem.Visits[1].LnCac},{elem.Visits[0].LnNcpv},{elem.Visits[1].LnNcpv},{elem.Visits[0].Pav},{elem.Visits[0].LnTcpv},{elem.Visits[1].LnTcpv},{elem.Visits[0].LnPav},{elem.Visits[1].LnPav},{elem.Visits[0].LnQangio},{elem.Visits[1].LnQangio}," +
-            $"{elem.DTps},{elem.DCac},{elem.DNcpv},{elem.DTcpv},{elem.DPav},{elem.DQangio},{elem.LnDTps},{elem.LnDCac},{elem.LnDNcpv},{elem.LnDTcpv},{elem.LnDPav},{elem.LnDQangio}"));
-
-        return myData.ToArray();
     }
 
     public void Clear()
