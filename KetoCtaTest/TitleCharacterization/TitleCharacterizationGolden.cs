@@ -110,13 +110,56 @@ internal static class TitleCharacterizationGolden
         return new CatalogDocument(header, entries);
     }
 
+    /// <summary>
+    /// Finite values may differ by up to <see cref="MaxUlps"/> units in the last
+    /// place so a 1-ulp Math.Log difference between Linux and Windows still
+    /// matches. NaN equals only NaN. Infinity equals only the same-signed
+    /// Infinity. Signed zero still requires identical IEEE-754 bits.
+    /// </summary>
+    public const int MaxUlps = 4;
+
     public static bool SameValue(double recorded, double current)
     {
-        if (double.IsNaN(recorded) && double.IsNaN(current))
+        if (double.IsNaN(recorded) || double.IsNaN(current))
+            return double.IsNaN(recorded) && double.IsNaN(current);
+
+        if (double.IsInfinity(recorded) || double.IsInfinity(current))
+            return recorded == current;
+
+        var recordedBits = BitConverter.DoubleToInt64Bits(recorded);
+        var currentBits = BitConverter.DoubleToInt64Bits(current);
+        if (recordedBits == currentBits)
             return true;
 
-        return BitConverter.DoubleToInt64Bits(recorded) == BitConverter.DoubleToInt64Bits(current);
+        // +0 and -0 are both zero, but they must stay distinct.
+        if (recorded == 0.0 && current == 0.0)
+            return false;
+
+        // A platform log difference does not flip sign. Keep +0 with positives
+        // and -0 with negatives by comparing the IEEE-754 sign bit.
+        if (IsNegativeBit(recordedBits) != IsNegativeBit(currentBits))
+            return false;
+
+        return UlpsBetween(recordedBits, currentBits) <= (ulong)MaxUlps;
     }
+
+    private static bool IsNegativeBit(long bits) => bits < 0;
+
+    private static ulong UlpsBetween(long recordedBits, long currentBits)
+    {
+        var recordedOrdered = ToOrderedBits(recordedBits);
+        var currentOrdered = ToOrderedBits(currentBits);
+        return recordedOrdered >= currentOrdered
+            ? (ulong)(recordedOrdered - currentOrdered)
+            : (ulong)(currentOrdered - recordedOrdered);
+    }
+
+    /// <summary>
+    /// Maps IEEE-754 bits so that integer order matches numeric order, including
+    /// negatives. Used only after both values are known finite and same-signed.
+    /// </summary>
+    private static long ToOrderedBits(long bits)
+        => bits < 0 ? long.MinValue - bits : bits;
 
     public static string FormatDouble(double value)
     {
@@ -194,7 +237,7 @@ internal static class TitleCharacterizationGolden
         sb.AppendLine("# qangio_loaded=true");
         sb.AppendLine("# pipeline=CreateSelector; RankSelector.DataPoints if RankA/RankD; else set.Select(Selector)");
         sb.AppendLine("# nan_infinity=kept (AuDust drops them before the fit)");
-        sb.AppendLine("# comparison=NaN equals NaN; otherwise exact IEEE-754 bits including signed zero");
+        sb.AppendLine("# comparison=NaN equals NaN; Infinity equals the same-signed Infinity; signed zero keeps IEEE-754 bits; finite values may differ by up to 4 ulps");
         sb.AppendLine("# sets=Omega,Alpha,Beta,Zeta,Gamma,Eta,Theta,BetaUZeta");
     }
 

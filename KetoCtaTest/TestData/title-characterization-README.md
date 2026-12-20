@@ -15,7 +15,9 @@ For each title and each of the 8 sets (Omega, Alpha, Beta, Zeta, Gamma, Eta, The
 5. NaN and Infinity are **kept**. `AuDust` drops those points before the fit; this record is the per-subject x and y the selector produced.
 6. Parse or evaluation failures are stored as `status=error` with the exception type. No x/y rows are written for that title and set.
 
-Comparison treats NaN as equal to NaN. Every other value, including Infinity and signed zero, must match IEEE-754 bits.
+The golden header records SHA-256 of each CSV after CRLF is normalized to LF. A Windows checkout with `core.autocrlf=true` therefore still matches the recorded hashes `quant_sha256` and `qangio_sha256`. Any other content change still changes the digest.
+
+Comparison treats NaN as equal only to NaN. Infinity equals only the same-signed Infinity. Signed zero still requires identical IEEE-754 bits, so `+0` and `-0` stay distinct. Finite values may differ by up to 4 units in the last place. That covers a 1-ulp `Math.Log` difference between Linux and Windows; a real change in results still fails.
 
 ## Translation table titles
 

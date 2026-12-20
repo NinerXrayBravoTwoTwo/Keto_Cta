@@ -38,10 +38,42 @@ internal static class TitleCharacterizationPaths
         => RepoFile("KetoCtaTest", "TestData", CatalogFileName)
            ?? Path.Combine(AppContext.BaseDirectory, "TestData", CatalogFileName);
 
+    /// <summary>
+    /// SHA-256 of the file bytes after CRLF is normalized to LF, so a Windows
+    /// checkout with core.autocrlf=true still matches the recorded golden hash.
+    /// Real content changes still change the digest.
+    /// </summary>
     public static string Sha256Hex(string path)
+        => Sha256Hex(File.ReadAllBytes(path));
+
+    public static string Sha256Hex(ReadOnlySpan<byte> bytes)
+        => Convert.ToHexString(SHA256.HashData(NormalizeCrlfToLf(bytes))).ToLowerInvariant();
+
+    /// <summary>
+    /// Replaces every CRLF pair with LF. Lone CR and lone LF are left unchanged.
+    /// </summary>
+    public static byte[] NormalizeCrlfToLf(ReadOnlySpan<byte> bytes)
     {
-        using var stream = File.OpenRead(path);
-        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        var pairs = 0;
+        for (var i = 0; i < bytes.Length - 1; i++)
+        {
+            if (bytes[i] == (byte)'\r' && bytes[i + 1] == (byte)'\n')
+                pairs++;
+        }
+
+        if (pairs == 0)
+            return bytes.ToArray();
+
+        var normalized = new byte[bytes.Length - pairs];
+        var written = 0;
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            if (bytes[i] == (byte)'\r' && i + 1 < bytes.Length && bytes[i + 1] == (byte)'\n')
+                continue;
+            normalized[written++] = bytes[i];
+        }
+
+        return normalized;
     }
 
     private static string FindExisting(params string?[] candidates)
