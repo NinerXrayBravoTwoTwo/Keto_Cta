@@ -157,7 +157,7 @@ function showStatus(status) {
     if (status.warning) {
         warningEl.hidden = false;
         warningEl.textContent = status.warning;
-    } else {
+    } else if (!warningEl.textContent.includes("purpose")) {
         warningEl.hidden = true;
         warningEl.textContent = "";
     }
