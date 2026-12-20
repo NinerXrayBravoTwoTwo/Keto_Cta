@@ -17,7 +17,7 @@ public record Visit
     /// <param name="tcpv">The Total calcified plaque volume</param>
     /// <param name="pav">The Percent Atheroma Volume</param>
     /// <param name="qangio">The QAngio value, default for no value is NaN</param>
-    public Visit(string id, DateTime? visitDate, int tps, int cac, double ncpv, double tcpv, double pav, double qangio = double.NaN, double heartflow = double.NaN)
+    public Visit(string id, DateTime? visitDate, int tps, int cac, double ncpv, double tcpv, double pav, double qangio = double.NaN, double heartflow = double.NaN, double years = double.NaN)
     {
         Id = id;
         VisitDate = visitDate;
@@ -29,6 +29,7 @@ public record Visit
         Pav = pav;
         Qangio = qangio;
         Heartflow = heartflow;
+        Years = years;
 
         LnTps = MathUtils.Ln(tps);
         LnCac = MathUtils.Ln(cac);
@@ -49,6 +50,12 @@ public record Visit
     public double Pav { get; init; }
     public double Qangio { get; init; }
     public double Heartflow { get; init; }
+
+    /// <summary>
+    /// Years from the first visit to this visit, for this subject.
+    /// Missing when the interval is unknown. Visit dates are not stored.
+    /// </summary>
+    public double Years { get; init; }
 
     public double LnTps { get; init; }
     public double LnCac { get; init; }

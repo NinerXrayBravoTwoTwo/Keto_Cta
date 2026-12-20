@@ -48,6 +48,13 @@
       "type": "number",
       "unit": "",
       "description": "HeartFlow measurement. The current loader does not fill this value."
+    },
+    {
+      "headerStem": "Years",
+      "alias": "Years",
+      "type": "number",
+      "unit": "years",
+      "description": "Years from the first visit to this visit, per subject. Visit dates are never stored."
     }
   ]
 }

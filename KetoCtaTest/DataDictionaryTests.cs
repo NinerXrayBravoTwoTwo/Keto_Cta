@@ -17,6 +17,9 @@ public class DataDictionaryTests
         Assert.Equal("integer", dictionary.FindByName("Tps")!.Type);
         Assert.Equal("integer", dictionary.FindByName("Cac")!.Type);
         Assert.Equal("number", dictionary.FindByName("Ncpv")!.Type);
+        Assert.Equal("Years", dictionary.FindByHeaderStem("Years")!.Name);
+        Assert.Equal("number", dictionary.FindByName("Years")!.Type);
+        Assert.Equal("years", dictionary.FindByName("Years")!.Unit);
     }
 
     [Fact]
