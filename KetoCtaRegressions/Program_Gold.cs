@@ -284,7 +284,7 @@ while (true)
             if (miner.Success)
                 Console.WriteLine("Woooa!  Cool yer jets there Haus, these regressions already are running.\n" +
                                   " If you want to start over type 'Clear' which will erase all computed data and clear the queues");
-           
+
             miner.MineOperation();
             foreach (var line in regressionList.Build(
                          goldMiner.DustDictionary.Values, result.SearchTerms,
@@ -300,14 +300,6 @@ while (true)
     {
         goldMiner.Clear();
         miner.Clear();
-    }
-    else if (IsMatch(command, @"^gamma", RegexOptions.IgnoreCase))
-    {
-        var myData = goldMiner.PrintOmegaElementsFor3DGammaStudy(SetName.Omega);
-        foreach (var item in myData)
-        {
-            Console.WriteLine(item);
-        }
     }
     else if (IsMatch(command, @"^matrix\s*", RegexOptions.IgnoreCase))
     {
