@@ -83,10 +83,13 @@ startButton.addEventListener("click", async () => {
             purpose: document.getElementById("purpose").value.trim(),
             save: document.getElementById("saveRun").checked
         });
+        warningEl.hidden = true;
+        warningEl.textContent = "";
         showStatus(body.status);
         await refreshDusts();
     } catch (error) {
-        statusEl.textContent = error.message;
+        warningEl.hidden = false;
+        warningEl.textContent = error.message;
     }
 });
 
