@@ -14,10 +14,10 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         PermutationsNcpvVsCac().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         PermutationsRank(VisitAttributes, ElementAttributes).ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         RatioVsDelta().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
-        RootRatioMatrix().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
+        //RootRatioMatrix().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         V1vsV0matrix().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         CoolMatrix().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
-        //PermutationsA(VisitAttributes, ElementAttributes).ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
+        PermutationsA(VisitAttributes, ElementAttributes).ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         PermutationsB(VisitAttributes, ElementAttributes).ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
 
         Success = true;
@@ -308,16 +308,16 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
     }
 
     private bool _isRatioMatrix;
-    public string[] RootRatioMatrix()
-    {
-        if (_isRatioMatrix) return [];
-        _isRatioMatrix = true;
+    //public string[] RootRatioMatrix()
+    //{
+    //    if (_isRatioMatrix) return [];
+    //    _isRatioMatrix = true;
 
-        var names = MineRegressionsWithGold.
-            PermutationsA(MineRegressionsWithGold.VisitAttributes, MineRegressionsWithGold.ElementAttributes);
+    //    var names = MineRegressionsWithGold.
+    //        PermutationsA(MineRegressionsWithGold.VisitAttributes, MineRegressionsWithGold.ElementAttributes);
 
-        return names.ToArray();
-    }
+    //    return names.ToArray();
+    //}
 
     private bool _isV1vsV0matrix;
     public string[] V1vsV0matrix()
@@ -449,7 +449,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         {
             "whycac" => PermutationsNcpvVsCac(),
             "visit" => V1vsV0matrix(),
-            "ratio" => RootRatioMatrix(),
             "delta" => RatioVsDelta(),
             "cool" => CoolMatrix(),
             "lnstudy" => LnStudy(),

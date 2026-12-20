@@ -306,7 +306,7 @@ while (true)
         IEnumerable<string> newFilterTerms = [];
 
         if (result.SearchTerms is { Length: 0 })
-            Console.WriteLine($"No matrix mining operations were requested, 'visit', 'ratio', 'Delta' 'cool' 'LnStudy' 'mono', 'mine', 'whycac'");
+            Console.WriteLine($"No matrix mining operations were requested, 'visit', 'Delta' 'cool' 'LnStudy' 'mono', 'mine', 'whycac'");
 
         // var myDusts = new List<Dust>();
         foreach (var filter in result.SearchTerms)
@@ -328,14 +328,6 @@ while (true)
                         .ToList()
                         .ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
                     newFilterTerms = result.SearchTerms.Where(s => !s.Contains("visit", StringComparison.OrdinalIgnoreCase));
-                    break;
-
-                case "ratio":
-                    miner.RootRatioMatrix()
-                        .ToList()
-                        .ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
-
-                    newFilterTerms = result.SearchTerms.Where(s => !s.Contains("ratio", StringComparison.OrdinalIgnoreCase));
                     break;
 
                 case "delta":
