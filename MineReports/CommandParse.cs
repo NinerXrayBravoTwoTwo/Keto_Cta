@@ -1,23 +1,22 @@
-﻿using Keto_Cta;
+﻿using DataMiner.TitleGrammar;
+using Keto_Cta;
 using System.Text.RegularExpressions;
 
 namespace MineReports;
-// public enum Token { None, /* Other token values */ } /* From Keto_Cta */
-// public enum SetName { /* Set names */ } /*From Gold Miner 
 
 public class CommandParseResult(
     int limit,
     string[]? searchTerms,
-    Token dependentToken,
-    Token regressionToken,
+    RankKind dependentToken,
+    RankKind regressionToken,
     SetName[]? setNames,
     bool isSuccess,
     string errorMessage = "")
 {
     public int Limit { get; } = limit;
     public string[] SearchTerms { get; } = searchTerms ?? [];
-    public Token DependentToken { get; } = dependentToken;
-    public Token RegressionToken { get; } = regressionToken;
+    public RankKind DependentToken { get; } = dependentToken;
+    public RankKind RegressionToken { get; } = regressionToken;
     public SetName[] SetNames { get; } = setNames ?? [];
     public bool IsSuccess { get; } = isSuccess && string.IsNullOrEmpty(errorMessage);
     public string ErrorMessage = string.IsNullOrEmpty(errorMessage) ? string.Empty : errorMessage;
@@ -40,14 +39,14 @@ public class CommandParser(string cmdName)
 
         if (!tokens.Success)
         {
-            return new CommandParseResult(0, null, Token.None, Token.None, null, false, "Lol, :)  Sorry, I am not programmed to respond in that area.");
+            return new CommandParseResult(0, null, RankKind.None, RankKind.None, null, false, "Lol, :)  Sorry, I am not programmed to respond in that area.");
         }
 
         var parsedLimit = 0;
         var freeTerms = new Dictionary<string, string>();
         var listSets = new List<SetName>();
-        Token depToken = Token.None;
-        Token regToken = Token.None;
+        RankKind depToken = RankKind.None;
+        RankKind regToken = RankKind.None;
         var isFoundALimit = false;
         var errorMessage = string.Empty;
 
@@ -63,14 +62,14 @@ public class CommandParser(string cmdName)
             }
             else
             {
-                if (regToken == Token.None && param.StartsWith("reg"))
+                if (regToken == RankKind.None && param.StartsWith("reg", StringComparison.OrdinalIgnoreCase))
                 {
-                    Enum.TryParse(param.Substring("reg".Length), true, out regToken);
+                    Enum.TryParse(param["reg".Length..], true, out regToken);
                     continue;
                 }
-                if (depToken == Token.None && param.StartsWith("dep"))
+                if (depToken == RankKind.None && param.StartsWith("dep", StringComparison.OrdinalIgnoreCase))
                 {
-                    Enum.TryParse(param.Substring("dep".Length), true, out depToken);
+                    Enum.TryParse(param["dep".Length..], true, out depToken);
                     continue;
                 }
                 if (Enum.TryParse(param, true, out SetName setName))

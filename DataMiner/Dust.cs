@@ -1,4 +1,5 @@
-﻿using Keto_Cta;
+﻿using DataMiner.TitleGrammar;
+using Keto_Cta;
 using LinearRegression;
 using System.Security.Cryptography;
 using System.Text;
@@ -9,7 +10,7 @@ namespace DataMiner;
 [Serializable]
 public class Dust
 {
-    public Dust(SetName set, string title, RegressionPvalue regression, Token depToken, Token regToken)
+    public Dust(SetName set, string title, RegressionPvalue regression, RankKind depToken, RankKind regToken)
     {
         SetName = set;
         RegressionName = title;
@@ -29,9 +30,9 @@ public class Dust
         RegToken = regToken;
     }
 
-    public Token RegToken { get; private set; }
+    public RankKind RegToken { get; private set; }
 
-    public Token DepToken { get; private set; }
+    public RankKind DepToken { get; private set; }
 
     public Dust(SetName set, string title)
     {

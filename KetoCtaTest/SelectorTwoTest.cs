@@ -107,8 +107,8 @@ namespace KetoCtaTest
         {
             var selector = new CreateSelector("Ln(Ncpv1) vs Ln(Cac1 - Cac0)");
             Assert.Equal("Ln(Ncpv1) vs. Ln(Cac1 - Cac0)", selector.Title);
-            Assert.Equal("Ln(Ncpv1)", selector.DependentCompile.numerator);
-            Assert.Equal("Ln(Cac1 - Cac0)", selector.RegressorCompile.numerator);
+            Assert.Equal("Ln(Ncpv1)", selector.Compiled.Parsed.CanonicalDependent);
+            Assert.Equal("Ln(Cac1 - Cac0)", selector.Compiled.Parsed.CanonicalRegressor);
         }
 
         [Fact]
@@ -117,8 +117,8 @@ namespace KetoCtaTest
             var title = "Ln(Cac1) vs. Ln((Cac1 - Cac0)/(Tcpv1 - Tcpv0))";
             var selector = new CreateSelector(title);
             testOutputHelper.WriteLine(
-                $"Title: {title};   Dep: {selector.DependentCompile} vs Reg: {selector.RegressorCompile}");
-            Assert.Equal("Ln((Cac1 - Cac0)/(Tcpv1 - Tcpv0))", selector.RegressorCompile.numerator);
+                $"Title: {title};   Dep: {selector.Compiled.Parsed.CanonicalDependent} vs Reg: {selector.Compiled.Parsed.CanonicalRegressor}");
+            Assert.Equal("Ln((Cac1 - Cac0)/(Tcpv1 - Tcpv0))", selector.Compiled.Parsed.CanonicalRegressor);
         }
 
         [Fact]
@@ -137,8 +137,8 @@ namespace KetoCtaTest
         {
             var selector = new CreateSelector("Cac1/Ln(Ncpv1) vs Cac0");
             Assert.Equal("Cac1/Ln(Ncpv1) vs. Cac0", selector.Title);
-            Assert.Equal("Cac1/Ln(Ncpv1)", selector.DependentCompile.numerator);
-            Assert.Equal("Cac0", selector.RegressorCompile.numerator);
+            Assert.Equal("Cac1/Ln(Ncpv1)", selector.Compiled.Parsed.CanonicalDependent);
+            Assert.Equal("Cac0", selector.Compiled.Parsed.CanonicalRegressor);
         }
     }
 }

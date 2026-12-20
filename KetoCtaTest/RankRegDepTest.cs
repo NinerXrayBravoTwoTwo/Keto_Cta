@@ -1,4 +1,5 @@
 using DataMiner;
+using DataMiner.TitleGrammar;
 using LinearRegression;
 
 namespace KetoCtaTest
@@ -103,10 +104,10 @@ namespace KetoCtaTest
             var selResult = goldMiner.Zeta.Select(selector.Selector);
 
             // Act 1
-            Assert.Equal(Token.RankA, selector.RegressorCompile.token);
-            Assert.NotEqual(Token.RankA, selector.DependentCompile.token);
-            Assert.NotEqual(Token.RankD, selector.DependentCompile.token);
-            Assert.Equal(Token.Element, selector.DependentCompile.token);
+            Assert.Equal(RankKind.RankA, selector.RegressorRank);
+            Assert.NotEqual(RankKind.RankA, selector.DependentRank);
+            Assert.NotEqual(RankKind.RankD, selector.DependentRank);
+            Assert.Equal(RankKind.None, selector.DependentRank);
 
             var enumerable = selResult as (string id, double x, double y)[] ?? selResult.ToArray();
             var valueTuples = selResult as (string id, double x, double y)[] ?? enumerable.ToArray();
@@ -159,10 +160,10 @@ namespace KetoCtaTest
             var selResult = goldMiner.Eta.Select(selector.Selector);
 
             // Act 1
-            Assert.Equal(Token.RankD, selector.RegressorCompile.token);
-            Assert.NotEqual(Token.RankD, selector.DependentCompile.token);
-            Assert.NotEqual(Token.RankA, selector.DependentCompile.token);
-            Assert.Equal(Token.Element, selector.DependentCompile.token);
+            Assert.Equal(RankKind.RankD, selector.RegressorRank);
+            Assert.NotEqual(RankKind.RankD, selector.DependentRank);
+            Assert.NotEqual(RankKind.RankA, selector.DependentRank);
+            Assert.Equal(RankKind.None, selector.DependentRank);
 
             var enumerable = selResult as (string id, double x, double y)[] ?? selResult.ToArray();
             var valueTuples = selResult as (string id, double x, double y)[] ?? enumerable.ToArray();

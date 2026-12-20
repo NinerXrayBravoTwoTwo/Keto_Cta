@@ -1,4 +1,5 @@
 ﻿using DataMiner;
+using DataMiner.TitleGrammar;
 using Keto_Cta;
 using LinearRegression;
 using MineReports;
@@ -59,12 +60,12 @@ void DustsToCvs(IEnumerable<Dust> dust)
         var ids = dust1.Regression.IdPoints.ToArray();
 
         string metadata;
-        if (dust1.RegToken is Token.RankA or Token.RankD
-            && dust1.DepToken is not (Token.RankA or Token.RankD))
+        if (dust1.RegToken is RankKind.RankA or RankKind.RankD
+            && dust1.DepToken is not (RankKind.RankA or RankKind.RankD))
         {
             metadata = MetaDataY(target);
         }
-        else if (dust1.DepToken is Token.RankA or Token.RankD)
+        else if (dust1.DepToken is RankKind.RankA or RankKind.RankD)
         {
             metadata = MetaDataX(target);
         }
@@ -127,7 +128,7 @@ while (true)
 
         // Regression names
         var names =
-            new Dictionary<string, (string title, int n, double sumPvalue, double minPvalue, Token depToken, Token regToken)>();
+            new Dictionary<string, (string title, int n, double sumPvalue, double minPvalue, RankKind depToken, RankKind regToken)>();
 
         // load dust strings
         foreach (var dust in goldMiner.DustDictionary.Values)
@@ -157,7 +158,7 @@ while (true)
 
         foreach (var item in names.Values.OrderByDescending(l => l.minPvalue))
         {
-            if (result.SearchTerms.Length == 0 && result is { DependentToken: Token.None, RegressionToken: Token.None }
+            if (result.SearchTerms.Length == 0 && result is { DependentToken: RankKind.None, RegressionToken: RankKind.None }
                 || PassesFilters(item.title, result.SearchTerms)
                 && FilterTokens(item.depToken, item.regToken, result.DependentToken, result.RegressionToken))
             {
@@ -184,10 +185,10 @@ while (true)
 
                 return isPass;
             }
-            bool FilterTokens(Token itemDepToken, Token itemRegToken, Token depToken, Token regToken)
+            bool FilterTokens(RankKind itemDepToken, RankKind itemRegToken, RankKind depToken, RankKind regToken)
             {
-                return (depToken == Token.None || itemDepToken == depToken)
-                       && (regToken == Token.None || itemRegToken == regToken);
+                return (depToken == RankKind.None || itemDepToken == depToken)
+                       && (regToken == RankKind.None || itemRegToken == regToken);
             }
         }
 

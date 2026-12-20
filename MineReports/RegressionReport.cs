@@ -1,4 +1,5 @@
 ﻿using DataMiner;
+using DataMiner.TitleGrammar;
 using Keto_Cta;
 
 namespace MineReports;
@@ -53,7 +54,7 @@ public class DustRegressionList(RegressionReport reportType)
         return Report.ReportBuffer(orderedDusts).ToArray();
     }
 
-    public string[] Build(IEnumerable<Dust>? dusts, Token depToken, Token regToken, int limit, bool notNaN = false)
+    public string[] Build(IEnumerable<Dust>? dusts, RankKind depToken, RankKind regToken, int limit, bool notNaN = false)
     {
         if (dusts == null) return [];
 
@@ -69,7 +70,7 @@ public class DustRegressionList(RegressionReport reportType)
     public string[] Build(
         IEnumerable<Dust>? dusts,
         string[]? matchName,
-        Token depToken, Token regToken,
+        RankKind depToken, RankKind regToken,
         SetName[] setNames,
         int limit = 500, bool notNaN = false)
     {
@@ -99,9 +100,9 @@ public class DustRegressionList(RegressionReport reportType)
         return findMe.Any(token => thisTitle.Contains(token, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static bool IsTokenMatch(Token itemDepToken, Token itemRegToken, Token depToken, Token regToken)
+    private static bool IsTokenMatch(RankKind itemDepToken, RankKind itemRegToken, RankKind depToken, RankKind regToken)
     {
-        return (depToken == Token.None || itemDepToken == depToken)
-               && (regToken == Token.None || itemRegToken == regToken);
+        return (depToken == RankKind.None || itemDepToken == depToken)
+               && (regToken == RankKind.None || itemRegToken == regToken);
     }
 }
