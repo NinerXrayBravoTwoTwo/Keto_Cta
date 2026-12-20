@@ -322,8 +322,19 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             "Ncpv1 - Ncpv0 vs. RankA",
             "Ln(Ncpv1 - Ncpv0) vs. RankA",
             "Td(Ncpv0, Ncpv1, 1) vs. RankA",
-            "Ln(Td(Ncpv0, Ncpv1, 1)) vs. RankA"
-        ];
+            "Ln(Td(Ncpv0, Ncpv1, 1)) vs. RankA",
+
+            "Ln(Pav1-Pav0) vs. Ln(Pav0)/Ln(Ncpv0)",
+            "Ln(Pav1-Pav0) vs. Ln(Pav0)/Ln(Ncpv1)",
+            "Ln(Pav1-Pav0) vs. Ln(Pav1)/Ln(Ncpv0)",
+            "Ln(Pav1-Pav0) vs. Ln(Pav1)/Ln(Ncpv1)",
+            "Ln(Pav1) vs. Ln(Pav0)/Ln(Ncpv0)",
+            "Ln(Pav1) vs. Ln(Pav0)/Ln(Ncpv1)",
+            "Ln(Pav1) vs. Ln(Pav1)/Ln(Ncpv0)",
+            "Ln(Pav1) vs. Ln(Pav1)/Ln(Ncpv1)",
+            "Ln(Pav1-Pav0) vs. Ln(Cac0)/Ln(Cac0)",
+            "Ln(Pav1-Pav0) vs. Ln(Cac1)/Ln(Cac1)"
+         ];
         return names.ToArray();
     }
 
