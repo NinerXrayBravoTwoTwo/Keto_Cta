@@ -184,11 +184,6 @@ public partial class GoldMiner
             try
             {
                 selector = new CreateSelector(chartTitle);
-                if (selector.Compiled.Parsed.Fit != FitModel.Linear)
-                {
-                    throw new ArgumentException(
-                        $"fit={FitModifiers.ModelName(selector.Compiled.Parsed.Fit)} is parsed, but curve fits are applied on the curve-fits-scatter branch.");
-                }
 
                 if (!selector.IsDepRegByRank)
                     _selectorCache.TryAdd(chartTitle.ToLower(), selector);
@@ -215,9 +210,13 @@ public partial class GoldMiner
             selectedData = data.Select(selector.Selector);
         }
 
-        var regression = new RegressionPvalue(selectedData.Where(t =>
+        var finite = selectedData.Where(t =>
             !double.IsNaN(t.x) && !double.IsNaN(t.y) &&
-            !double.IsInfinity(t.x) && !double.IsInfinity(t.y)).ToList());
+            !double.IsInfinity(t.x) && !double.IsInfinity(t.y)).ToList();
+        var fit = selector.Compiled.Parsed.Fit;
+        var regression = fit == FitModel.Linear
+            ? new RegressionPvalue(finite)
+            : new RegressionPvalue(finite, FitCurveMap.ToCurveFit(fit), OutOfDomainPoints.Drop);
 
         return regression.DataPointsCount() < 3 ? null : new Dust(setName, chartTitle, regression, selector.DependentRank, selector.RegressorRank);
     }
