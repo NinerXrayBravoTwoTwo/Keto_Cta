@@ -18,23 +18,32 @@ public static class FitRecordFactory
             RunId = runId,
             TitleId = parsed.TitleId,
             Title = parsed.CanonicalTitle,
+            BaseTitle = parsed.CanonicalBaseTitle,
+            BaseTitleId = parsed.BaseTitleId,
+            Model = FitModifiers.ModelName(parsed.Fit),
+            Transform = FitModifiers.TransformName(parsed.Fit),
+            LrVersion = typeof(RegressionPvalue).Assembly.GetName().Version?.ToString(),
             GroupId = groupId,
             Status = StatusOf(regression),
             NGroup = nRaw,
             NRaw = nRaw,
             N = (int)regression.N,
             NExcluded = Math.Max(0, nRaw - (int)regression.N),
-            Slope = Finite(regression.Slope),
-            Intercept = Finite(regression.YIntercept),
-            SlopeSE = Finite(regression.SlopeStandardError),
-            InterceptSE = Finite(regression.InterceptStandardError),
-            SlopeP = Finite(regression.PValue),
-            InterceptP = Finite(regression.InterceptPValue),
-            R = Finite(regression.Correlation),
-            RSquared = Finite(regression.RSquared),
-            AdjRSquared = Finite(regression.AdjustedRSquared),
-            ResidualSE = Finite(regression.ResidualStandardError),
-            Rmse = Finite(regression.RootMeanSquareError),
+            Parameters = ParametersOf(parsed.Fit, regression),
+            Linearized = new FitLinearized
+            {
+                Slope = Finite(regression.Slope),
+                Intercept = Finite(regression.YIntercept),
+                SlopeSE = Finite(regression.SlopeStandardError),
+                InterceptSE = Finite(regression.InterceptStandardError),
+                SlopeP = Finite(regression.PValue),
+                InterceptP = Finite(regression.InterceptPValue),
+                R = Finite(regression.Correlation),
+                RSquared = Finite(regression.RSquared),
+                AdjRSquared = Finite(regression.AdjustedRSquared),
+                ResidualSE = Finite(regression.ResidualStandardError),
+                Rmse = Finite(regression.RootMeanSquareError)
+            },
             Sums = new FitSums
             {
                 Sx = Finite(regression.Sx),
@@ -74,6 +83,10 @@ public static class FitRecordFactory
             RunId = runId,
             TitleId = titleId,
             Title = canonical,
+            BaseTitle = canonical,
+            BaseTitleId = titleId,
+            Model = "linear",
+            Transform = "(x, y)",
             GroupId = groupId,
             Status = status,
             Message = message,
@@ -85,6 +98,24 @@ public static class FitRecordFactory
     }
 
     public static double? Finite(double value) => double.IsFinite(value) ? value : null;
+
+    private static FitParameter[] ParametersOf(FitModel fit, RegressionPvalue regression)
+    {
+        if (fit == FitModel.Linear)
+        {
+            return
+            [
+                new FitParameter { Name = "slope", Value = Finite(regression.Slope), Space = "original" },
+                new FitParameter { Name = "intercept", Value = Finite(regression.YIntercept), Space = "original" }
+            ];
+        }
+
+        return
+        [
+            new FitParameter { Name = "b", Value = Finite(regression.CurveB), Space = "original" },
+            new FitParameter { Name = "m", Value = Finite(regression.CurveM), Space = "linearized" }
+        ];
+    }
 
     private static string StatusOf(RegressionPvalue regression)
     {
@@ -101,10 +132,10 @@ public static class FitRecordFactory
     {
         var text = string.Join("|",
             record.N.ToString(CultureInfo.InvariantCulture),
-            Format(record.Slope),
-            Format(record.Intercept),
-            Format(record.SlopeP),
-            Format(record.RSquared));
+            Format(record.Linearized?.Slope),
+            Format(record.Linearized?.Intercept),
+            Format(record.Linearized?.SlopeP),
+            Format(record.Linearized?.RSquared));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
     }
 
