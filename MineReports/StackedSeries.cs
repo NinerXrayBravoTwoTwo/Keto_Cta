@@ -1,5 +1,7 @@
 using System.Data;
 using System.Globalization;
+using System.Text;
+using System.Text.Json;
 using DataMiner;
 using DataMiner.TitleGrammar;
 using Keto_Cta;
@@ -132,16 +134,10 @@ public static class StackedSeries
 
             var z = level.Z ?? level.Index;
             var label = level.Label ?? level.Title;
-            if (request.Pair)
-            {
-                var identified = series.Points.Select(point => (point.Id, point.X, point.Y)).ToList();
-                inputs.Add(StackedLevelInput.WithIds(z, label, identified));
-            }
-            else
-            {
-                var points = series.Points.Select(point => (point.X, point.Y)).ToList();
-                inputs.Add(new StackedLevelInput(z, label, points));
-            }
+            // Keep subject ids on every level so each point can carry its leaf set.
+            // Pairing (displacements) still follows request.Pair.
+            var identified = series.Points.Select(point => (point.Id, point.X, point.Y)).ToList();
+            inputs.Add(StackedLevelInput.WithIds(z, label, identified));
         }
 
         var axes = new StackedAxes(
@@ -158,7 +154,82 @@ public static class StackedSeries
                 axes: axes,
                 curve: curve,
                 outOfDomain: OutOfDomainPoints.Drop);
-        return LeafMembership.AnnotatePoints(result.ToJson(), LeafMembership.ById(miner.Elements));
+        var json = result.ToJson();
+        if (!request.Pair)
+            json = ClearPairing(json);
+        return LeafMembership.AnnotatePoints(json, LeafMembership.ById(miner.Elements));
+    }
+
+    /// <summary>
+    /// Drop displacement pairing from stacked JSON while leaving point ids in place.
+    /// Numbers are copied raw so the rest of the document stays as <c>ToJson</c> wrote it.
+    /// </summary>
+    private static string ClearPairing(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        {
+            writer.WriteStartObject();
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                writer.WritePropertyName(property.Name);
+                if (property.NameEquals("displacements") || property.NameEquals("unpairedCounts"))
+                {
+                    writer.WriteStartArray();
+                    writer.WriteEndArray();
+                }
+                else
+                {
+                    WriteRaw(property.Value, writer);
+                }
+            }
+
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static void WriteRaw(JsonElement element, Utf8JsonWriter writer)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var property in element.EnumerateObject())
+                {
+                    writer.WritePropertyName(property.Name);
+                    WriteRaw(property.Value, writer);
+                }
+
+                writer.WriteEndObject();
+                break;
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in element.EnumerateArray())
+                    WriteRaw(item, writer);
+                writer.WriteEndArray();
+                break;
+            case JsonValueKind.String:
+                writer.WriteStringValue(element.GetString());
+                break;
+            case JsonValueKind.Number:
+                writer.WriteRawValue(element.GetRawText());
+                break;
+            case JsonValueKind.True:
+                writer.WriteBooleanValue(true);
+                break;
+            case JsonValueKind.False:
+                writer.WriteBooleanValue(false);
+                break;
+            case JsonValueKind.Null:
+                writer.WriteNullValue();
+                break;
+            default:
+                writer.WriteRawValue(element.GetRawText());
+                break;
+        }
     }
 
     public static string FromQuery(GoldMiner miner, IReadOnlyDictionary<string, string?> query) =>

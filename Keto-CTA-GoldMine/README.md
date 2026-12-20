@@ -64,7 +64,7 @@ Stop it with Ctrl+C in that terminal.
 
 - http://127.0.0.1:5176/ — mining page.
 - http://127.0.0.1:5176/scatter.html — scatter page.
-- http://127.0.0.1:5176/stacked.html — two or more regressions stacked on a Z axis.
+- http://127.0.0.1:5176/stacked.html — two or more regressions stacked on a Z axis. Points are colored by leaf set (Eta, Theta, Zeta, Gamma), matching the stereo pair page. Fitted lines, bands, and the fit-statistics dots stay colored by the set each level is attached to.
 - A scatter link can carry the chart:
 
   `http://127.0.0.1:5176/scatter.html?title=Ln(Ncpv1%20-%20Ncpv0)%20vs.%20Ln(Cac1%20-%20Cac0)&set=Eta&title2=Ln(Ncpv1%20-%20Ncpv0)%20vs.%20Ln(Cac1%20-%20Cac0)&set2=Theta&title3=Ln(Ncpv1%20-%20Ncpv0)%20vs.%20Ln(Cac1%20-%20Cac0)&set3=Zeta&level=0.95&legend=tl`
