@@ -1,5 +1,17 @@
 const sets = ["Omega", "Alpha", "Beta", "Zeta", "Gamma", "Theta", "Eta", "BetaUZeta"];
-const colors = ["#38bdf8", "#f43f5e", "#fbbf24", "#34d399", "#a78bfa", "#fb923c", "#e879f9", "#22d3ee"];
+// Level color is the level's selected set, not its place in the stack.
+// Theta, Eta, Zeta, and Gamma are the 19 Dec 2026 set colors. Omega, Alpha,
+// Beta, and BetaUZeta keep the scatter-page setPalette fills.
+const setColors = {
+    Theta: "#d8b4fe",
+    Eta: "#86efac",
+    Zeta: "#f5d76e",
+    Gamma: "#93c5fd",
+    Omega: "#7dd3fc",
+    Alpha: "#fda4af",
+    Beta: "#fb923c",
+    BetaUZeta: "#5eead4"
+};
 
 const levelsEl = document.getElementById("levels");
 const messageEl = document.getElementById("message");
@@ -267,7 +279,7 @@ function fillLevelStats(result) {
         const row = plottedRows[index] || {};
         const title = row.title || level.label || ("Level " + (index + 1));
         return [
-            titleCell(colors[index % colors.length], title),
+            titleCell(colorForLevel(index), title),
             textCell(row.set || "—"),
             textCell(integerStat(level, "n")),
             textCell(numberStat(level, "slope")),
@@ -365,6 +377,11 @@ function textCell(text) {
     return cell;
 }
 
+function colorForLevel(index) {
+    const row = plottedRows[index] || {};
+    return setColors[row.set] || setColors.Omega;
+}
+
 function titleCell(color, title) {
     const cell = document.createElement("td");
     const dot = document.createElement("span");
@@ -401,7 +418,7 @@ function buildTraces(result) {
     const showPrediction = document.getElementById("showPrediction").checked;
 
     (result.levels || []).forEach((level, index) => {
-        const color = colors[index % colors.length];
+        const color = colorForLevel(index);
         const name = level.label || ("Level " + (index + 1));
         let legend = true;
         const claim = () => {
