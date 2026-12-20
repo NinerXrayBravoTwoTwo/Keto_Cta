@@ -9,7 +9,7 @@ public sealed class CompiledSide
     public required string Canonical { get; init; }
     public required bool IsRank { get; init; }
     public RankKind Rank { get; init; }
-    public Func<Element, double>? Evaluate { get; init; }
+    public Func<Subject, double>? Evaluate { get; init; }
 }
 
 public sealed class CompiledTitle
@@ -20,11 +20,11 @@ public sealed class CompiledTitle
 
     public bool IsRank => Dependent.IsRank || Regressor.IsRank;
 
-    public (string id, double x, double y) Evaluate(Element element)
+    public (string id, double x, double y) Evaluate(Subject subject)
     {
-        var y = Dependent.IsRank ? 0 : Dependent.Evaluate!(element);
-        var x = Regressor.IsRank ? 0 : Regressor.Evaluate!(element);
-        return (element.Id, x, y);
+        var y = Dependent.IsRank ? 0 : Dependent.Evaluate!(subject);
+        var x = Regressor.IsRank ? 0 : Regressor.Evaluate!(subject);
+        return (subject.Id, x, y);
     }
 }
 
@@ -113,9 +113,9 @@ public static class TitleCompiler
         }
 
         var exprSide = (ExprSide)side;
-        var parameter = Expression.Parameter(typeof(Element), "e");
+        var parameter = Expression.Parameter(typeof(Subject), "s");
         var body = CompileExpr(exprSide.Expression, parameter, rawTd: false);
-        var lambda = Expression.Lambda<Func<Element, double>>(body, parameter);
+        var lambda = Expression.Lambda<Func<Subject, double>>(body, parameter);
         return new CompiledSide
         {
             Canonical = canonical,
@@ -124,7 +124,7 @@ public static class TitleCompiler
         };
     }
 
-    private static Expression CompileExpr(TitleExpr expr, ParameterExpression element, bool rawTd)
+    private static Expression CompileExpr(TitleExpr expr, ParameterExpression subject, bool rawTd)
     {
         switch (expr)
         {
@@ -132,53 +132,55 @@ public static class TitleCompiler
                 return Expression.Constant(number.Value, typeof(double));
 
             case VariableExpr variable:
-                return CompileVariable(variable, element);
+                return CompileVariable(variable, subject);
 
             case UnaryExpr { Operator: UnaryOperator.Plus } unary:
-                return CompileExpr(unary.Operand, element, rawTd);
+                return CompileExpr(unary.Operand, subject, rawTd);
 
             case UnaryExpr unary:
-                return Expression.Negate(CompileExpr(unary.Operand, element, rawTd));
+                return Expression.Negate(CompileExpr(unary.Operand, subject, rawTd));
 
             case BinaryExpr binary:
-                return CompileBinary(binary, element);
+                return CompileBinary(binary, subject);
 
             case GroupExpr group:
-                return CompileExpr(group.Inner, element, rawTd);
+                return CompileExpr(group.Inner, subject, rawTd);
 
             case CallExpr call:
-                return CompileCall(call, element, rawTd);
+                return CompileCall(call, subject, rawTd);
 
             default:
                 throw new InvalidOperationException("Unknown expression node.");
         }
     }
 
-    private static Expression CompileVariable(VariableExpr variable, ParameterExpression element)
+    private static Expression CompileVariable(VariableExpr variable, ParameterExpression subject)
     {
-        var visit = Expression.Constant(variable.VisitIndex ?? 0);
-        var name = Expression.Constant(variable.CanonicalName ?? variable.RawName);
-        if (variable.Set is null)
-        {
-            return Expression.Call(
-                typeof(TitleRuntime).GetMethod(nameof(TitleRuntime.ReadVariable))!,
-                element,
-                name,
-                visit);
-        }
+        var visit = variable.VisitIndex ?? 0;
+        var name = variable.CanonicalName ?? variable.RawName;
+        var slot = SlotMap.Current.Slot(name, visit);
+        var values = Expression.Property(subject, nameof(Subject.Values));
+        var slotConstant = Expression.Constant(slot);
+        var inRange = Expression.LessThan(slotConstant, Expression.ArrayLength(values));
+        Expression read = Expression.Condition(
+            inRange,
+            Expression.ArrayIndex(values, slotConstant),
+            Expression.Constant(double.NaN));
 
-        return Expression.Call(
-            typeof(TitleRuntime).GetMethod(nameof(TitleRuntime.ReadSetVariable))!,
-            element,
-            Expression.Constant(variable.Set.CanonicalName ?? variable.Set.RawName),
-            name,
-            visit);
+        if (variable.Set is null)
+            return read;
+
+        var isMember = Expression.Call(
+            typeof(TitleRuntime).GetMethod(nameof(TitleRuntime.IsMember))!,
+            subject,
+            Expression.Constant(variable.Set.CanonicalName ?? variable.Set.RawName));
+        return Expression.Condition(isMember, read, Expression.Constant(double.NaN));
     }
 
-    private static Expression CompileBinary(BinaryExpr binary, ParameterExpression element)
+    private static Expression CompileBinary(BinaryExpr binary, ParameterExpression subject)
     {
-        var left = CompileExpr(binary.Left, element, rawTd: false);
-        var right = CompileExpr(binary.Right, element, rawTd: false);
+        var left = CompileExpr(binary.Left, subject, rawTd: false);
+        var right = CompileExpr(binary.Right, subject, rawTd: false);
         return binary.Operator switch
         {
             BinaryOperator.Add => Expression.Add(left, right),
@@ -193,7 +195,7 @@ public static class TitleCompiler
         };
     }
 
-    private static Expression CompileCall(CallExpr call, ParameterExpression element, bool rawTd)
+    private static Expression CompileCall(CallExpr call, ParameterExpression subject, bool rawTd)
     {
         var name = call.CanonicalName ?? call.RawName;
         if (name == "Ln")
@@ -201,7 +203,7 @@ public static class TitleCompiler
             var arg = Unwrap(call.Arguments[0]);
             if (arg is CallExpr tdCall && (tdCall.CanonicalName ?? tdCall.RawName) == "Td")
             {
-                var raw = CompileTd(tdCall, element, raw: true);
+                var raw = CompileTd(tdCall, subject, raw: true);
                 return Expression.Call(
                     typeof(MathUtils).GetMethod(nameof(MathUtils.Ln), [typeof(double), typeof(double), typeof(double)])!,
                     raw,
@@ -209,7 +211,7 @@ public static class TitleCompiler
                     Expression.Constant(Math.E));
             }
 
-            var value = CompileExpr(call.Arguments[0], element, rawTd: false);
+            var value = CompileExpr(call.Arguments[0], subject, rawTd: false);
             return Expression.Call(
                 typeof(MathUtils).GetMethod(nameof(MathUtils.Ln), [typeof(double), typeof(double), typeof(double)])!,
                 value,
@@ -218,37 +220,37 @@ public static class TitleCompiler
         }
 
         if (name == "Td")
-            return CompileTd(call, element, raw: rawTd);
+            return CompileTd(call, subject, raw: rawTd);
 
         if (name == "Predict")
         {
             return Expression.Call(
                 typeof(TitleRuntime).GetMethod(nameof(TitleRuntime.Predict))!,
-                CompileExpr(call.Arguments[0], element, false),
-                CompileExpr(call.Arguments[1], element, false),
-                CompileExpr(call.Arguments[2], element, false),
-                CompileExpr(call.Arguments[3], element, false));
+                CompileExpr(call.Arguments[0], subject, false),
+                CompileExpr(call.Arguments[1], subject, false),
+                CompileExpr(call.Arguments[2], subject, false),
+                CompileExpr(call.Arguments[3], subject, false));
         }
 
         if (name is "Min" or "Max")
         {
             var method = typeof(TitleRuntime).GetMethod(name == "Min" ? nameof(TitleRuntime.Min) : nameof(TitleRuntime.Max))!;
-            Expression acc = CompileExpr(call.Arguments[0], element, false);
+            Expression acc = CompileExpr(call.Arguments[0], subject, false);
             for (var i = 1; i < call.Arguments.Count; i++)
-                acc = Expression.Call(method, acc, CompileExpr(call.Arguments[i], element, false));
+                acc = Expression.Call(method, acc, CompileExpr(call.Arguments[i], subject, false));
             return acc;
         }
 
         throw new InvalidOperationException($"No compile rule for function '{name}'.");
     }
 
-    private static Expression CompileTd(CallExpr call, ParameterExpression element, bool raw)
+    private static Expression CompileTd(CallExpr call, ParameterExpression subject, bool raw)
     {
         return Expression.Call(
             typeof(TitleRuntime).GetMethod(raw ? nameof(TitleRuntime.TdRaw) : nameof(TitleRuntime.Td))!,
-            CompileExpr(call.Arguments[0], element, false),
-            CompileExpr(call.Arguments[1], element, false),
-            CompileExpr(call.Arguments[2], element, false));
+            CompileExpr(call.Arguments[0], subject, false),
+            CompileExpr(call.Arguments[1], subject, false),
+            CompileExpr(call.Arguments[2], subject, false));
     }
 
     private static TitleExpr Unwrap(TitleExpr expr)

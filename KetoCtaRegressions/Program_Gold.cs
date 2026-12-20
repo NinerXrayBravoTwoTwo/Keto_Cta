@@ -236,10 +236,10 @@ while (true)
                 }
             }
 
-            IEnumerable<Element> elements;
+            IEnumerable<Subject> elements;
             if (match.Groups[1].Value.Contains("ang"))
             {
-                elements = goldMiner.Elements.Where(e => !double.IsNaN(e.DQangio)).OrderBy(e => e.MemberSet);
+                elements = goldMiner.Elements.Where(e => !double.IsNaN(e.Get("Qangio", 1) - e.Get("Qangio", 0))).OrderBy(e => e.MemberSet);
             }
             else
             {
@@ -248,7 +248,7 @@ while (true)
                     : goldMiner.Elements.Where(e => e.MemberSet.Equals(leafSets.FirstOrDefault()));
             }
 
-            var elem = elements as Element[] ?? elements.ToArray();
+            var elem = elements as Subject[] ?? elements.ToArray();
             if (elem.Any())
             {
                 foreach (var item in elem)

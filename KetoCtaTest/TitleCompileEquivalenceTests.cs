@@ -5,6 +5,7 @@ using KetoCtaTest.TitleCharacterization;
 
 namespace KetoCtaTest;
 
+[Collection("TitleCompilerCache")]
 public class TitleCompileEquivalenceTests(ITestOutputHelper output)
 {
     private static readonly Lazy<GoldMiner> Miner = new(TitleCharacterizationPipeline.LoadMiner);
@@ -64,8 +65,8 @@ public class TitleCompileEquivalenceTests(ITestOutputHelper output)
         foreach (var element in miner.Omega)
         {
             var point = compiled.Evaluate(element);
-            var expectedX = element.Visits[1].Cac - element.Visits[0].Cac;
-            var ratio = TitleRuntime.Divide(element.Visits[1].Cac, element.Visits[0].Cac);
+            var expectedX = element.Get("Cac", 1) - element.Get("Cac", 0);
+            var ratio = TitleRuntime.Divide(element.Get("Cac", 1), element.Get("Cac", 0));
             var expectedY = MathUtils.Ln(ratio);
             Assert.True(TitleCharacterizationGolden.SameValue(expectedY, point.y));
             Assert.True(TitleCharacterizationGolden.SameValue(expectedX, point.x));
@@ -160,7 +161,7 @@ public class TitleCompileEquivalenceTests(ITestOutputHelper output)
             return;
     }
 
-    private static (string id, double x, double y)[] Evaluate(CompiledTitle compiled, Element[] data)
+    private static (string id, double x, double y)[] Evaluate(CompiledTitle compiled, Subject[] data)
     {
         var raw = data.Select(compiled.Evaluate).ToArray();
         if (!compiled.IsRank)

@@ -3,41 +3,33 @@ using Keto_Cta;
 namespace DataMiner.TitleGrammar;
 
 /// <summary>
-/// Evaluation helpers called from compiled titles. Phase 3 still reads
-/// <see cref="Element"/> and <see cref="Visit"/>; the raw-only subject record
-/// is phase 4.
+/// Evaluation helpers called from compiled titles. Variable reads bake array
+/// slots at compile time; these helpers remain for tests and set membership.
 /// </summary>
 public static class TitleRuntime
 {
-    public static double ReadVariable(Element element, string name, int visit)
+    public static double ReadVariable(Subject subject, string name, int visit)
     {
-        ArgumentNullException.ThrowIfNull(element);
-        if (visit < 0 || visit >= element.Visits.Count)
-            return double.NaN;
-
-        var row = element.Visits[visit];
-        return name switch
-        {
-            "Tps" => row.Tps,
-            "Cac" => row.Cac,
-            "Ncpv" => row.Ncpv,
-            "Tcpv" => row.Tcpv,
-            "Pav" => row.Pav,
-            "Qangio" => row.Qangio,
-            "Heartflow" => row.Heartflow,
-            "Years" => row.Years,
-            _ => double.NaN
-        };
+        ArgumentNullException.ThrowIfNull(subject);
+        return subject.Get(name, visit);
     }
 
-    public static double ReadSetVariable(Element element, string setName, string measure, int visit)
+    public static double ReadSlot(Subject subject, int slot)
     {
-        if (!IsMember(element, setName))
+        ArgumentNullException.ThrowIfNull(subject);
+        if (slot < 0 || slot >= subject.Values.Length)
             return double.NaN;
-        return ReadVariable(element, measure, visit);
+        return subject.Values[slot];
     }
 
-    public static bool IsMember(Element element, string setName)
+    public static double ReadSetSlot(Subject subject, string setName, int slot)
+    {
+        if (!IsMember(subject, setName))
+            return double.NaN;
+        return ReadSlot(subject, slot);
+    }
+
+    public static bool IsMember(Subject subject, string setName)
     {
         var name = setName.EndsWith("-cac", StringComparison.OrdinalIgnoreCase)
             ? setName[..^4]
@@ -46,13 +38,13 @@ public static class TitleRuntime
         return name.ToLowerInvariant() switch
         {
             "omega" => true,
-            "alpha" => SetRules.IsAlpha(element),
-            "beta" => SetRules.IsBeta(element),
-            "zeta" => SetRules.IsZeta(element),
-            "gamma" => SetRules.IsGamma(element),
-            "eta" => SetRules.IsEta(element),
-            "theta" => SetRules.IsTheta(element),
-            "betauzeta" => SetRules.IsBeta(element) || SetRules.IsZeta(element),
+            "alpha" => SetRules.IsAlpha(subject),
+            "beta" => SetRules.IsBeta(subject),
+            "zeta" => SetRules.IsZeta(subject),
+            "gamma" => SetRules.IsGamma(subject),
+            "eta" => SetRules.IsEta(subject),
+            "theta" => SetRules.IsTheta(subject),
+            "betauzeta" => SetRules.IsBeta(subject) || SetRules.IsZeta(subject),
             _ => false
         };
     }

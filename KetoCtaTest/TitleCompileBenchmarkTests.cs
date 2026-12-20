@@ -4,6 +4,7 @@ using KetoCtaTest.TitleCharacterization;
 
 namespace KetoCtaTest;
 
+[Collection("TitleCompilerCache")]
 public class TitleCompileBenchmarkTests(ITestOutputHelper output)
 {
     [Fact]

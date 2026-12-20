@@ -6,7 +6,7 @@ namespace DataMiner;
 
 public class RankSelector
 {
-    public RankSelector(CreateSelector selector, Element[] elements)
+    public RankSelector(CreateSelector selector, Subject[] elements)
     {
         Selector = selector;
         Elements = elements;
@@ -56,7 +56,7 @@ public class RankSelector
 
     public CreateSelector Selector { get; set; }
 
-    public Element[] Elements { get; set; }
+    public Subject[] Elements { get; set; }
 
     public (string id, double x, double y)[] RawDataPoints { get; set; }
 

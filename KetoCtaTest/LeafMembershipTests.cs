@@ -98,9 +98,6 @@ public class LeafMembershipTests
         Assert.False(document.RootElement.GetProperty("displacements")[0].TryGetProperty("set", out _));
     }
 
-    private static Element ElementWith(int tps0, int tps1, int cac0, int cac1) =>
-        new("id", [
-            new Visit("a", null, tps0, cac0, 1, 0, 0),
-            new Visit("b", null, tps1, cac1, 1, 0, 0)
-        ]);
+    private static Subject ElementWith(int tps0, int tps1, int cac0, int cac1) =>
+        SubjectTestHelper.TwoVisit("id", tps0, cac0, tps1, cac1);
 }

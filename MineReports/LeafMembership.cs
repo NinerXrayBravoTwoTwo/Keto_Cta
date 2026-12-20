@@ -6,8 +6,8 @@ namespace MineReports;
 
 /// <summary>
 /// Which leaf set a subject belongs to, for coloring. Eta, Theta, Zeta and Gamma
-/// come from <see cref="Element.MemberSet"/>. That value is exactly one leaf:
-/// the constructor checks Zeta, then Gamma, then Eta, then Theta.
+/// come from <see cref="Subject.MemberSet"/>. That value is exactly one leaf:
+/// the loader checks Zeta, then Gamma, then Eta, then Theta.
 /// <see cref="Priority"/> is that same order, so a later change that lets a
 /// subject match more than one leaf still has one color. A name that is not one
 /// of the four leaves (Beta, Alpha, Omega) is not a color.
@@ -34,22 +34,22 @@ public static class LeafMembership
         return null;
     }
 
-    public static string? For(Element element)
+    public static string? For(Subject subject)
     {
-        ArgumentNullException.ThrowIfNull(element);
-        return Choose([element.MemberSet.ToString()]);
+        ArgumentNullException.ThrowIfNull(subject);
+        return Choose([subject.MemberSet.ToString()]);
     }
 
-    public static IReadOnlyDictionary<string, string> ById(IEnumerable<Element> elements)
+    public static IReadOnlyDictionary<string, string> ById(IEnumerable<Subject> subjects)
     {
-        ArgumentNullException.ThrowIfNull(elements);
+        ArgumentNullException.ThrowIfNull(subjects);
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var element in elements)
+        foreach (var subject in subjects)
         {
-            var name = For(element);
-            if (name is null || string.IsNullOrEmpty(element.Id))
+            var name = For(subject);
+            if (name is null || string.IsNullOrEmpty(subject.Id))
                 continue;
-            map[element.Id] = name;
+            map[subject.Id] = name;
         }
 
         return map;

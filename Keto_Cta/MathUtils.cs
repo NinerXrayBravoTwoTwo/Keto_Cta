@@ -17,16 +17,6 @@ public static class MathUtils
     }
 
     /// <summary>
-    /// Geometric mean of two values (sqrt(v1 * v2)).
-    /// Handles negatives/zeros by taking absolutes; returns NaN if invalid.
-    /// </summary>
-    public static double GeoMean(double v1, double v2)
-    {
-        if (v1 < 0 || v2 < 0) return double.NaN; // Or throw exception if preferred
-        return Math.Sqrt(Math.Abs(v1) * Math.Abs(v2));
-    }
-
-    /// <summary>
     /// Time to double (positive) or half-life (negative) assuming dt=1 (e.g., years between visits).
     /// Returns 0 if no change; handles v1/v2 order for growth/regression.
     /// </summary>
@@ -66,24 +56,5 @@ public static class MathUtils
             : Math.Log(0.5, double.E) / -td.T_d; // half-life case
 
         return baseline * Math.Pow(double.E, years * r);
-    }
-
-    public static double Min(double v1, double v2) => Math.Min(v1, v2);
-    public static double Max(double v1, double v2) => Math.Max(v1, v2);
-    public static double Sum(double v1, double v2) => v1 + v2;
-    public static double Diff(double v1, double v2) => v2 - v1; // v2 - v1 for delta
-    public static double Avg(double v1, double v2) => (v1 + v2) / 2;
-
-    // Overloads for arrays if needed (e.g., for future multi-visit support)
-    public static double Min(params double[] values) => values.Min();
-    public static double Max(params double[] values) => values.Max();
-    public static double Sum(params double[] values) => values.Sum();
-    public static double Avg(params double[] values) => values.Average();
-
-    public static double GeoMean(params double[] values)
-    {
-        if (values.Any(v => v < 0)) return double.NaN;
-        double product = values.Aggregate(1.0, (acc, v) => acc * Math.Abs(v));
-        return Math.Pow(product, 1.0 / values.Length);
     }
 }

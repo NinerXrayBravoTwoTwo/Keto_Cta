@@ -25,9 +25,9 @@ namespace DataMiner
             ];
 
             myData.AddRange(elements.Select(elem =>
-                $"{elem.Id},{elem.DPav},{elem.LnDPav},{elem.Visits[0].LnPav},{elem.Visits[1].LnPav},{elem.Visits[0].LnNcpv},{elem.Visits[1].LnNcpv}," +
-                $"{elem.Visits[0].Pav / elem.Visits[0].Ncpv},{elem.Visits[0].Pav / elem.Visits[1].Ncpv}," +
-                $"{elem.Visits[1].LnPav / elem.Visits[1].LnNcpv},{elem.MemberSet}"));
+                $"{elem.Id},{(elem.Get("Pav", 1) - elem.Get("Pav", 0))},{MathUtils.Ln(elem.Get("Pav", 1) - elem.Get("Pav", 0))},{MathUtils.Ln(elem.Get("Pav", 0))},{MathUtils.Ln(elem.Get("Pav", 1))},{MathUtils.Ln(elem.Get("Ncpv", 0))},{MathUtils.Ln(elem.Get("Ncpv", 1))}," +
+                $"{elem.Get("Pav", 0) / elem.Get("Ncpv", 0)},{elem.Get("Pav", 0) / elem.Get("Ncpv", 1)}," +
+                $"{MathUtils.Ln(elem.Get("Pav", 1)) / MathUtils.Ln(elem.Get("Ncpv", 1))},{elem.MemberSet}"));
 
             var ratio0_gamma = new List<string>();
             var ratio1_gamma = new List<string>();
@@ -74,47 +74,47 @@ namespace DataMiner
             {
                 if (elem.IsGamma)
                 {
-                    ratio0_gamma.Add($"{elem.Visits[0].LnPav / elem.Visits[0].LnNcpv:F8}");
-                    ratio1_gamma.Add($"{elem.Visits[0].LnPav / elem.Visits[1].LnNcpv:F8}");
-                    ln_pav1_gamma.Add($"{elem.Visits[1].LnPav:F8}");
-                    x_gamma.Add($"{elem.Visits[0].LnPav / elem.Visits[0].LnNcpv:F8}");
-                    y_gamma.Add($"{elem.Visits[0].LnPav / elem.Visits[1].LnNcpv:F8}");
-                    z_gamma.Add($"{elem.Visits[1].LnPav:F8}");
+                    ratio0_gamma.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 0)):F8}");
+                    ratio1_gamma.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 1)):F8}");
+                    ln_pav1_gamma.Add($"{MathUtils.Ln(elem.Get("Pav", 1)):F8}");
+                    x_gamma.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 0)):F8}");
+                    y_gamma.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 1)):F8}");
+                    z_gamma.Add($"{MathUtils.Ln(elem.Get("Pav", 1)):F8}");
 
                     continue;
                 }
 
                 if (elem.IsTheta)
                 {
-                    ratio0_theta.Add($"{elem.Visits[0].LnPav / elem.Visits[0].LnNcpv:F8}");
-                    ratio1_theta.Add($"{elem.Visits[0].LnPav / elem.Visits[1].LnNcpv:F8}");
-                    ln_pav1_theta.Add($"{elem.Visits[1].LnPav:F8}");
-                    x_theta.Add($"{elem.Visits[0].LnPav / elem.Visits[0].LnNcpv:F8}");
-                    y_theta.Add($"{elem.Visits[0].LnPav / elem.Visits[1].LnNcpv:F8}");
-                    z_theta.Add($"{elem.Visits[1].LnPav:F8}");
+                    ratio0_theta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 0)):F8}");
+                    ratio1_theta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 1)):F8}");
+                    ln_pav1_theta.Add($"{MathUtils.Ln(elem.Get("Pav", 1)):F8}");
+                    x_theta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 0)):F8}");
+                    y_theta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 1)):F8}");
+                    z_theta.Add($"{MathUtils.Ln(elem.Get("Pav", 1)):F8}");
 
                     continue;
                 }
 
                 if (elem.IsEta)
                 {
-                    ratio0_eta.Add($"{elem.Visits[0].LnPav / elem.Visits[0].LnNcpv:F8}");
-                    ratio1_eta.Add($"{elem.Visits[0].LnPav / elem.Visits[1].LnNcpv:F8}");
-                    ln_pav1_eta.Add($"{elem.Visits[1].LnPav:F8}");
-                    x_eta.Add($"{elem.Visits[0].LnPav / elem.Visits[0].LnNcpv:F8}");
-                    y_eta.Add($"{elem.Visits[0].LnPav / elem.Visits[1].LnNcpv:F8}");
-                    z_eta.Add($"{elem.Visits[1].LnPav:F8}");
+                    ratio0_eta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 0)):F8}");
+                    ratio1_eta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 1)):F8}");
+                    ln_pav1_eta.Add($"{MathUtils.Ln(elem.Get("Pav", 1)):F8}");
+                    x_eta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 0)):F8}");
+                    y_eta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 1)):F8}");
+                    z_eta.Add($"{MathUtils.Ln(elem.Get("Pav", 1)):F8}");
                     continue;
                 }
 
                 if (elem.IsZeta)
                 {
-                    ratio0_zeta.Add($"{elem.Visits[0].LnPav / elem.Visits[0].LnNcpv:F8}");
-                    ratio1_zeta.Add($"{elem.Visits[0].LnPav / elem.Visits[1].LnNcpv:F8}");
-                    ln_pav1_zeta.Add($"{elem.Visits[1].LnPav:F8}");
-                    x_zeta.Add($"{elem.Visits[0].LnPav / elem.Visits[0].LnNcpv:F8}");
-                    y_zeta.Add($"{elem.Visits[0].LnPav / elem.Visits[1].LnNcpv:F8}");
-                    z_zeta.Add($"{elem.Visits[1].LnPav:F8}");
+                    ratio0_zeta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 0)):F8}");
+                    ratio1_zeta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 1)):F8}");
+                    ln_pav1_zeta.Add($"{MathUtils.Ln(elem.Get("Pav", 1)):F8}");
+                    x_zeta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 0)):F8}");
+                    y_zeta.Add($"{MathUtils.Ln(elem.Get("Pav", 0)) / MathUtils.Ln(elem.Get("Ncpv", 1)):F8}");
+                    z_zeta.Add($"{MathUtils.Ln(elem.Get("Pav", 1)):F8}");
                     continue;
                 }
             }
@@ -182,7 +182,7 @@ namespace DataMiner
 
 
             myData.AddRange(Omega.Select(elem =>
-                $"{elem.Id},{elem.Visits[0].Tps},{MathUtils.Ln(elem.Visits[0].Cac / elem.DQangio)},{MathUtils.Ln(elem.Visits[1].Cac / elem.DQangio)}," +
+                $"{elem.Id},{elem.Get("Tps", 0)},{MathUtils.Ln(elem.Get("Cac", 0) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))},{MathUtils.Ln(elem.Get("Cac", 1) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}," +
                 $"{elem.MemberSet}"));
 
             // ********
@@ -219,47 +219,47 @@ namespace DataMiner
             {
                 if (elem.IsGamma)
                 {
-                    ratio0_gamma.Add($"{MathUtils.Ln(elem.Visits[0].Cac / elem.DQangio)}");
-                    ratio1_gamma.Add($"{MathUtils.Ln(elem.Visits[1].Cac / elem.DQangio)}");
-                    tps0_gamma.Add($"{elem.Visits[0].Tps}");
-                    x_gamma.Add($"{MathUtils.Ln(elem.Visits[0].Cac / elem.DQangio)}");
-                    y_gamma.Add($"{MathUtils.Ln(elem.Visits[1].Cac / elem.DQangio)}");
-                    z_gamma.Add($"{elem.Visits[1].Tps}");
+                    ratio0_gamma.Add($"{MathUtils.Ln(elem.Get("Cac", 0) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    ratio1_gamma.Add($"{MathUtils.Ln(elem.Get("Cac", 1) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    tps0_gamma.Add($"{elem.Get("Tps", 0)}");
+                    x_gamma.Add($"{MathUtils.Ln(elem.Get("Cac", 0) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    y_gamma.Add($"{MathUtils.Ln(elem.Get("Cac", 1) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    z_gamma.Add($"{elem.Get("Tps", 1)}");
 
                     continue;
                 }
 
                 if (elem.IsTheta)
                 {
-                    ratio0_theta.Add($"{MathUtils.Ln(elem.Visits[0].Cac / elem.DQangio)}");
-                    ratio1_theta.Add($"{MathUtils.Ln(elem.Visits[1].Cac / elem.DQangio)}");
-                    tps0_theta.Add($"{elem.Visits[0].Tps}");
-                    x_theta.Add($"{MathUtils.Ln(elem.Visits[0].Cac / elem.DQangio)}");
-                    y_theta.Add($"{MathUtils.Ln(elem.Visits[1].Cac / elem.DQangio)}");
-                    z_theta.Add($"{elem.Visits[1].Tps}");
+                    ratio0_theta.Add($"{MathUtils.Ln(elem.Get("Cac", 0) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    ratio1_theta.Add($"{MathUtils.Ln(elem.Get("Cac", 1) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    tps0_theta.Add($"{elem.Get("Tps", 0)}");
+                    x_theta.Add($"{MathUtils.Ln(elem.Get("Cac", 0) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    y_theta.Add($"{MathUtils.Ln(elem.Get("Cac", 1) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    z_theta.Add($"{elem.Get("Tps", 1)}");
 
                     continue;
                 }
 
                 if (elem.IsEta)
                 {
-                    ratio0_eta.Add($"{MathUtils.Ln(elem.Visits[0].Cac / elem.DQangio)}");
-                    ratio1_eta.Add($"{MathUtils.Ln(elem.Visits[1].Cac / elem.DQangio)}");
-                    tps0_eta.Add($"{elem.Visits[0].Tps}");
-                    x_eta.Add($"{MathUtils.Ln(elem.Visits[0].Cac / elem.DQangio)}");
-                    y_eta.Add($"{MathUtils.Ln(elem.Visits[1].Cac / elem.DQangio)}");
-                    z_eta.Add($"{elem.Visits[1].Tps}");
+                    ratio0_eta.Add($"{MathUtils.Ln(elem.Get("Cac", 0) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    ratio1_eta.Add($"{MathUtils.Ln(elem.Get("Cac", 1) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    tps0_eta.Add($"{elem.Get("Tps", 0)}");
+                    x_eta.Add($"{MathUtils.Ln(elem.Get("Cac", 0) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    y_eta.Add($"{MathUtils.Ln(elem.Get("Cac", 1) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    z_eta.Add($"{elem.Get("Tps", 1)}");
                     continue;
                 }
 
                 if (elem.IsZeta)
                 {
-                    ratio0_zeta.Add($"{MathUtils.Ln(elem.Visits[0].Cac / elem.DQangio)}");
-                    ratio1_zeta.Add($"{MathUtils.Ln(elem.Visits[1].Cac / elem.DQangio)}");
-                    tps0_zeta.Add($"{elem.Visits[0].Tps}");
-                    x_zeta.Add($"{MathUtils.Ln(elem.Visits[0].Cac / elem.DQangio)}");
-                    y_zeta.Add($"{MathUtils.Ln(elem.Visits[1].Cac / elem.DQangio)}");
-                    z_zeta.Add($"{elem.Visits[1].Tps}");
+                    ratio0_zeta.Add($"{MathUtils.Ln(elem.Get("Cac", 0) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    ratio1_zeta.Add($"{MathUtils.Ln(elem.Get("Cac", 1) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    tps0_zeta.Add($"{elem.Get("Tps", 0)}");
+                    x_zeta.Add($"{MathUtils.Ln(elem.Get("Cac", 0) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    y_zeta.Add($"{MathUtils.Ln(elem.Get("Cac", 1) / (elem.Get("Qangio", 1) - elem.Get("Qangio", 0)))}");
+                    z_zeta.Add($"{elem.Get("Tps", 1)}");
                     continue;
                 }
             }

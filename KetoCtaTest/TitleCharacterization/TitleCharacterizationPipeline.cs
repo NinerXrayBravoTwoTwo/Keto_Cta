@@ -13,7 +13,7 @@ internal static class TitleCharacterizationPipeline
     public static GoldMiner LoadMiner()
         => new(TitleCharacterizationPaths.QuantCsv(), TitleCharacterizationPaths.QangioCsv());
 
-    public static Element[] SetData(GoldMiner miner, SetName set) => set switch
+    public static Subject[] SetData(GoldMiner miner, SetName set) => set switch
     {
         SetName.Omega => miner.Omega,
         SetName.Alpha => miner.Alpha,

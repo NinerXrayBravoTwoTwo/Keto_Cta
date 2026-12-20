@@ -5,8 +5,9 @@ namespace Keto_Cta;
 
 /// <summary>
 /// Header-based CSV loader. Columns are identified by visit prefix (V1_, V2_, ...)
-/// and measure stem, then mapped through <see cref="DataDictionary"/>.
-/// Column order is not assumed, and any number of visits is accepted.
+/// and measure stem, then mapped through <see cref="DataDictionary"/> into the
+/// subject's raw-value array. Column order is not assumed, and any number of
+/// visits is accepted. Blank cells stay missing (NaN). Visit dates are never read.
 /// </summary>
 public static class DatasetLoader
 {
@@ -15,13 +16,10 @@ public static class DatasetLoader
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>
-    /// Measures required on every visit so a Visit object can be built the same
-    /// way the positional reader built it.
+    /// Cleerly measures required on every visit named in the header. A missing
+    /// column is a header error; a blank cell is a missing value.
     /// </summary>
     public static readonly string[] RequiredVisitMeasures = ["Tps", "Cac", "Ncpv", "Tcpv", "Pav"];
-
-    public static List<Element> LoadElements(string path, IReadOnlyList<QAngio>? qAngioData = null)
-        => LoadSubjects(path, qAngioData).Select(subject => subject.ToElement()).ToList();
 
     public static List<Subject> LoadSubjects(string path, IReadOnlyList<QAngio>? qAngioData = null)
     {
@@ -111,10 +109,6 @@ public static class DatasetLoader
             expected++;
         }
 
-        if (visitNumbers.Count < 2)
-            throw new InvalidDataException(
-                "CSV header must include at least visits V1 and V2 while Element still requires two visits.");
-
         foreach (var visitNumber in visitNumbers)
         {
             foreach (var measure in RequiredVisitMeasures)
@@ -135,10 +129,13 @@ public static class DatasetLoader
         int fileLine,
         IReadOnlyList<QAngio>? qAngioData)
     {
-        var values = SplitCsvLine(line);
-        if (values.Length < header.ColumnCount)
+        var cells = SplitCsvLine(line);
+        if (cells.Length < header.ColumnCount)
             throw new InvalidDataException(
-                $"line {fileLine} has {values.Length} columns; the header has {header.ColumnCount}.");
+                $"line {fileLine} has {cells.Length} columns; the header has {header.ColumnCount}.");
+
+        var visitCount = header.VisitNumbers.Length;
+        var values = SlotMap.Current.Allocate(visitCount);
 
         double qa1 = double.NaN;
         double qa2 = double.NaN;
@@ -149,28 +146,55 @@ public static class DatasetLoader
             qa2 = qa?.QAngio2 ?? double.NaN;
         }
 
-        var visits = new List<Visit>(header.VisitNumbers.Length);
         foreach (var visitNumber in header.VisitNumbers)
         {
-            var tps = ParseInteger(Cell(values, header, visitNumber, "Tps"), fileLine, visitNumber, "Tps");
-            var cac = ParseInteger(Cell(values, header, visitNumber, "Cac"), fileLine, visitNumber, "Cac");
-            var ncpv = ParseNumber(Cell(values, header, visitNumber, "Ncpv"), fileLine, visitNumber, "Ncpv");
-            var tcpv = ParseNumber(Cell(values, header, visitNumber, "Tcpv"), fileLine, visitNumber, "Tcpv");
-            var pav = ParseNumber(Cell(values, header, visitNumber, "Pav"), fileLine, visitNumber, "Pav");
-
-            // QAngio is still a two-visit join. Later visits stay missing, as Heartflow does today.
-            var qangio = visitNumber switch
+            var visit = visitNumber - 1;
+            foreach (var measure in RequiredVisitMeasures)
             {
-                1 => qa1,
-                2 => qa2,
-                _ => double.NaN
-            };
+                var text = Cell(cells, header, visitNumber, measure);
+                values[SlotMap.Current.Slot(measure, visit)] = ParseMeasure(text, fileLine, visitNumber, measure);
+            }
 
-            var years = ReadYears(values, header, visitNumber, fileLine);
-            visits.Add(new Visit($"V{visitNumber}", null, tps, cac, ncpv, tcpv, pav, qangio, years: years));
+            values[SlotMap.Current.Slot("Qangio", visit)] = ReadQangio(
+                cells, header, visitNumber, fileLine, qAngioData is not null, qa1, qa2);
+            values[SlotMap.Current.Slot("Heartflow", visit)] = ReadOptional(cells, header, visitNumber, fileLine, "Heartflow");
+            values[SlotMap.Current.Slot("Years", visit)] = ReadYears(cells, header, visitNumber, fileLine);
         }
 
-        return new Subject(subjectIndex.ToString(CultureInfo.InvariantCulture), visits);
+        return Subject.Create(subjectIndex.ToString(CultureInfo.InvariantCulture), visitCount, values);
+    }
+
+    /// <summary>
+    /// QAngio is still a two-visit join when the join table is supplied. A CSV
+    /// Qangio column is used when the join is absent. Later visits stay missing
+    /// unless the CSV carries that column.
+    /// </summary>
+    private static double ReadQangio(
+        string[] cells,
+        HeaderMap header,
+        int visitNumber,
+        int fileLine,
+        bool joinSupplied,
+        double qa1,
+        double qa2)
+    {
+        if (joinSupplied && visitNumber is 1 or 2)
+            return visitNumber == 1 ? qa1 : qa2;
+
+        return ReadOptional(cells, header, visitNumber, fileLine, "Qangio");
+    }
+
+    private static double ReadOptional(string[] cells, HeaderMap header, int visitNumber, int fileLine, string measure)
+    {
+        var column = header.Columns.FirstOrDefault(c => c.VisitNumber == visitNumber && c.Variable.Name == measure);
+        if (column is null)
+            return double.NaN;
+
+        var text = cells[column.Index];
+        if (string.IsNullOrWhiteSpace(text))
+            return double.NaN;
+
+        return ParseMeasure(text, fileLine, visitNumber, measure);
     }
 
     /// <summary>
@@ -180,13 +204,13 @@ public static class DatasetLoader
     /// (0 and 1 year) because that does not change any current result.
     /// Later visits stay missing.
     /// </summary>
-    private static double ReadYears(string[] values, HeaderMap header, int visitNumber, int fileLine)
+    private static double ReadYears(string[] cells, HeaderMap header, int visitNumber, int fileLine)
     {
         var column = header.Columns.FirstOrDefault(c => c.VisitNumber == visitNumber && c.Variable.Name == "Years");
         if (column is null)
             return StudyYearsWhenIntervalColumnIsAbsent(visitNumber);
 
-        var text = values[column.Index];
+        var text = cells[column.Index];
         if (string.IsNullOrWhiteSpace(text))
             return double.NaN;
 
@@ -206,7 +230,19 @@ public static class DatasetLoader
         return values[column.Index];
     }
 
-    private static int ParseInteger(string text, int fileLine, int visitNumber, string measure)
+    private static double ParseMeasure(string text, int fileLine, int visitNumber, string measure)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return double.NaN;
+
+        var definition = DataDictionary.Current.FindByName(measure);
+        if (definition is not null && string.Equals(definition.Type, "integer", StringComparison.OrdinalIgnoreCase))
+            return ParseInteger(text, fileLine, visitNumber, measure);
+
+        return ParseNumber(text, fileLine, visitNumber, measure);
+    }
+
+    private static double ParseInteger(string text, int fileLine, int visitNumber, string measure)
     {
         try
         {
