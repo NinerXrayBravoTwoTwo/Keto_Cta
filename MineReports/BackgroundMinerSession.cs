@@ -1,4 +1,5 @@
 using DataMiner;
+using DataMiner.Store;
 
 namespace MineReports;
 
@@ -11,6 +12,7 @@ public sealed class BackgroundMinerSession : IDisposable
     private readonly object _gate = new();
     private readonly List<Dust> _dusts = [];
     private readonly GoldMiner _miner;
+    private IResultStore? _store;
     private RegressionNamesProcessor? _names;
     private CancellationTokenSource? _dustCts;
     private Task? _dustPump;
@@ -18,13 +20,18 @@ public sealed class BackgroundMinerSession : IDisposable
     private long _dropped;
     private bool _running;
 
-    public BackgroundMinerSession(string quantPath, string qangioPath, int maxTitles = 20000)
+    public BackgroundMinerSession(string quantPath, string qangioPath, int maxTitles = 20000, string? storePath = null)
     {
         if (maxTitles < 1)
             throw new ArgumentOutOfRangeException(nameof(maxTitles));
         MaxTitles = maxTitles;
         _miner = new GoldMiner(quantPath, qangioPath);
+        StorePath = string.IsNullOrWhiteSpace(storePath)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".keto-cta", "store")
+            : storePath;
     }
+
+    public string StorePath { get; }
 
     public int MaxTitles { get; }
 
@@ -92,12 +99,19 @@ public sealed class BackgroundMinerSession : IDisposable
         return clean.Length;
     }
 
-    public void Start()
+    public void Start(string? purpose = null, bool save = false)
     {
         lock (_gate)
         {
             if (_running)
                 return;
+
+            if (save && string.IsNullOrWhiteSpace(purpose))
+                throw new ArgumentException("A purpose is required when a run is saved to the mining store.");
+
+            IResultStore store = save ? new JsonLinesResultStore(StorePath) : new MemoryResultStore();
+            _miner.ActiveRun = new MiningRun(_miner, store, purpose, app: "goldmine", saved: save);
+            _store = store;
 
             // A large batch size skips the processor's periodic CSV flush. The web session
             // keeps dusts in memory and does not want processed_strings.csv in the project folder.
@@ -127,6 +141,8 @@ public sealed class BackgroundMinerSession : IDisposable
         }
 
         names?.Stop(writeReport: false);
+        _miner.ActiveRun?.Finish();
+        _miner.ActiveRun = null;
         dustCts?.Cancel();
         try
         {
@@ -160,6 +176,30 @@ public sealed class BackgroundMinerSession : IDisposable
         }
 
         _miner.Clear();
+    }
+
+    public IReadOnlyList<RunRecord> Runs()
+    {
+        var saved = new JsonLinesResultStore(StorePath).ReadRuns();
+        var current = _store?.ReadRuns() ?? [];
+        return saved.Concat(current).GroupBy(run => run.RunId).Select(group => group.Last()).ToArray();
+    }
+
+    public IReadOnlyList<FitRecord> FitsForRun(string runId)
+    {
+        var saved = new JsonLinesResultStore(StorePath).FitsForRun(runId);
+        if (saved.Count > 0)
+            return saved;
+        return _store?.FitsForRun(runId) ?? [];
+    }
+
+    public IReadOnlyList<FitRecord> FitsForTitle(string title)
+    {
+        var titleId = StoreIds.TitleId(title);
+        var saved = new JsonLinesResultStore(StorePath).FitsForTitle(titleId);
+        if (saved.Count > 0)
+            return saved;
+        return _store?.FitsForTitle(titleId) ?? [];
     }
 
     public MinerStatus Status()

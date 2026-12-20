@@ -17,7 +17,8 @@ var maxTitles = builder.Configuration.GetValue("Mining:MaxTitles", 20000);
 builder.Services.AddSingleton(sp =>
 {
     var environment = sp.GetRequiredService<IWebHostEnvironment>();
-    return new BackgroundMinerSession(FindData(environment, "keto-cta-quant-and-semi-quant.csv"), FindData(environment, "keto-cta-qangio.csv"), maxTitles);
+    var storePath = builder.Configuration.GetValue<string>("Store:Path");
+    return new BackgroundMinerSession(FindData(environment, "keto-cta-quant-and-semi-quant.csv"), FindData(environment, "keto-cta-qangio.csv"), maxTitles, storePath);
 });
 builder.Services.AddHostedService<MinerHost>();
 
@@ -53,11 +54,34 @@ app.MapPost("/api/titles", (TitleBody body, BackgroundMinerSession miner) =>
     }
 });
 
-app.MapPost("/api/miner/start", (BackgroundMinerSession miner) =>
+app.MapPost("/api/miner/start", (StartBody? body, BackgroundMinerSession miner) =>
 {
-    var already = miner.IsRunning;
-    miner.Start();
-    return Results.Ok(new { alreadyRunning = already, status = miner.Status() });
+    try
+    {
+        var already = miner.IsRunning;
+        miner.Start(body?.Purpose, body?.Save ?? false);
+        return Results.Ok(new { alreadyRunning = already, status = miner.Status() });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
+app.MapGet("/api/runs", (BackgroundMinerSession miner) => Results.Ok(miner.Runs()));
+
+app.MapGet("/api/runs/{id}/fits", (string id, BackgroundMinerSession miner) => Results.Ok(miner.FitsForRun(id)));
+
+app.MapGet("/api/fits", (string title, BackgroundMinerSession miner) =>
+{
+    try
+    {
+        return Results.Ok(miner.FitsForTitle(title));
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
 });
 
 app.MapPost("/api/miner/stop", (BackgroundMinerSession miner) =>
@@ -158,5 +182,7 @@ public sealed class MinerHost(BackgroundMinerSession session) : IHostedService
 }
 
 public sealed record TitleBody(string[]? Titles);
+
+public sealed record StartBody(string? Purpose, bool Save);
 
 public sealed record DustQueryBody(string? Search, int Limit, double? MaxP, string[]? Sets);

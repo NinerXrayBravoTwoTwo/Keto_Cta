@@ -79,7 +79,10 @@ addButton.addEventListener("click", async () => {
 
 startButton.addEventListener("click", async () => {
     try {
-        const body = await postJson("/api/miner/start");
+        const body = await postJson("/api/miner/start", {
+            purpose: document.getElementById("purpose").value.trim(),
+            save: document.getElementById("saveRun").checked
+        });
         showStatus(body.status);
         await refreshDusts();
     } catch (error) {
