@@ -56,10 +56,7 @@ public abstract class QueueProcessor<TInput, TProcessed> where TProcessed : clas
                     lock (Lock)
                     {
                         Results.AddRange(processedBatch);
-                        if (Results.Count >= _batchSize)
-                        {
-                            SaveToCsvAsync().GetAwaiter().GetResult(); // Synchronous for simplicity
-                        }
+                        // processed_dust.csv and processed_strings.csv are replaced by the result store.
                     }
                 }
                 else
@@ -132,7 +129,6 @@ public abstract class QueueProcessor<TInput, TProcessed> where TProcessed : clas
         {
             lock (Lock)
             {
-                SaveToCsvAsync().GetAwaiter().GetResult();
                 var count = Results.Count;
                 var latest = Results.OrderByDescending(r => GetTimestamp(r)).FirstOrDefault();
 
@@ -170,7 +166,7 @@ public class GoldDustProcessor : QueueProcessor<Dust, GoldDustProcessor.Processe
     }
 
     public GoldDustProcessor(GoldMiner goldMiner, ConcurrentQueue<Dust> inputQueue)
-        : base(goldMiner, inputQueue, "processed_dust.csv")
+        : base(goldMiner, inputQueue, "")
     {
     }
 
@@ -199,7 +195,7 @@ public class GoldDustProcessor : QueueProcessor<Dust, GoldDustProcessor.Processe
 }
 
 public class RegressionNamesProcessor(GoldMiner goldMiner, ConcurrentQueue<string> inputQueue, int batchSize = 100)
-    : QueueProcessor<string, RegressionNamesProcessor.ProcessedString>(goldMiner, inputQueue, "processed_strings.csv", batchSize)
+    : QueueProcessor<string, RegressionNamesProcessor.ProcessedString>(goldMiner, inputQueue, "", batchSize)
 {
     private long _completed;
     private long _droppedBecauseQueueFull;
@@ -227,10 +223,13 @@ public class RegressionNamesProcessor(GoldMiner goldMiner, ConcurrentQueue<strin
         {
             if (_goldMiner.DustQueue.Count <= 40000)
             {
-                foreach (var dust in _goldMiner.GoldDust(input))
+                var dusts = _goldMiner.GoldDust(input);
+                foreach (var dust in dusts)
                 {
                     _goldMiner.DustQueue.Enqueue(dust);
                 }
+
+                _goldMiner.ActiveRun?.RecordTitle(input, dusts);
             }
             else
             {

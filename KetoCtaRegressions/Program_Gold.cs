@@ -25,6 +25,12 @@ void StartMining()
 
     nameProcessor = new RegressionNamesProcessor(goldMiner, goldMiner.RegressionNameQueue);
     dustProcessor = new GoldDustProcessor(goldMiner, goldMiner.DustQueue);
+    goldMiner.ActiveRun ??= new DataMiner.Store.MiningRun(
+        goldMiner,
+        new DataMiner.Store.MemoryResultStore(),
+        purpose: null,
+        app: "console",
+        saved: false);
     Console.WriteLine("Mining started.");
 }
 
@@ -39,6 +45,8 @@ void StopMining()
     Console.WriteLine($"Total Regressions: {goldMiner.DustDictionary.Count} Queued Names: {goldMiner.RegressionNameQueue.Count} Queued Dusts: {goldMiner.DustQueue.Count}");
     nameProcessor.Stop();
     dustProcessor.Stop();
+    goldMiner.ActiveRun?.Finish();
+    goldMiner.ActiveRun = null;
     nameProcessor = null;
     dustProcessor = null;
     Console.WriteLine("Mining stopped. Type 'start' to resume.");
@@ -465,6 +473,23 @@ while (true)
     }
     else if (IsMatch(command, @"^start", RegexOptions.IgnoreCase))
     {
+        var purpose = command.Length > 5 ? command[5..].Trim() : "";
+        if (purpose.Length > 0)
+        {
+            if (nameProcessor is not null)
+                StopMining();
+            var storePath = Environment.GetEnvironmentVariable("KETO_CTA_STORE_PATH");
+            if (string.IsNullOrWhiteSpace(storePath))
+                storePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".keto-cta", "store");
+            goldMiner.ActiveRun = new DataMiner.Store.MiningRun(
+                goldMiner,
+                new DataMiner.Store.JsonLinesResultStore(storePath),
+                purpose,
+                app: "console",
+                saved: true);
+            Console.WriteLine($"Saving this run to {storePath}");
+        }
+
         StartMining();
     }
 
