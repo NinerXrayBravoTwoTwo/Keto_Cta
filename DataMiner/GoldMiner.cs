@@ -62,60 +62,18 @@ public partial class GoldMiner
     /// <summary>
     /// Reads a Keto-CTA CSV file from the specified path and parses its contents into a list of <see cref="Element"/> objects.
     /// </summary>
-    /// <remarks>The method expects the CSV file to have a specific structure where each row contains numeric
-    /// values  separated by commas. The first row is assumed to be a header and is skipped during processing. If a row
-    /// contains invalid numeric data, it is skipped, and a message is logged to the console.</remarks>
+    /// <remarks>The header row names each column with a visit prefix (V1_, V2_, ...) and a measure stem.
+    /// Columns are mapped through the data dictionary, so visit count and column order come from the header.
+    /// If a row contains invalid numeric data, it is skipped, and a message is logged to the console.</remarks>
     /// <param name="ketoCtaPath">The file path of the CSV file to read. The file must exist and be accessible.</param>
     /// <param name="qAngioData"></param>
     /// <param name="heartFlowData"></param>
     /// <returns>A list of <see cref="Element"/> objects created from the parsed rows of the CSV file.  Each <see
-    /// cref="Element"/> contains two <see cref="Visit"/> objects representing the data in the row.</returns>
+    /// cref="Element"/> contains one <see cref="Visit"/> per visit named in the header.</returns>
     private static List<Element> ReadKetoCtaFile(string ketoCtaPath, List<QAngio>? qAngioData = null, List<HeartflowData>? heartFlowData = null)
     {
-        var list = new List<Element>();
-        using var reader = new StreamReader(ketoCtaPath);
-        var index = 0;
-        if (!reader.EndOfStream) reader.ReadLine();
-        while (!reader.EndOfStream)
-        {
-            var line = reader.ReadLine();
-#pragma warning disable CS8602
-            var values = line.Split(',');
-#pragma warning restore CS8602
-
-            index++;
-            double qa1;
-            double qa2;
-            if (qAngioData != null)
-            {
-                var qa = qAngioData.FirstOrDefault(q => q.Id == index);
-                qa1 = qa?.QAngio1 ?? double.NaN;
-                qa2 = qa?.QAngio2 ?? double.NaN;
-            }
-            else
-            {
-                // If no QAngio data is provided, set to NaN
-                qa1 = double.NaN;
-                qa2 = double.NaN;
-            }
-
-            try
-            {
-                var visit1 = new Visit("V1", null, int.Parse(values[0]), int.Parse(values[2]), double.Parse(values[4]),
-                    double.Parse(values[6]), double.Parse(values[8]), qa1);
-                var visit2 = new Visit("V2", null, int.Parse(values[1]), int.Parse(values[3]), double.Parse(values[5]),
-                    double.Parse(values[7]), double.Parse(values[9]), qa2);
-
-                var element = new Element(index.ToString(), [visit1, visit2]);
-                list.Add(element);
-            }
-            catch (FormatException ex)
-            {
-                Console.WriteLine($"Skipping line {index + 1}: invalid number format ({ex.Message}).");
-            }
-        }
-
-        return list;
+        _ = heartFlowData;
+        return DatasetLoader.LoadElements(ketoCtaPath, qAngioData);
     }
 
     private static List<QAngio> ReadQangioCsvFile(string qAngioPath)
