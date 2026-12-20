@@ -79,11 +79,17 @@ addButton.addEventListener("click", async () => {
 
 startButton.addEventListener("click", async () => {
     try {
-        const body = await postJson("/api/miner/start");
+        const body = await postJson("/api/miner/start", {
+            purpose: document.getElementById("purpose").value.trim(),
+            save: document.getElementById("saveRun").checked
+        });
+        warningEl.hidden = true;
+        warningEl.textContent = "";
         showStatus(body.status);
         await refreshDusts();
     } catch (error) {
-        statusEl.textContent = error.message;
+        warningEl.hidden = false;
+        warningEl.textContent = error.message;
     }
 });
 
@@ -154,7 +160,7 @@ function showStatus(status) {
     if (status.warning) {
         warningEl.hidden = false;
         warningEl.textContent = status.warning;
-    } else {
+    } else if (!warningEl.textContent.includes("purpose")) {
         warningEl.hidden = true;
         warningEl.textContent = "";
     }
