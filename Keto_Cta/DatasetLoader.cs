@@ -1,0 +1,236 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Keto_Cta;
+
+/// <summary>
+/// Header-based CSV loader. Columns are identified by visit prefix (V1_, V2_, ...)
+/// and measure stem, then mapped through <see cref="DataDictionary"/>.
+/// Column order is not assumed, and any number of visits is accepted.
+/// </summary>
+public static class DatasetLoader
+{
+    private static readonly Regex VisitColumn = new(
+        @"^V([1-9][0-9]*)_(.+)$",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Measures required on every visit so a Visit object can be built the same
+    /// way the positional reader built it.
+    /// </summary>
+    public static readonly string[] RequiredVisitMeasures = ["Tps", "Cac", "Ncpv", "Tcpv", "Pav"];
+
+    public static List<Element> LoadElements(string path, IReadOnlyList<QAngio>? qAngioData = null)
+        => LoadSubjects(path, qAngioData).Select(subject => subject.ToElement()).ToList();
+
+    public static List<Subject> LoadSubjects(string path, IReadOnlyList<QAngio>? qAngioData = null)
+    {
+        using var reader = new StreamReader(path);
+        return LoadSubjects(reader, qAngioData);
+    }
+
+    public static List<Subject> LoadSubjects(TextReader reader, IReadOnlyList<QAngio>? qAngioData = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+
+        var headerLine = reader.ReadLine();
+        if (headerLine is null)
+            throw new InvalidDataException("CSV file is empty; a header row is required.");
+
+        var header = ParseHeader(headerLine, DataDictionary.Current);
+        var subjects = new List<Subject>();
+        var subjectIndex = 0;
+        var fileLine = 1;
+
+        while (reader.ReadLine() is { } line)
+        {
+            fileLine++;
+            subjectIndex++;
+            try
+            {
+                subjects.Add(ParseSubject(line, header, subjectIndex, fileLine, qAngioData));
+            }
+            catch (Exception ex) when (ex is FormatException or OverflowException or InvalidDataException)
+            {
+                // Keep today's skip-the-row behavior so a bad row does not change
+                // which subjects the real dataset produces. The message names the line.
+                Console.WriteLine($"Skipping line {fileLine}: {ex.Message}");
+            }
+        }
+
+        return subjects;
+    }
+
+    public static HeaderMap ParseHeader(string headerLine, DataDictionary dictionary)
+    {
+        ArgumentNullException.ThrowIfNull(headerLine);
+        ArgumentNullException.ThrowIfNull(dictionary);
+
+        var cells = SplitCsvLine(headerLine);
+        if (cells.Length == 0 || cells.All(string.IsNullOrWhiteSpace))
+            throw new InvalidDataException("CSV header row is empty.");
+
+        var columns = new List<MappedColumn>();
+        var seen = new HashSet<(int VisitNumber, string Name)>();
+        var visitNumbers = new SortedSet<int>();
+
+        for (var i = 0; i < cells.Length; i++)
+        {
+            var raw = cells[i].Trim();
+            if (raw.Length == 0)
+                continue;
+
+            var match = VisitColumn.Match(raw);
+            if (!match.Success)
+                continue;
+
+            var visitNumber = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+            var stem = match.Groups[2].Value;
+            var variable = dictionary.FindByHeaderStem(stem)
+                ?? throw new InvalidDataException(
+                    $"CSV header column '{raw}' uses stem '{stem}', which is not in the data dictionary.");
+
+            if (!seen.Add((visitNumber, variable.Name)))
+                throw new InvalidDataException(
+                    $"CSV header repeats {variable.Name} for visit V{visitNumber} (column '{raw}').");
+
+            visitNumbers.Add(visitNumber);
+            columns.Add(new MappedColumn(i, raw, visitNumber, variable));
+        }
+
+        if (visitNumbers.Count == 0)
+            throw new InvalidDataException(
+                "CSV header has no visit columns. Expected names such as V1_CAC and V2_CAC.");
+
+        var expected = 1;
+        foreach (var visitNumber in visitNumbers)
+        {
+            if (visitNumber != expected)
+                throw new InvalidDataException(
+                    $"CSV header visits must be contiguous starting at V1. Found V{visitNumber} while expecting V{expected}.");
+            expected++;
+        }
+
+        if (visitNumbers.Count < 2)
+            throw new InvalidDataException(
+                "CSV header must include at least visits V1 and V2 while Element still requires two visits.");
+
+        foreach (var visitNumber in visitNumbers)
+        {
+            foreach (var measure in RequiredVisitMeasures)
+            {
+                if (!columns.Any(column => column.VisitNumber == visitNumber && column.Variable.Name == measure))
+                    throw new InvalidDataException(
+                        $"CSV header is missing {measure} for visit V{visitNumber}.");
+            }
+        }
+
+        return new HeaderMap(cells.Length, visitNumbers.ToArray(), columns);
+    }
+
+    private static Subject ParseSubject(
+        string line,
+        HeaderMap header,
+        int subjectIndex,
+        int fileLine,
+        IReadOnlyList<QAngio>? qAngioData)
+    {
+        var values = SplitCsvLine(line);
+        if (values.Length < header.ColumnCount)
+            throw new InvalidDataException(
+                $"line {fileLine} has {values.Length} columns; the header has {header.ColumnCount}.");
+
+        double qa1 = double.NaN;
+        double qa2 = double.NaN;
+        if (qAngioData != null)
+        {
+            var qa = qAngioData.FirstOrDefault(q => q.Id == subjectIndex);
+            qa1 = qa?.QAngio1 ?? double.NaN;
+            qa2 = qa?.QAngio2 ?? double.NaN;
+        }
+
+        var visits = new List<Visit>(header.VisitNumbers.Length);
+        foreach (var visitNumber in header.VisitNumbers)
+        {
+            var tps = ParseInteger(Cell(values, header, visitNumber, "Tps"), fileLine, visitNumber, "Tps");
+            var cac = ParseInteger(Cell(values, header, visitNumber, "Cac"), fileLine, visitNumber, "Cac");
+            var ncpv = ParseNumber(Cell(values, header, visitNumber, "Ncpv"), fileLine, visitNumber, "Ncpv");
+            var tcpv = ParseNumber(Cell(values, header, visitNumber, "Tcpv"), fileLine, visitNumber, "Tcpv");
+            var pav = ParseNumber(Cell(values, header, visitNumber, "Pav"), fileLine, visitNumber, "Pav");
+
+            // QAngio is still a two-visit join. Later visits stay missing, as Heartflow does today.
+            var qangio = visitNumber switch
+            {
+                1 => qa1,
+                2 => qa2,
+                _ => double.NaN
+            };
+
+            visits.Add(new Visit($"V{visitNumber}", null, tps, cac, ncpv, tcpv, pav, qangio));
+        }
+
+        return new Subject(subjectIndex.ToString(CultureInfo.InvariantCulture), visits);
+    }
+
+    private static string Cell(string[] values, HeaderMap header, int visitNumber, string measure)
+    {
+        var column = header.Columns.First(c => c.VisitNumber == visitNumber && c.Variable.Name == measure);
+        return values[column.Index];
+    }
+
+    private static int ParseInteger(string text, int fileLine, int visitNumber, string measure)
+    {
+        try
+        {
+            // Same parse as the positional reader: current culture, integer text.
+            return int.Parse(text);
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException)
+        {
+            throw new FormatException(
+                $"line {fileLine}: visit V{visitNumber} {measure} value '{text}' is not an integer ({ex.Message}).",
+                ex);
+        }
+    }
+
+    private static double ParseNumber(string text, int fileLine, int visitNumber, string measure)
+    {
+        try
+        {
+            return double.Parse(text);
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException)
+        {
+            throw new FormatException(
+                $"line {fileLine}: visit V{visitNumber} {measure} value '{text}' is not a number ({ex.Message}).",
+                ex);
+        }
+    }
+
+    /// <summary>
+    /// Split on commas, matching the previous reader. Trailing CR is stripped so
+    /// a leftover CR after a manual split cannot poison the last cell.
+    /// </summary>
+    public static string[] SplitCsvLine(string line)
+    {
+        if (line.Length > 0 && line[^1] == '\r')
+            line = line[..^1];
+        return line.Split(',');
+    }
+}
+
+public sealed record MappedColumn(int Index, string Header, int VisitNumber, VariableDefinition Variable);
+
+public sealed class HeaderMap
+{
+    public HeaderMap(int columnCount, int[] visitNumbers, IReadOnlyList<MappedColumn> columns)
+    {
+        ColumnCount = columnCount;
+        VisitNumbers = visitNumbers;
+        Columns = columns;
+    }
+
+    public int ColumnCount { get; }
+    public int[] VisitNumbers { get; }
+    public IReadOnlyList<MappedColumn> Columns { get; }
+}

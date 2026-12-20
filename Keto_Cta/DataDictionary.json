@@ -1,0 +1,53 @@
+{
+  "variables": [
+    {
+      "headerStem": "Total_Plaque_Score",
+      "alias": "Tps",
+      "type": "integer",
+      "unit": "score",
+      "description": "Total plaque score"
+    },
+    {
+      "headerStem": "CAC",
+      "alias": "Cac",
+      "type": "integer",
+      "unit": "Agatston",
+      "description": "Coronary artery calcium score"
+    },
+    {
+      "headerStem": "Non_Calcified_Plaque_Volume",
+      "alias": "Ncpv",
+      "type": "number",
+      "unit": "mm3",
+      "description": "Non-calcified plaque volume"
+    },
+    {
+      "headerStem": "Total_Calcified_Plaque_Volume",
+      "alias": "Tcpv",
+      "type": "number",
+      "unit": "mm3",
+      "description": "Total calcified plaque volume"
+    },
+    {
+      "headerStem": "Percent_Atheroma_Volume",
+      "alias": "Pav",
+      "type": "number",
+      "unit": "percent",
+      "description": "Percent atheroma volume"
+    },
+    {
+      "headerStem": "Qangio",
+      "alias": "Qangio",
+      "type": "number",
+      "unit": "",
+      "description": "QAngio measurement. The current quant CSV does not carry this column; values are joined from the QAngio file when present."
+    },
+    {
+      "headerStem": "Heartflow",
+      "alias": "Heartflow",
+      "type": "number",
+      "unit": "",
+      "description": "HeartFlow measurement. The current loader does not fill this value."
+    }
+  ]
+}
