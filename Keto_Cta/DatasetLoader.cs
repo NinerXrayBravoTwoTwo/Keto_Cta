@@ -166,11 +166,39 @@ public static class DatasetLoader
                 _ => double.NaN
             };
 
-            visits.Add(new Visit($"V{visitNumber}", null, tps, cac, ncpv, tcpv, pav, qangio));
+            var years = ReadYears(values, header, visitNumber, fileLine);
+            visits.Add(new Visit($"V{visitNumber}", null, tps, cac, ncpv, tcpv, pav, qangio, years: years));
         }
 
         return new Subject(subjectIndex.ToString(CultureInfo.InvariantCulture), visits);
     }
+
+    /// <summary>
+    /// Years is a double, relative to the first visit, and is stored per subject.
+    /// A Vn_Years column is used when present. Visit dates are never read.
+    /// When the column is absent, visits V1 and V2 use the study guarantee
+    /// (0 and 1 year) because that does not change any current result.
+    /// Later visits stay missing.
+    /// </summary>
+    private static double ReadYears(string[] values, HeaderMap header, int visitNumber, int fileLine)
+    {
+        var column = header.Columns.FirstOrDefault(c => c.VisitNumber == visitNumber && c.Variable.Name == "Years");
+        if (column is null)
+            return StudyYearsWhenIntervalColumnIsAbsent(visitNumber);
+
+        var text = values[column.Index];
+        if (string.IsNullOrWhiteSpace(text))
+            return double.NaN;
+
+        return ParseNumber(text, fileLine, visitNumber, "Years");
+    }
+
+    private static double StudyYearsWhenIntervalColumnIsAbsent(int visitNumber) => visitNumber switch
+    {
+        1 => 0.0,
+        2 => 1.0,
+        _ => double.NaN
+    };
 
     private static string Cell(string[] values, HeaderMap header, int visitNumber, string measure)
     {
