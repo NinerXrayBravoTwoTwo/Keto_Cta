@@ -16,6 +16,8 @@ public partial class GoldMiner
 {
     public GoldMiner(string ketoCtaPath, string qAngioPath = "")
     {
+        QuantPath = ketoCtaPath;
+        QangioPath = qAngioPath;
         //var heartflow = ReadHeartflowCsvFile(heartFlowPath); // Placeholder for future Heartflow data integration
         var qangio = ReadQangioCsvFile(qAngioPath);
 
@@ -44,6 +46,10 @@ public partial class GoldMiner
         };
     }
 
+    public string QuantPath { get; }
+    public string QangioPath { get; }
+    public Store.MiningRun? ActiveRun { get; set; }
+
     public Subject[] Omega;
     public Subject[] Alpha;
     public Subject[] Beta;
@@ -59,6 +65,9 @@ public partial class GoldMiner
     #region load Data
 
     public IEnumerable<Subject> Elements => Omega;
+
+    public Subject[] SetMembers(SetName setName)
+        => _setNameToData.TryGetValue(setName, out var data) ? data : [];
 
     /// <summary>
     /// Reads a Keto-CTA CSV file from the specified path and parses its contents into a list of <see cref="Subject"/> objects.
