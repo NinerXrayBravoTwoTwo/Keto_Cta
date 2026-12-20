@@ -96,7 +96,8 @@ public sealed class MiningRun
                     Rule = RuleFor(set),
                     Source = "builtin",
                     RunId = Run.RunId,
-                    At = Run.CreatedAt
+                    At = Run.CreatedAt,
+                    Visits = [0, 1]
                 }
             });
         }
