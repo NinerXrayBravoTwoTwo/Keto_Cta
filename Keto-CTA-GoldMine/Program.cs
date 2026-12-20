@@ -58,8 +58,13 @@ app.MapPost("/api/miner/start", (StartBody? body, BackgroundMinerSession miner) 
 {
     try
     {
+        var save = body?.Save ?? false;
+        if (save && string.IsNullOrWhiteSpace(body?.Purpose))
+            return Results.BadRequest(new { error = "A purpose is required when a run is saved to the mining store." });
+        if (save && miner.IsRunning)
+            miner.Stop();
         var already = miner.IsRunning;
-        miner.Start(body?.Purpose, body?.Save ?? false);
+        miner.Start(body?.Purpose, save);
         return Results.Ok(new { alreadyRunning = already, status = miner.Status() });
     }
     catch (ArgumentException ex)
