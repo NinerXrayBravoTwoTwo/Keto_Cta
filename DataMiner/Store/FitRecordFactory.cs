@@ -20,6 +20,7 @@ public static class FitRecordFactory
             Title = parsed.CanonicalTitle,
             GroupId = groupId,
             Status = StatusOf(regression),
+            NGroup = nRaw,
             NRaw = nRaw,
             N = (int)regression.N,
             NExcluded = Math.Max(0, nRaw - (int)regression.N),
@@ -76,7 +77,8 @@ public static class FitRecordFactory
             GroupId = groupId,
             Status = status,
             Message = message,
-            NRaw = nRaw,
+            NGroup = nRaw,
+            NRaw = 0,
             N = 0,
             NExcluded = nRaw
         };

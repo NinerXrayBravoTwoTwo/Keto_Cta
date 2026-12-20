@@ -49,6 +49,7 @@ public sealed class GroupDeclaration
     public string Source { get; set; } = "builtin";
     public string? RunId { get; set; }
     public string? At { get; set; }
+    public int[] Visits { get; set; } = [0, 1];
 }
 
 public sealed class FitRecord
@@ -62,6 +63,7 @@ public sealed class FitRecord
     public required string GroupId { get; set; }
     public required string Status { get; set; }
     public string? Message { get; set; }
+    public int NGroup { get; set; }
     public int NRaw { get; set; }
     public int N { get; set; }
     public int NExcluded { get; set; }
