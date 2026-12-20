@@ -259,40 +259,6 @@ public partial class GoldMiner
         return regression.DataPointsCount() < 3 ? null : new Dust(setName, chartTitle, regression, selector.DependentCompile.token, selector.RegressorCompile.token);
     }
 
-    public string[] PrintBetaElements(SetName setName)
-    {
-        if (!_setNameToData.TryGetValue(setName, out var elements))
-        {
-            return [];
-        }
-
-        List<string> myData =
-        [
-            "index,Set,DCac,DNCpv,LnDCac,LnDNcpv," +
-            "Ratio0,Ratio1," +
-            "Cac0,Cac1,LnCac0,LnCac1," +
-            "Ncpv0,Ncpv1,LnNcpv0,LnNcpv1," +
-            "Cac0/Ncpv0,Cac0/Ncpv1," +
-            "Ln/LnNcpv0,LnCac0/LnNcpv1"
-        ];
-
-        foreach (var element in elements)
-        {
-            var ratio0 = element.Visits[0].Ncpv == 0.0 ? 0 : MathUtils.Ln(element.Visits[0].Cac / element.Visits[0].Ncpv);
-            var ratio1 = element.Visits[1].Ncpv == 0.0 ? 0 : MathUtils.Ln(element.Visits[0].Cac / element.Visits[1].Ncpv);
-
-            myData.Add(
-                $"{element.Id},{element.MemberSet},{element.DCac},{element.DNcpv},{element.LnDCac},{element.LnDNcpv},"
-                + $"{element.Visits[0].Cac},{element.Visits[1].Cac},{ratio0},{ratio1},"
-                + $"{element.Visits[0].LnCac},{element.Visits[1].LnCac},"
-                + $"{element.Visits[0].Ncpv},{element.Visits[1].Ncpv},{element.Visits[0].LnNcpv},{element.Visits[1].LnNcpv},"
-                + $"{element.Visits[0].Cac / element.Visits[0].Ncpv},{element.Visits[0].Cac / element.Visits[1].Ncpv},"
-                + $"{element.Visits[0].LnCac / element.Visits[0].LnNcpv},{element.Visits[0].LnCac / element.Visits[1].LnNcpv}");
-        }
-
-        return myData.ToArray();
-    }
-
     public string[] PrintKetoCtaTd(SetName[] setNames)
     {
         var elements =

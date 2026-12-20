@@ -120,15 +120,7 @@ while (true)
 
     if (string.IsNullOrWhiteSpace(command)) continue;
 
-    if (IsMatch(command, @"^beta", RegexOptions.IgnoreCase))
-    {
-        var myData = goldMiner.PrintBetaElements(SetName.Beta);
-        foreach (var item in myData)
-        {
-            Console.WriteLine(item);
-        }
-    }
-    else if (IsMatch(command, @"^title\s?", RegexOptions.IgnoreCase))
+    if (IsMatch(command, @"^title\s?", RegexOptions.IgnoreCase))
     {
         // parse filters and limit
         var result = new CommandParser("title").Parse(command);
