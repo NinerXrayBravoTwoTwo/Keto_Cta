@@ -11,18 +11,66 @@ internal sealed class TitleParser
         _current = _lexer.Next();
     }
 
-    public (TitleSide Dependent, TitleSide Regressor) ParseTitle()
+    public (TitleSide Dependent, TitleSide Regressor, IReadOnlyList<TitleModifier> Modifiers) ParseTitle()
     {
         var dependent = ParseSide();
         ExpectVs();
         var regressor = ParseSide();
+        var modifiers = ParseModifiers();
         if (_current.Kind != TokenKind.End)
             throw Error("unexpected text after the title", _current);
 
         if (dependent is RankSide && regressor is RankSide)
             throw new ParseError("at most one side may be RankA or RankD", dependent.Column, RankName(dependent));
 
-        return (dependent, regressor);
+        return (dependent, regressor, modifiers);
+    }
+
+    private IReadOnlyList<TitleModifier> ParseModifiers()
+    {
+        if (_current.Kind != TokenKind.Pipe)
+            return [];
+
+        var pipe = _current;
+        Advance();
+        if (_current.Kind == TokenKind.End)
+            throw new ParseError("expected a modifier after '|'", pipe.Column, "|");
+
+        var modifiers = new List<TitleModifier>();
+        modifiers.Add(ParseModifier());
+        while (_current.Kind == TokenKind.Comma)
+        {
+            Advance();
+            if (_current.Kind == TokenKind.End)
+                throw Error("expected a modifier after ','", _current);
+            modifiers.Add(ParseModifier());
+        }
+
+        return modifiers;
+    }
+
+    private TitleModifier ParseModifier()
+    {
+        if (_current.Kind != TokenKind.Identifier)
+            throw Error("expected a modifier name", _current);
+
+        var name = _current;
+        Advance();
+        if (_current.Kind != TokenKind.Equals)
+            throw new ParseError($"modifier '{name.Text}' needs a value, for example fit=exp", name.Column, name.Text);
+
+        Advance();
+        if (_current.Kind is not (TokenKind.Identifier or TokenKind.Number))
+            throw new ParseError($"modifier '{name.Text}' needs a value, for example fit=exp", name.Column, name.Text);
+
+        var value = _current;
+        Advance();
+        return new TitleModifier
+        {
+            RawName = name.Text,
+            RawValue = value.Text,
+            Column = name.Column
+        };
     }
 
     public TitleSide ParseSide()

@@ -17,7 +17,9 @@ internal enum TokenKind
     Comma,
     Dot,
     LBracket,
-    RBracket
+    RBracket,
+    Pipe,
+    Equals
 }
 
 internal readonly record struct LexToken(
@@ -74,6 +76,8 @@ internal sealed class TitleLexer
             '.' => new LexToken(TokenKind.Dot, ".", start + 1, leadingBlank),
             '[' => new LexToken(TokenKind.LBracket, "[", start + 1, leadingBlank),
             ']' => new LexToken(TokenKind.RBracket, "]", start + 1, leadingBlank),
+            '|' => new LexToken(TokenKind.Pipe, "|", start + 1, leadingBlank),
+            '=' => new LexToken(TokenKind.Equals, "=", start + 1, leadingBlank),
             _ => throw new ParseError($"unexpected character '{c}'", start + 1, c.ToString())
         };
     }

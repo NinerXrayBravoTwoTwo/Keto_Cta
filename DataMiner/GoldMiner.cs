@@ -1,4 +1,5 @@
-﻿using Keto_Cta;
+﻿using DataMiner.TitleGrammar;
+using Keto_Cta;
 using LinearRegression;
 using System.Collections.Concurrent;
 
@@ -183,6 +184,11 @@ public partial class GoldMiner
             try
             {
                 selector = new CreateSelector(chartTitle);
+                if (selector.Compiled.Parsed.Fit != FitModel.Linear)
+                {
+                    throw new ArgumentException(
+                        $"fit={FitModifiers.ModelName(selector.Compiled.Parsed.Fit)} is parsed, but curve fits are applied on the curve-fits-scatter branch.");
+                }
 
                 if (!selector.IsDepRegByRank)
                     _selectorCache.TryAdd(chartTitle.ToLower(), selector);
