@@ -57,7 +57,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             "Ln(Qangio1) vs. Ln(Cac1)",
             "Ln(Qangio1 - Qangio0) vs. Ln(Cac1 - Cac0)",
             "(Qangio0 * Qangio1) ^ 0.5 vs. (Cac0 * Cac1) ^ 0.5",
-            "Ln(Qangio1/Qangio1) vs. Ln(Cac1/Cac0)",
+            "Ln(Qangio1/Qangio0) vs. Ln(Cac1/Cac0)",
             "Ln(Td(Qangio0, Qangio1, 1)) vs. Ln(Td(Cac0, Cac1, 1))"
         ];
         return names.ToArray();
