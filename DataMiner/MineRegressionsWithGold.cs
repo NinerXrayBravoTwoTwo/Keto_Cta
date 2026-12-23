@@ -2,13 +2,21 @@
 
 public class MineRegressionsWithGold(GoldMiner goldMiner)
 {
-    private bool _doneMineOperation = false;
-    public bool MineOperation()
+
+    public void Clear()
     {
-        if (_doneMineOperation)
+        Success = _doneDredgeOperation = _isRatioVsDelta = _isV1vsV0matrix = _isCool = _isLnStudy = _isFitStudy = false;
+    }
+
+    private bool _doneDredgeOperation = false;
+
+    public bool Success { get; internal set; }
+    public bool DredgeOperation()
+    {
+        if (_doneDredgeOperation)
             return false;
 
-        _doneMineOperation = true;
+        _doneDredgeOperation = true;
 
         PermutationsNcpvVsCac().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
         PermutationsRank(VisitAttributes, ElementAttributes).ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
@@ -19,7 +27,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         PermutationsB(VisitAttributes, ElementAttributes).ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
 
         Success = true;
-        return Success;
+        return true;
     }
 
     private bool _isPermutationsNcpvVsCac;
@@ -62,13 +70,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         ];
         return names.ToArray();
     }
-
-    public void Clear()
-    {
-        Success = _doneMineOperation = _isRatioVsDelta = _isV1vsV0matrix = _isCool = false;
-    }
-
-    public bool Success { get; internal set; }
 
     public static string[] RawMeasures { get; } =
         ["Tps", "Cac", "Ncpv", "Tcpv", "Pav", "Qangio"];
@@ -338,7 +339,44 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         return names.ToArray();
     }
 
-    public static readonly string[] PresetNames = ["whycac", "visit", "delta", "cool", "lnstudy", "mono", "ncpvvscac"];
+    private bool _isFitStudy = false;
+    public string[] FitStudy()
+    {
+        if (_isFitStudy)
+            return [];
+
+        _isFitStudy = true;
+        string[] names =
+        [
+            "Cac1 vs. Cac0",
+            "Cac1/Cac0 vs. Cac1 - Cac0",
+            "Cac0/Cac1 vs. Cac1 - Cac0",
+            "Ncpv1 vs. Ncpv0",
+            "Ncpv1/Ncpv0 vs. Ncpv1 - Ncpv0",
+            "Ncpv0/Ncpv1 vs. Ncpv1 - Ncpv0",
+            "Pav1 vs. Pav0",
+            "Pav1/Pav0 vs. Pav1 - Pav0",
+            "Pav0/Pav1 vs. Pav1 - Pav0",
+            "Qangio1 vs. Qangio0",
+            "Qangio1/Qangio0 vs. Qangio1 - Qangio0",
+            "Qangio0/Qangio1 vs. Qangio1 - Qangio0",
+            "Ncpv1-Ncpv0 vs. Cac1-Cac0",
+         ];
+
+        List<string> permutations = [];
+
+        foreach(var item in names)
+        {
+            permutations.Add($"{item} | fit=linear");
+            permutations.Add($"{item} | fit=log");
+            permutations.Add($"{item} | fit=exp");
+            permutations.Add($"{item} | fit=power");
+        }
+
+        return [.. permutations];
+    }
+
+    public static readonly string[] PresetNames = ["whycac", "visit", "delta", "cool", "lnstudy", "mono", "ncpvvscac", "fitstudy"];
 
     public string[] TitlesFor(string name)
     {
@@ -351,6 +389,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             "lnstudy" => LnStudy(),
             "mono" => ElemMono(),
             "ncpvvscac" => PermutationsNcpvVsCac(),
+            "fitstudy" => FitStudy(),
             _ => throw new ArgumentException($"Unknown matrix '{name}'. Use {string.Join(", ", PresetNames)}.")
         };
     }
