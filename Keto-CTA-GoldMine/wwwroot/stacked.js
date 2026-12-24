@@ -548,7 +548,7 @@ function layoutFor(theme, cam, anaglyph) {
             bgcolor: panel,
             xaxis: axis(axes.xLabel || "x", sceneTheme),
             yaxis: axis(axes.yLabel || "y", sceneTheme),
-            zaxis: axis(axes.zLabel || "level", sceneTheme),
+            zaxis: { ...axis(axes.zLabel || "level", sceneTheme), autorange: "reversed" },
             aspectmode: "cube",
             camera: cloneCamera(cam)
         }
