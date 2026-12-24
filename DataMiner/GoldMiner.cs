@@ -24,6 +24,8 @@ public partial class GoldMiner
         var elements = ReadKetoCtaFile(ketoCtaPath, qangio) ??
                        throw new ArgumentException("CSV file returned null elements.", nameof(ketoCtaPath));
 
+        AllSubjects = [.. elements];
+        Ignore = AllSubjects.Where(SetRules.IsIgnore).ToArray();
         Omega = SetRules.Members(SetName.Omega, elements);
         Alpha = SetRules.Members(SetName.Alpha, elements);
         Beta = SetRules.Members(SetName.Beta, elements);
@@ -50,6 +52,12 @@ public partial class GoldMiner
     public string QangioPath { get; }
     public Store.MiningRun? ActiveRun { get; set; }
 
+    /// <summary>
+    /// Every loaded CSV row, including <see cref="LeafSetName.Ignore"/>.
+    /// Analysis and regressions use <see cref="Omega"/> and the other sets.
+    /// </summary>
+    public Subject[] AllSubjects;
+    public Subject[] Ignore;
     public Subject[] Omega;
     public Subject[] Alpha;
     public Subject[] Beta;

@@ -87,7 +87,7 @@ Id,MemberSet,Omega,Alpha,Beta,Zeta,Gamma,Eta,Theta,BetaUZeta
 86,Eta,1,1,1,0,0,1,0,1
 87,Theta,1,1,1,0,0,0,1,1
 88,Eta,1,1,1,0,0,1,0,1
-89,Zeta,1,0,0,1,0,0,0,1
+89,Ignore,0,0,0,0,0,0,0,0
 90,Eta,1,1,1,0,0,1,0,1
 91,Theta,1,1,1,0,0,0,1,1
 92,Theta,1,1,1,0,0,0,1,1

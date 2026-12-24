@@ -76,6 +76,7 @@ public sealed class Subject
     public bool IsGamma => SetRules.IsGamma(this);
     public bool IsTheta => SetRules.IsTheta(this);
     public bool IsEta => SetRules.IsEta(this);
+    public bool IsIgnore => SetRules.IsIgnore(this);
 
     public override string ToString()
     {

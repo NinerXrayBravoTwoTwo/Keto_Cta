@@ -22,7 +22,7 @@ public class YearsIntervalTests
     {
         var miner = new GoldMiner(Quant, Qangio);
 
-        Assert.Equal(100, miner.Omega.Length);
+        Assert.Equal(99, miner.Omega.Length);
         foreach (var subject in miner.Omega)
         {
             Assert.Equal(2, subject.VisitCount);

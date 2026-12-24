@@ -161,7 +161,13 @@ public static class DatasetLoader
             values[SlotMap.Current.Slot("Years", visit)] = ReadYears(cells, header, visitNumber, fileLine);
         }
 
-        return Subject.Create(subjectIndex.ToString(CultureInfo.InvariantCulture), visitCount, values);
+        var subject = Subject.Create(subjectIndex.ToString(CultureInfo.InvariantCulture), visitCount, values);
+        if (!SetRules.IsIgnoredDataRow(subjectIndex))
+            return subject;
+
+        // Keep the row so later Ids stay aligned with CSV order, but exclude it
+        // from Omega and every derived analysis set.
+        return new Subject(subject.Id, subject.VisitCount, subject.Values, LeafSetName.Ignore);
     }
 
     /// <summary>

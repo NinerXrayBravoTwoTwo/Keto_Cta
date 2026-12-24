@@ -37,7 +37,7 @@ public static class TitleRuntime
 
         return name.ToLowerInvariant() switch
         {
-            "omega" => true,
+            "omega" => SetRules.IsOmega(subject),
             "alpha" => SetRules.IsAlpha(subject),
             "beta" => SetRules.IsBeta(subject),
             "zeta" => SetRules.IsZeta(subject),

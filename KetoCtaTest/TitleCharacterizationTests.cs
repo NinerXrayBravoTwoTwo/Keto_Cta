@@ -96,14 +96,14 @@ public class TitleCharacterizationTests
     public void SetsHaveTheExpectedMembershipCounts()
     {
         var miner = Miner.Value;
-        Assert.Equal(100, miner.Omega.Length);
+        Assert.Equal(99, miner.Omega.Length);
         Assert.Equal(89, miner.Alpha.Length);
         Assert.Equal(40, miner.Beta.Length);
-        Assert.Equal(11, miner.Zeta.Length);
+        Assert.Equal(10, miner.Zeta.Length);
         Assert.Equal(49, miner.Gamma.Length);
         Assert.Equal(17, miner.Eta.Length);
         Assert.Equal(23, miner.Theta.Length);
-        Assert.Equal(51, miner.BetaUZeta.Length);
+        Assert.Equal(50, miner.BetaUZeta.Length);
     }
 
     private static void Compare(TitleEvaluation recorded, TitleEvaluation current, List<string> mismatches)

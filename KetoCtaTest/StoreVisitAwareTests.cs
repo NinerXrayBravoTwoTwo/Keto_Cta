@@ -19,7 +19,7 @@ public class StoreVisitAwareTests
         var run = new MiningRun(miner, store, purpose: null, app: "test", saved: false);
         var zeta = store.ReadGroups().Single(group => group.Declared?.Name == "Zeta");
         Assert.Equal([0, 1], zeta.Declared!.Visits);
-        Assert.Equal(11, zeta.N);
+        Assert.Equal(10, zeta.N);
         run.Finish();
     }
 
@@ -34,8 +34,8 @@ public class StoreVisitAwareTests
 
         var omega = store.ReadGroups().Single(group => group.Declared?.Name == "Omega");
         var fit = store.FitsForRun(run.Run.RunId).Single(item => item.GroupId == omega.GroupId && item.Title.StartsWith("Qangio", StringComparison.Ordinal));
-        Assert.Equal(100, fit.NGroup);
-        Assert.Equal(90, fit.NExcluded);
+        Assert.Equal(99, fit.NGroup);
+        Assert.Equal(89, fit.NExcluded);
         Assert.Equal(10, fit.N);
         Assert.Equal(fit.NGroup - fit.NExcluded, fit.N);
     }
