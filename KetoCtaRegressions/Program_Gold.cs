@@ -307,7 +307,7 @@ while (true)
         IEnumerable<string> newFilterTerms = [];
 
         if (result.SearchTerms is { Length: 0 })
-            Console.WriteLine($"No matrix mining operations were requested, 'visit', 'Delta' 'cool' 'LnStudy' 'mono', 'mine', 'whycac', 'ncpvvscac'");
+            Console.WriteLine($"No matrix mining operations were requested, 'fitstudy', 'visit', 'Delta' 'cool' 'LnStudy' 'mono', 'mine', 'whycac', 'ncpvvscac'");
 
         // var myDusts = new List<Dust>();
         foreach (var filter in result.SearchTerms)
@@ -318,7 +318,14 @@ while (true)
             // Create a histogram or regression list report
 
             switch (filter.ToLower())
-            {// PermutationsNcpvVsCac
+            {
+                case "fitstudy":
+                    miner.FitStudy()
+                        .ToList()
+                        .ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
+                    newFilterTerms = result.SearchTerms.Where(s => !s.Contains("fitstudy", StringComparison.OrdinalIgnoreCase));
+                    break;
+
                 case "ncpvvscac":
                     miner.PermutationsNcpvVsCac().ToList().ForEach(item => goldMiner.RegressionNameQueue.Enqueue(item));
                     newFilterTerms = result.SearchTerms.Where(s => !s.Contains("ncpvvscac", StringComparison.OrdinalIgnoreCase));
