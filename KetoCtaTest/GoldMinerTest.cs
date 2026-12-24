@@ -62,8 +62,8 @@ namespace KetoCtaTest
             Assert.NotEmpty(goldMiner.Gamma);
             Assert.NotEmpty(goldMiner.Theta);
             Assert.NotEmpty(goldMiner.Eta);
-            Assert.Equal(100, goldMiner.Omega.Length);
-            Assert.Equal(100, goldMiner.Alpha.Length + goldMiner.Zeta.Length);
+            Assert.Equal(99, goldMiner.Omega.Length);
+            Assert.Equal(99, goldMiner.Alpha.Length + goldMiner.Zeta.Length);
             testOutputHelper.WriteLine($"Omega Count: {goldMiner.Omega.Length}");
             testOutputHelper.WriteLine($"Alpha Count: {goldMiner.Alpha.Length}");
             testOutputHelper.WriteLine($"Zeta Count: {goldMiner.Zeta.Length}");

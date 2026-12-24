@@ -5,16 +5,17 @@ using Keto_Cta;
 namespace MineReports;
 
 /// <summary>
-/// Which leaf set a subject belongs to, for coloring. Eta, Theta, Zeta and Gamma
-/// come from <see cref="Subject.MemberSet"/>. That value is exactly one leaf:
-/// the loader checks Zeta, then Gamma, then Eta, then Theta.
+/// Which leaf set a subject belongs to, for coloring. Ignore, Eta, Theta, Zeta
+/// and Gamma come from <see cref="Subject.MemberSet"/>. That value is exactly
+/// one leaf: ignored data rows are classified first, then the loader checks
+/// Zeta, then Gamma, then Eta, then Theta.
 /// <see cref="Priority"/> is that same order, so a later change that lets a
 /// subject match more than one leaf still has one color. A name that is not one
-/// of the four leaves (Beta, Alpha, Omega) is not a color.
+/// of the five leaves (Beta, Alpha, Omega) is not a color.
 /// </summary>
 public static class LeafMembership
 {
-    public static readonly string[] Priority = ["Zeta", "Gamma", "Eta", "Theta"];
+    public static readonly string[] Priority = ["Ignore", "Zeta", "Gamma", "Eta", "Theta"];
 
     public static string? Choose(IEnumerable<string?> memberships)
     {

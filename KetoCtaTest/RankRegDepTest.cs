@@ -144,7 +144,7 @@ namespace KetoCtaTest
             Assert.NotNull(selResult);
             Assert.NotEmpty(xyList);
             Assert.NotNull(regression);
-            Assert.Equal(0.005826, regression.PValue, 0.00012);
+            Assert.Equal(0.006867, regression.PValue, 0.00012);
             testOutputHelper.WriteLine($"Regression: {regression}");
         }
 

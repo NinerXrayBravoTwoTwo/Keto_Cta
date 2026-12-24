@@ -251,9 +251,12 @@ while (true)
             }
             else
             {
+                // Id lookup includes Ignore rows so a discarded record can still
+                // be inspected. Leaf listing uses AllSubjects so Ignore is visible
+                // without putting those rows into Omega or any regression set.
                 elements = isElementId
-                    ? goldMiner.Elements.Where(e => e.Id.Equals(elementId.ToString()))
-                    : goldMiner.Elements.Where(e => e.MemberSet.Equals(leafSets.FirstOrDefault()));
+                    ? goldMiner.AllSubjects.Where(e => e.Id.Equals(elementId.ToString()))
+                    : goldMiner.AllSubjects.Where(e => e.MemberSet.Equals(leafSets.FirstOrDefault()));
             }
 
             var elem = elements as Subject[] ?? elements.ToArray();
@@ -266,7 +269,7 @@ while (true)
             {
                 var msg = isElementId
                     ? $"Element with ID {elementId} not found."
-                    : $"Only leaf sets 'zeta', 'gamma', 'theta', 'eta' can be requested here. Plus QAngino, for temporarily testing.";
+                    : $"Only leaf sets 'zeta', 'gamma', 'theta', 'eta', 'ignore' can be requested here. Plus QAngino, for temporarily testing.";
                 Console.WriteLine(msg);
             }
         }

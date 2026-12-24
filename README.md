@@ -72,12 +72,14 @@ The dataset used is publicly available for research from the Citizen Science Fou
 
 NCPV, TCPV, and PAV decreases are not used for Zeta. The Cleerly AI analysis did not blind the two scans from each other and forced the second scan to be at or above the first, so no plaque reversals can appear in that data.
 
-- **Ω (Omega)** : All participants  
-  &nbsp;&nbsp;&nbsp;&nbsp;◦ 100 participants
+- **Ω (Omega)** : All active participants (loaded rows except Ignore)  
+  &nbsp;&nbsp;&nbsp;&nbsp;◦ 99 participants
 - **α (Alpha)** : { x ∈ Ω | ¬isZeta(x) }  
   &nbsp;&nbsp;&nbsp;&nbsp;◦ 89 participants (CAC and TPS stable or increasing)
 - **ζ (Zeta)** : { x ∈ Ω | isZeta(x) }  
-  &nbsp;&nbsp;&nbsp;&nbsp;◦ 11 participants (CAC or TPS decrease, “Unicorns”)
+  &nbsp;&nbsp;&nbsp;&nbsp;◦ 10 participants (CAC or TPS decrease, “Unicorns”)
+- **Ignore** : 1-based data row 89, kept in the CSV so later row-based Ids stay intact  
+  &nbsp;&nbsp;&nbsp;&nbsp;◦ 1 record, excluded from Omega and every derived set
 - **β (Beta)** : { x ∈ α | cac1(x) ≠ 0 ∨ cac2(x) ≠ 0 }  
   &nbsp;&nbsp;&nbsp;&nbsp;◦ 40 participants (non-zero CAC in α)
 - **γ (Gamma)** : { x ∈ α | cac1(x) = 0 ∧ cac2(x) = 0 }  

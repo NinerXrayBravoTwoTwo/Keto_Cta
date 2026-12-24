@@ -113,16 +113,17 @@ Membership is computed in `Element.ComputeSetState` and `GoldMiner`. Counts belo
 
 | Set       | Who is in it                                                            | Count |
 | --------- | ----------------------------------------------------------------------- | ----: |
-| Omega     | Everyone                                                                |   100 |
-| Zeta      | Visit 2 TPS is lower than visit 1, or visit 2 CAC is lower than visit 1 |    11 |
+| Omega     | Everyone except Ignore                                                  |    99 |
+| Ignore    | 1-based data row 89, kept so later Ids stay intact                      |     1 |
+| Zeta      | Visit 2 TPS is lower than visit 1, or visit 2 CAC is lower than visit 1 |    10 |
 | Alpha     | Not Zeta                                                                |    89 |
 | Gamma     | Alpha, and CAC is 0 at both visits                                      |    49 |
 | Beta      | Alpha, and CAC is not 0 at one of the visits                            |    40 |
 | Eta       | Beta, and CAC rose by more than 10                                      |    17 |
 | Theta     | Beta, and CAC rose by 10 or less                                        |    23 |
-| BetaUZeta | Theta, Eta, and Zeta together (Beta plus Zeta)                          |    51 |
+| BetaUZeta | Theta, Eta, and Zeta together (Beta plus Zeta)                          |    50 |
 
-Gamma has no CAC, so a regression whose X or Y is a CAC term is flat there and the p-value is invalid. Zeta has 11 people, so many titles have a small N, and a title with fewer than 3 finite points does not plot for that set. NCPV, TCPV, and PAV decreases are not used for Zeta: the Cleerly reads were not blinded between the two scans, and the second scan was forced to be at least the first.
+Gamma has no CAC, so a regression whose X or Y is a CAC term is flat there and the p-value is invalid. Zeta has 10 people, so many titles have a small N, and a title with fewer than 3 finite points does not plot for that set. Ignore is not a regression set. NCPV, TCPV, and PAV decreases are not used for Zeta: the Cleerly reads were not blinded between the two scans, and the second scan was forced to be at least the first.
 
 ## Scatter page
 

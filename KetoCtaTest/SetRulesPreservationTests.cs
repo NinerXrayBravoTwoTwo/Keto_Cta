@@ -19,11 +19,13 @@ public class SetRulesPreservationTests
     {
         var golden = ReadGolden();
         var miner = new GoldMiner(Quant, Qangio);
+        var loaded = DatasetLoader.LoadSubjects(Quant, ReadQangio());
 
         Assert.Equal(100, golden.Count);
-        Assert.Equal(golden.Count, miner.Elements.Count());
+        Assert.Equal(golden.Count, loaded.Count);
+        Assert.Equal(99, miner.Elements.Count());
 
-        var byId = miner.Elements.ToDictionary(element => element.Id);
+        var byId = loaded.ToDictionary(element => element.Id);
         foreach (var row in golden)
         {
             Assert.True(byId.TryGetValue(row.Id, out var element), $"Missing subject {row.Id}");
@@ -44,16 +46,17 @@ public class SetRulesPreservationTests
     {
         var miner = new GoldMiner(Quant, Qangio);
 
-        Assert.Equal(100, miner.Omega.Length);
+        Assert.Equal(99, miner.Omega.Length);
         Assert.Equal(89, miner.Alpha.Length);
         Assert.Equal(40, miner.Beta.Length);
-        Assert.Equal(11, miner.Zeta.Length);
+        Assert.Equal(10, miner.Zeta.Length);
         Assert.Equal(49, miner.Gamma.Length);
         Assert.Equal(23, miner.Theta.Length);
         Assert.Equal(17, miner.Eta.Length);
-        Assert.Equal(51, miner.BetaUZeta.Length);
-        Assert.Equal(["51", "54", "55", "56", "63", "65", "66", "77", "89", "94", "95"],
+        Assert.Equal(50, miner.BetaUZeta.Length);
+        Assert.Equal(["51", "54", "55", "56", "63", "65", "66", "77", "94", "95"],
             miner.Zeta.Select(element => element.Id).ToArray());
+        Assert.Equal(["89"], miner.Ignore.Select(element => element.Id).ToArray());
     }
 
     [Fact]
@@ -61,7 +64,7 @@ public class SetRulesPreservationTests
     {
         var miner = new GoldMiner(Quant, Qangio);
         AssertPartition(
-            miner.Elements.ToArray(),
+            miner.AllSubjects,
             miner.Omega,
             miner.Alpha,
             miner.Beta,
@@ -157,6 +160,26 @@ public class SetRulesPreservationTests
 
         Assert.All(elements, element =>
         {
+            if (element.MemberSet == LeafSetName.Ignore)
+            {
+                Assert.True(element.IsIgnore);
+                Assert.False(element.IsZeta);
+                Assert.False(element.IsGamma);
+                Assert.False(element.IsEta);
+                Assert.False(element.IsTheta);
+                Assert.False(element.IsAlpha);
+                Assert.False(element.IsBeta);
+                Assert.DoesNotContain(element.Id, omegaIds);
+                Assert.DoesNotContain(element.Id, alphaIds);
+                Assert.DoesNotContain(element.Id, betaIds);
+                Assert.DoesNotContain(element.Id, zetaIds);
+                Assert.DoesNotContain(element.Id, gammaIds);
+                Assert.DoesNotContain(element.Id, etaIds);
+                Assert.DoesNotContain(element.Id, thetaIds);
+                Assert.DoesNotContain(element.Id, betaUZetaIds);
+                return;
+            }
+
             var leaves = new[] { element.IsZeta, element.IsGamma, element.IsEta, element.IsTheta }.Count(flag => flag);
             Assert.Equal(1, leaves);
             Assert.Contains(element.MemberSet, new[] { LeafSetName.Zeta, LeafSetName.Gamma, LeafSetName.Eta, LeafSetName.Theta });
@@ -164,7 +187,7 @@ public class SetRulesPreservationTests
             Assert.Equal(element.IsGamma, element.MemberSet == LeafSetName.Gamma);
             Assert.Equal(element.IsEta, element.MemberSet == LeafSetName.Eta);
             Assert.Equal(element.IsTheta, element.MemberSet == LeafSetName.Theta);
-            Assert.Equal(element.IsAlpha, element.MemberSet != LeafSetName.Zeta);
+            Assert.Equal(element.IsAlpha, element.MemberSet is LeafSetName.Gamma or LeafSetName.Eta or LeafSetName.Theta);
             Assert.Equal(element.IsBeta, element.IsAlpha && (element.Get("Cac", 0) != 0 || element.Get("Cac", 1) != 0));
         });
     }
@@ -177,6 +200,20 @@ public class SetRulesPreservationTests
 
     private static Subject ElementWith(string id, int tps0, int tps1, int cac0, int cac1) =>
         SubjectTestHelper.TwoVisit(id, tps0, cac0, tps1, cac1);
+
+    private static List<QAngio> ReadQangio()
+    {
+        var list = new List<QAngio>();
+        foreach (var line in File.ReadAllLines(Qangio).Skip(1))
+        {
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+            var parts = DatasetLoader.SplitCsvLine(line);
+            list.Add(new QAngio(int.Parse(parts[0]), double.Parse(parts[1]), double.Parse(parts[2])));
+        }
+
+        return list;
+    }
 
     private static List<GoldenRow> ReadGolden()
     {

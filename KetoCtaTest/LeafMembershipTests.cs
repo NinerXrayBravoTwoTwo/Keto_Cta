@@ -21,7 +21,8 @@ public class LeafMembershipTests
         Assert.Equal("Eta", LeafMembership.For(ElementWith(tps0: 1, tps1: 2, cac0: 1, cac1: 20)));
         Assert.Equal("Theta", LeafMembership.For(ElementWith(tps0: 1, tps1: 2, cac0: 5, cac1: 10)));
 
-        Assert.Equal(["Zeta", "Gamma", "Eta", "Theta"], LeafMembership.Priority);
+        Assert.Equal(["Ignore", "Zeta", "Gamma", "Eta", "Theta"], LeafMembership.Priority);
+        Assert.Equal("Ignore", LeafMembership.Choose(["Ignore", "Zeta"]));
         Assert.Equal("Zeta", LeafMembership.Choose(["Eta", "Zeta", "Gamma"]));
         Assert.Equal("Gamma", LeafMembership.Choose(["Theta", "Gamma"]));
         Assert.Equal("Eta", LeafMembership.Choose(["Theta", "Eta"]));
@@ -49,7 +50,8 @@ public class LeafMembershipTests
         Assert.Equal(miner.Omega.Select(element => element.Id).ToHashSet(), union);
         Assert.Equal(miner.Omega.Length, zeta.Count + gamma.Count + eta.Count + theta.Count);
         Assert.All(miner.Elements, element => Assert.Equal(element.MemberSet.ToString(), LeafMembership.For(element)));
-        Assert.Equal(11, zeta.Count);
+        Assert.Equal(10, zeta.Count);
+        Assert.DoesNotContain("89", union);
         Assert.Equal(49, gamma.Count);
         Assert.Equal(17, eta.Count);
         Assert.Equal(23, theta.Count);
