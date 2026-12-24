@@ -91,15 +91,15 @@ The header links open the scatter page and the stacked-regression page.
 
 **Presets.** Each button fills the box with one console matrix and shows how many titles that matrix has. Counts on the current CSVs:
 
-| Button | Titles | In the UI |
-|---|---:|---|
-| cool | 8 | enabled |
-| visit | 12 | enabled |
-| whycac | 24 | enabled |
-| lnstudy | 26 | enabled |
-| mono | 60 | enabled |
-| delta | 288 | enabled |
-| ratio | 127,296 | disabled |
+| Button   | Titles | In the UI |
+| -------- | -----: | --------- |
+| cool     |      8 | enabled   |
+| visit    |     12 | enabled   |
+| whycac   |     24 | enabled   |
+| lnstudy  |     26 | enabled   |
+| mono     |     60 | enabled   |
+| delta    |    288 | enabled   |
+| fitstudy |     52 | enabled   |
 
 **Add titles** appends the box to the background queue. **Start** and **Stop** match the console: stop really stops, and start runs again. **Clear** stops the workers first, then drops the dusts, so a batch that is still finishing cannot refill the list. The status line shows queued titles, titles done, dust count, and the cap.
 
@@ -111,16 +111,16 @@ The histogram bins −log10(p) and stacks the sets. The curve sorts the same row
 
 Membership is computed in `Element.ComputeSetState` and `GoldMiner`. Counts below are for the quant CSV in this repo.
 
-| Set | Who is in it | Count |
-|---|---|---:|
-| Omega | Everyone | 100 |
-| Zeta | Visit 2 TPS is lower than visit 1, or visit 2 CAC is lower than visit 1 | 11 |
-| Alpha | Not Zeta | 89 |
-| Gamma | Alpha, and CAC is 0 at both visits | 49 |
-| Beta | Alpha, and CAC is not 0 at one of the visits | 40 |
-| Eta | Beta, and CAC rose by more than 10 | 17 |
-| Theta | Beta, and CAC rose by 10 or less | 23 |
-| BetaUZeta | Theta, Eta, and Zeta together (Beta plus Zeta) | 51 |
+| Set       | Who is in it                                                            | Count |
+| --------- | ----------------------------------------------------------------------- | ----: |
+| Omega     | Everyone                                                                |   100 |
+| Zeta      | Visit 2 TPS is lower than visit 1, or visit 2 CAC is lower than visit 1 |    11 |
+| Alpha     | Not Zeta                                                                |    89 |
+| Gamma     | Alpha, and CAC is 0 at both visits                                      |    49 |
+| Beta      | Alpha, and CAC is not 0 at one of the visits                            |    40 |
+| Eta       | Beta, and CAC rose by more than 10                                      |    17 |
+| Theta     | Beta, and CAC rose by 10 or less                                        |    23 |
+| BetaUZeta | Theta, Eta, and Zeta together (Beta plus Zeta)                          |    51 |
 
 Gamma has no CAC, so a regression whose X or Y is a CAC term is flat there and the p-value is invalid. Zeta has 11 people, so many titles have a small N, and a title with fewer than 3 finite points does not plot for that set. NCPV, TCPV, and PAV decreases are not used for Zeta: the Cleerly reads were not blinded between the two scans, and the second scan was forced to be at least the first.
 
