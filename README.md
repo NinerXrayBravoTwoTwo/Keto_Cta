@@ -188,7 +188,7 @@ The console reads `TestData/keto-cta-quant-and-semi-quant.csv` and `TestData/ket
 
 To use this project:
 - Explore the summary statistics and correlation results.
-- Read [`docs/`](./docs/) for the install notes and the documentation index.
+- Read [`docs/`](./docs/README.md) for the install notes and the documentation index.
 - Run the console miner or the GoldMine pages.
 - Use `Keto_Cta/DataDictionary.json` for the CSV header stems and short names.
 
