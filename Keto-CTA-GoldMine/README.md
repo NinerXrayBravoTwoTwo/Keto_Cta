@@ -1,6 +1,6 @@
 # Keto-CTA GoldMine web UI
 
-Local pages for the [Keto-CTA](https://github.com/NinerXrayBravoTwoTwo/Keto_Cta) regressions. The study data is the public Citizen Science Foundation keto-CTA table (100 participants, two visits). This app is not a hosted site. It runs on your machine and reads the CSVs that ship in the clone.
+Local pages for the [Keto-CTA](https://github.com/NinerXrayBravoTwoTwo/Keto_Cta) regressions. The study data is the public Citizen Science Foundation keto-CTA table: 100 CSV data rows, two visits. One of those rows, 1-based data row 89, is Ignore, so Omega has 99 active subjects. This app is not a hosted site. It runs on your machine and reads the CSVs that ship in the clone.
 
 What you can do:
 
@@ -8,18 +8,21 @@ What you can do:
 - Load a console matrix from a preset button.
 - See a −log10(p) histogram split by data set, and a sorted significance curve.
 - Open up to three regressions as a scatter plot, colored by set, with the fit line, a 95% mean band, an optional prediction band, the fit statistics under the drawing, and slope comparisons when two or three series are plotted.
+- Stack regressions on a Z axis, or view two regressions as a stereo pair.
 
 ![Mining page after matrix cool](../docs/images/mining-page.png)
 
 ## Prerequisites
 
-Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). The same SDK is used on Windows, macOS, Linux, and WSL. Check it with:
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The same SDK is used on Windows, macOS, Linux, and WSL. Check it with:
 
 ```bash
 dotnet --version
 ```
 
-You need an 8.x SDK (`8.0.428` is enough). No separate database, Node install, or Python install is required to run the pages. Chart.js and Plotly.js load from a CDN, so the browser needs network access the first time a chart draws.
+You need a 10.x SDK. No separate database, Node install, or Python install is required to run the pages. Chart.js and Plotly.js load from a CDN, so the browser needs network access the first time a chart draws.
+
+A self-contained Windows folder build is documented in [docs/windows-install.md](../docs/windows-install.md). The documentation index is [docs/README.md](../docs/README.md).
 
 ## Clone and data files
 
@@ -30,7 +33,7 @@ cd Keto_Cta
 
 The two CSVs are already in the repo:
 
-- `KetoCtaRegressions/TestData/keto-cta-quant-and-semi-quant.csv` — the quant and semi-quant table, one row per participant.
+- `KetoCtaRegressions/TestData/keto-cta-quant-and-semi-quant.csv` — the quant and semi-quant table, 100 data rows. Row 89 is kept so later Ids stay intact, and is classified as Ignore.
 - `KetoCtaRegressions/TestData/keto-cta-qangio.csv` — 10 preliminary QAngio rows.
 
 On startup the app looks for each file in this order (`FindData` in `Program.cs`):
@@ -85,23 +88,26 @@ Stop it with Ctrl+C in that terminal.
 
 ## Mining page
 
-The header links open the scatter page and the stacked-regression page.
+The header links open the scatter page, the stacked-regression page, and the stereo pair page.
 
-**Titles.** One chart title per line. The text left of `vs` or `vs.` is Y (vertical). The text on the right is X. Example: `Ln(Ncpv1) vs. Ln(Cac0)`.
+**Titles.** One chart title per line. The text left of `vs` or `vs.` is Y (vertical). The text on the right is X. Example: `Ln(Ncpv1) vs. Ln(Cac0)`. `Ln(...)` is `ln(|x| + 1)`. Visit indexes in titles are `0` and `1`. The full title-language syntax tutorial is upcoming; see [`docs/`](../docs/) and [issue #57](https://github.com/NinerXrayBravoTwoTwo/Keto_Cta/issues/57).
 
 **Presets.** Each button fills the box with one console matrix and shows how many titles that matrix has. Counts on the current CSVs:
 
-| Button   | Titles | In the UI |
-| -------- | -----: | --------- |
-| cool     |      8 | enabled   |
-| visit    |     12 | enabled   |
-| whycac   |     24 | enabled   |
-| lnstudy  |     26 | enabled   |
-| mono     |     60 | enabled   |
-| delta    |    288 | enabled   |
-| fitstudy |     52 | enabled   |
+| Button     | Titles | In the UI |
+| ---------- | -----: | --------- |
+| cool       |      8 | enabled   |
+| visit      |     12 | enabled   |
+| whycac     |     24 | enabled   |
+| ncpvvscac  |     24 | enabled   |
+| lnstudy    |     36 | enabled   |
+| mono       |     60 | enabled   |
+| delta      |    288 | enabled   |
+| fitstudy   |     52 | enabled   |
 
-**Add titles** appends the box to the background queue. **Start** and **Stop** match the console: stop really stops, and start runs again. **Clear** stops the workers first, then drops the dusts, so a batch that is still finishing cannot refill the list. The status line shows queued titles, titles done, dust count, and the cap.
+`whycac` and `ncpvvscac` are the same title list.
+
+**Add titles** appends the box to the background queue. **Start** and **Stop** match the console: stop really stops, and start runs again. **Save this run** writes the run to the mining store; **Purpose** is required when that box is checked. **Clear** stops the workers first, then drops the dusts, so a batch that is still finishing cannot refill the list. The status line shows queued titles, titles done, dust count, and the cap.
 
 **Search titles** matches the chart title only, as separate words, any of them. It does not match the set name, so searching for `Zeta` does not also select Eta. **Limit** keeps the most significant rows (smallest p). **Max p** drops rows with a larger p. A p of 0 is kept. Empty or non-numeric p values are dropped by Max p.
 
@@ -109,21 +115,21 @@ The histogram bins −log10(p) and stacks the sets. The curve sorts the same row
 
 ## Sets
 
-Membership is computed in `Element.ComputeSetState` and `GoldMiner`. Counts below are for the quant CSV in this repo.
+Membership is computed in `SetRules.ComputeSetState` and `GoldMiner`. Counts below are for the quant CSV in this repo.
 
 | Set       | Who is in it                                                            | Count |
 | --------- | ----------------------------------------------------------------------- | ----: |
 | Omega     | Everyone except Ignore                                                  |    99 |
 | Ignore    | 1-based data row 89, kept so later Ids stay intact                      |     1 |
 | Zeta      | Visit 2 TPS is lower than visit 1, or visit 2 CAC is lower than visit 1 |    10 |
-| Alpha     | Not Zeta                                                                |    89 |
+| Alpha     | Omega, and not Zeta                                                     |    89 |
 | Gamma     | Alpha, and CAC is 0 at both visits                                      |    49 |
 | Beta      | Alpha, and CAC is not 0 at one of the visits                            |    40 |
 | Eta       | Beta, and CAC rose by more than 10                                      |    17 |
 | Theta     | Beta, and CAC rose by 10 or less                                        |    23 |
 | BetaUZeta | Theta, Eta, and Zeta together (Beta plus Zeta)                          |    50 |
 
-Gamma has no CAC, so a regression whose X or Y is a CAC term is flat there and the p-value is invalid. Zeta has 10 people, so many titles have a small N, and a title with fewer than 3 finite points does not plot for that set. Ignore is not a regression set. NCPV, TCPV, and PAV decreases are not used for Zeta: the Cleerly reads were not blinded between the two scans, and the second scan was forced to be at least the first.
+The five leaves are Ignore, Zeta, Gamma, Theta, and Eta. Gamma has no CAC, so a regression whose X or Y is a CAC term is flat there and the p-value is invalid. Zeta has 10 people, so many titles have a small N, and a title with fewer than 3 finite points does not plot for that set. Ignore is not a regression set. NCPV, TCPV, and PAV decreases are not used for Zeta: the Cleerly reads were not blinded between the two scans, and the second scan was forced to be at least the first.
 
 ## Scatter page
 
@@ -141,6 +147,8 @@ Under that is a standardized-residuals chart, x against the standardized residua
 
 **Light theme** switches the page. **Include residuals in PNG** is on while the residuals chart is shown. **Download PNG** saves the scatter, then the statistics strip, then the slope comparisons when two or three series are plotted, then the residuals chart when that box is included. **Download CSV** saves `id,x,y,set` for every series on the chart.
 
+Title syntax is the same as on the mining page. See [`docs/`](../docs/) and [issue #57](https://github.com/NinerXrayBravoTwoTwo/Keto_Cta/issues/57) for the upcoming title-language tutorial.
+
 ## Config
 
 `Keto-CTA-GoldMine/appsettings.json`:
@@ -155,7 +163,7 @@ If the in-memory dust queue is already over 40,000, further titles are skipped. 
 
 ## Caution
 
-`ratio` is 127,296 titles, larger than the default `Mining:MaxTitles` cap. The button is disabled at that cap, and the API refuses it with a message that names `Mining:MaxTitles` and says to run it from the console. A full mine takes hours. Start with **cool** (8 titles) or **visit** (12). Titles use the explicit grammar, for example `Ln(Ncpv1) vs. Ln(Cac0)` and `Cac1 - Cac0 vs. RankA`.
+The web UI presets are the buttons above. The console `mine` command also runs the large ratio matrix (`PermutationsA`), which is 127,296 titles, larger than the default `Mining:MaxTitles` cap. That matrix is not a GoldMine preset button. A full mine takes hours. Start with **cool** (8 titles) or **visit** (12). Titles use the explicit grammar, for example `Ln(Ncpv1) vs. Ln(Cac0)` and `Cac1 - Cac0 vs. RankA`. The syntax tutorial is tracked in [issue #57](https://github.com/NinerXrayBravoTwoTwo/Keto_Cta/issues/57).
 
 ## Troubleshooting
 
@@ -172,4 +180,4 @@ From the repository root:
 dotnet test Keto_Cta.sln
 ```
 
-That builds the solution and runs `KetoCtaTest`. On this tree that is 90 tests. The test project also expects `KetoCtaTest/TestData/keto-cta-quant-and-semi-quant.csv`. That copy is gitignored. If it is missing, copy it from `KetoCtaRegressions/TestData/` (the files are the same bytes). Do not commit the copy.
+That builds the solution and runs `KetoCtaTest`. On this tree that is 247 tests. The test project also expects `KetoCtaTest/TestData/keto-cta-quant-and-semi-quant.csv`. That copy is gitignored. If it is missing, copy it from `KetoCtaRegressions/TestData/` (the files are the same bytes). Do not commit the copy.
