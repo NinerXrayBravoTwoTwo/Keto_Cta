@@ -34,3 +34,4 @@ The mining runs are CPU-bound. .NET 10 is faster there than .NET 8. That gain is
 - `dotnet build Keto_Cta.sln`
 - `dotnet test Keto_Cta.sln`
 - If `dotnet test` rejects VSTest, run `dotnet run --project KetoCtaTest`.
+- keyo-cta-quant_and-semiquant.csv 
