@@ -10,7 +10,7 @@ Every C# project targets `net10.0`. Do not retarget them.
 - `DataMiner`, `KetoCtaRegressions`, and `MineReports` run the bulk regressions.
 - `Keto-CTA-GoldMine` is the web host for the miner.
 - `KetoCtaTest` is the xUnit v3 test project, built as an executable.
-- `PythonMathPlot` is a Python project, not C#.
+- `PythonMathPlot` is a Python project, not C#. (deprecated)
 - Current notes live in `docs/`. `Analysis/Keto-CTA-EnhancedDataset.txt` is a historical artifact. Do not store precomputed `DCac` or `LnDCac` columns.
 
 ## Regression library
