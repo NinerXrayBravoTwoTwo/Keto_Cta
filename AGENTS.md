@@ -34,4 +34,4 @@ The mining runs are CPU-bound. .NET 10 is faster there than .NET 8. That gain is
 - `dotnet build Keto_Cta.sln`
 - `dotnet test Keto_Cta.sln`
 - If `dotnet test` rejects VSTest, run `dotnet run --project KetoCtaTest`.
-- keyo-cta-quant_and-semiquant.csv 
+- 'keto-cta-quant-and-semiquant.csv' data file is sourced from the Citizen Science Foundation. It is not included in this repository. It can be downloaded from the Citizen Science Foundation's website. Place it in the `Data` directory before running the mining commands. [Keto-CTA Open Access Supplemental – Citizen Science Foundation](https://citizensciencefoundation.org/keto-cta/)
