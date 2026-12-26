@@ -1,6 +1,10 @@
 # Development Methodology
 
-This repository uses a formal-methods-inspired workflow made practical by AI: the human specifies the design and verifies the results; the AI implements the code. Formal specification used to be too slow for solo or small-team research software. With AI handling the implementation legwork, writing the math down precisely first—and verifying it before touching code—becomes the fastest way to get reliable software.
+This is a scientific research tool, not a typical mass-production business project, and it requires substantially more mathematical rigor and research. The underlying mathematics is well-documented and has been in use since before the 1960s, alongside newer statistical measures and visualization modes such as stacked regressions and stereo-regression displays.
+
+Data mining and data dredging here are neither unique nor random processes. They are systematic research tools that exhaustively search the dataset under study for interesting *X predicts Y* relationships, expressed as `Y vs. X` (dependent vs. independent, or dependent vs. regressor).
+
+To keep that rigor practical, this repository uses a formal-methods-inspired workflow made possible by AI: the human specifies the design and verifies the results; the AI implements the code. Formal specification used to be too slow for solo or small-team research software. With AI handling the implementation legwork, writing the math down precisely first—and verifying it before touching code—becomes the fastest way to get reliable software.
 
 ## 1. Design before code
 
