@@ -25,7 +25,6 @@ namespace Keto_Cta;
 //     • Ignore : clerical-error rows kept in the CSV so later row-based Ids stay intact
 //     ◦ 1 participant (1-based data row 89)
 // </summary>
-[Serializable]
 public enum LeafSetName
 {
     Ignore = 0, // Clerical-error row excluded from every analysis set
@@ -35,7 +34,6 @@ public enum LeafSetName
     Eta = 4 // Larger CAC increase
 }
 
-[Serializable]
 public enum SetName
 {
     Omega = 0, // All participants, Zeta U Gamma U Theta U Eta

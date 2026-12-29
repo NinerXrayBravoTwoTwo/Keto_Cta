@@ -7,7 +7,6 @@ using System.Text.RegularExpressions;
 
 namespace DataMiner;
 
-[Serializable]
 public class Dust
 {
     public Dust(SetName set, string title, RegressionPvalue regression, RankKind depToken, RankKind regToken)
