@@ -20,8 +20,8 @@ public static class FitRecordFactory
             Title = parsed.CanonicalTitle,
             BaseTitle = parsed.CanonicalBaseTitle,
             BaseTitleId = parsed.BaseTitleId,
-            Model = FitModifiers.ModelName(parsed.Fit),
-            Transform = FitModifiers.TransformName(parsed.Fit),
+            Model = FitModifiers.ModelName(parsed.Fit.Model),
+            Transform = FitModifiers.TransformName(parsed.Fit.Model),
             LrVersion = typeof(RegressionPvalue).Assembly.GetName().Version?.ToString(),
             GroupId = groupId,
             Status = StatusOf(regression),
@@ -29,7 +29,7 @@ public static class FitRecordFactory
             NRaw = nRaw,
             N = (int)regression.N,
             NExcluded = Math.Max(0, nRaw - (int)regression.N),
-            Parameters = ParametersOf(parsed.Fit, regression),
+            Parameters = ParametersOf(parsed.Fit.Model, regression),
             Linearized = new FitLinearized
             {
                 Slope = Finite(regression.Slope),

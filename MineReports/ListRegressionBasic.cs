@@ -50,16 +50,16 @@ namespace MineReports
             return string.Format(
                 RowFormat,
                 regressionName,
-                setName + "-" + dust.Regression.N,
+                setName + "-" + dust.N,
                 FormatNumber(moeX.Mean, 3),
                 FormatNumber(moeX.MarginOfError, 3),
                 FormatNumber(moeY.Mean, 3),
                 FormatNumber(moeY.MarginOfError, 3),
-                FormatNumber(dust.Regression.Slope, 4),
+                FormatNumber(dust.Slope, 4),
                 FormatNumber(dust.Regression.ConfidenceIntervalPlus().StandardError, 4),
                 FormatNumber(dust.Regression.StdDevX, 4),
                 FormatNumber(dust.Regression.StdDevY, 4),
-                FormatNumber(dust.Regression.PValue, 9));
+                FormatNumber(dust.PValue, 9));
         }
 
         private static string FormatNumber(double value, int precision)

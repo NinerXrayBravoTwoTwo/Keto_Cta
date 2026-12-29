@@ -114,6 +114,24 @@ public static class SetRules
     public static bool IsOmega(Subject subject) =>
         subject.MemberSet is LeafSetName.Zeta or LeafSetName.Gamma or LeafSetName.Theta or LeafSetName.Eta;
 
+    /// <summary>
+    /// Analysis sets emitted for one title, in the historical GoldDust order.
+    /// <see cref="SetName"/> numeric order is Omega, Zeta, Gamma, Theta, Eta,
+    /// Alpha, Beta, BetaUZeta, which is not the emission order. Ignore is a
+    /// leaf, not a <see cref="SetName"/>, and is never listed here.
+    /// </summary>
+    public static readonly SetName[] AnalysisSets =
+    [
+        SetName.Omega,
+        SetName.Alpha,
+        SetName.Zeta,
+        SetName.Beta,
+        SetName.Gamma,
+        SetName.Theta,
+        SetName.Eta,
+        SetName.BetaUZeta,
+    ];
+
     public static Subject[] Members(SetName setName, IEnumerable<Subject> subjects) => setName switch
     {
         SetName.Omega => subjects.Where(e => e.MemberSet is LeafSetName.Zeta or LeafSetName.Gamma or LeafSetName.Theta or LeafSetName.Eta).ToArray(),

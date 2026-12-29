@@ -300,15 +300,15 @@ public sealed class BackgroundMinerSession : IDisposable
 
     private static DustView ToView(Dust dust)
     {
-        var p = dust.Regression.PValue;
+        var p = dust.PValue;
         double? finiteP = double.IsFinite(p) ? p : null;
         double? score = finiteP is > 0 and <= 1 ? -Math.Log10(finiteP.Value) : null;
         return new DustView(
             dust.RegressionName,
             dust.SetName.ToString(),
-            (int)dust.Regression.N,
-            double.IsFinite(dust.Regression.Slope) ? dust.Regression.Slope : null,
-            double.IsFinite(dust.Regression.RSquared) ? dust.Regression.RSquared : null,
+            (int)dust.N,
+            double.IsFinite(dust.Slope) ? dust.Slope : null,
+            double.IsFinite(dust.RSquared) ? dust.RSquared : null,
             finiteP,
             score);
     }

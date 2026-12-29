@@ -16,7 +16,7 @@ public class TitleModifierTests
         var parsed = TitleLanguage.Parse(source);
         Assert.Equal(canonical, parsed.CanonicalTitle);
         Assert.Equal("Ncpv1 vs. Cac1", parsed.CanonicalBaseTitle);
-        Assert.Equal(fit, parsed.Fit);
+        Assert.Equal(fit, parsed.Fit.Model);
         Assert.Equal(canonical, TitleLanguage.Canonical(parsed.CanonicalTitle));
     }
 
@@ -55,7 +55,7 @@ public class TitleModifierTests
     public void LogFitAllowsLnOnTheDependentSide()
     {
         var parsed = TitleLanguage.Parse("Ln(Ncpv1) vs. Cac1 | fit=log");
-        Assert.Equal(FitModel.Log, parsed.Fit);
+        Assert.Equal(FitModel.Log, parsed.Fit.Model);
         Assert.Equal("Ln(Ncpv1) vs. Cac1 | fit=log", parsed.CanonicalTitle);
     }
 }

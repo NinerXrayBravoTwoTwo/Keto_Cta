@@ -240,7 +240,7 @@ public static class StackedSeries
         FitModel? shared = null;
         foreach (var level in request.Levels)
         {
-            var fit = TitleLanguage.Parse(level.Title).Fit;
+            var fit = TitleLanguage.Parse(level.Title).Fit.Model;
             if (shared is null)
                 shared = fit;
             else if (shared != fit)

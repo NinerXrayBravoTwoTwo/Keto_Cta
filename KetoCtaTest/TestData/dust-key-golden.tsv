@@ -1,0 +1,154 @@
+set	title	key
+GoldDustOrder	Cac1 vs. Cac0	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Cac1 vs. Cac0	b894c986-3cfb-2699-c352-d99aff3b8d29
+Alpha	Cac1 vs. Cac0	ae0231c4-f86d-e5bb-1d46-7165b019d2cd
+Zeta	Cac1 vs. Cac0	3ac2b367-4e3d-877f-9af6-829de6f7c317
+Beta	Cac1 vs. Cac0	c9165dc4-18bd-f3be-9fcc-0be700f2a62e
+Gamma	Cac1 vs. Cac0	40769b48-d689-49d7-2425-85260723f9de
+Theta	Cac1 vs. Cac0	dcf293df-718a-56b4-690d-05bf7d5f18db
+Eta	Cac1 vs. Cac0	69903ed1-39d6-389f-8e8c-b965004e90de
+BetaUZeta	Cac1 vs. Cac0	fc7a0881-04d2-f719-ac64-2890a19c5c19
+GoldDustOrder	Ncpv1 vs. Cac1	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Ncpv1 vs. Cac1	08e76088-b5f5-2d41-366b-f309c52c0805
+Alpha	Ncpv1 vs. Cac1	ed65d410-1461-9fa4-21ca-86aa20c60e9b
+Zeta	Ncpv1 vs. Cac1	09de4d48-1d9c-62b3-a4ce-ce41634e296b
+Beta	Ncpv1 vs. Cac1	5cbfdac3-2ecd-063c-7f4c-cc40df7338b7
+Gamma	Ncpv1 vs. Cac1	7b364410-dc67-97d3-32b2-8f0495ef0039
+Theta	Ncpv1 vs. Cac1	2245dcee-4ad9-e890-68df-b2ed268cdbff
+Eta	Ncpv1 vs. Cac1	cea92407-efa6-b2a0-c75a-a1a24de195c0
+BetaUZeta	Ncpv1 vs. Cac1	67827305-0200-f777-2fc5-e2d2ef189327
+GoldDustOrder	Tps0 vs. Tps1 - Tps0	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Tps0 vs. Tps1 - Tps0	87fbc16b-2583-8407-e7be-db17c645cad5
+Alpha	Tps0 vs. Tps1 - Tps0	70e80418-6f70-6736-ce9e-5e7c84779a48
+Zeta	Tps0 vs. Tps1 - Tps0	f9e275f0-6a47-70ab-2517-6c11ee2d5da8
+Beta	Tps0 vs. Tps1 - Tps0	da4f374a-ea24-bb21-6c55-263472fd887c
+Gamma	Tps0 vs. Tps1 - Tps0	fc13f8fe-6669-19b4-5d82-e483c353453b
+Theta	Tps0 vs. Tps1 - Tps0	b0e036ed-8207-3b49-a43b-885ac4608ad4
+Eta	Tps0 vs. Tps1 - Tps0	aeac6915-109f-68d7-7dfe-774e3bd7b2ee
+BetaUZeta	Tps0 vs. Tps1 - Tps0	e436531f-40d8-f84e-471e-88a65433ae70
+GoldDustOrder	Ln(Ncpv1) vs. Ln(Cac0)	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Ln(Ncpv1) vs. Ln(Cac0)	08527b59-bcdd-13f1-f88e-23c79871d8ef
+Alpha	Ln(Ncpv1) vs. Ln(Cac0)	38986bc3-7c10-0d32-5bb4-76a0f69a636e
+Zeta	Ln(Ncpv1) vs. Ln(Cac0)	372b64ad-6f51-be64-cbeb-c956ae87503a
+Beta	Ln(Ncpv1) vs. Ln(Cac0)	98ecaddb-ddf2-d132-7772-379264d59cd1
+Gamma	Ln(Ncpv1) vs. Ln(Cac0)	c09eed43-7afa-54e7-aae3-178c115beb66
+Theta	Ln(Ncpv1) vs. Ln(Cac0)	651755c5-f2f9-5814-94ce-101d606ce24e
+Eta	Ln(Ncpv1) vs. Ln(Cac0)	6636e6c0-4778-f1a2-cf84-11e0f416829e
+BetaUZeta	Ln(Ncpv1) vs. Ln(Cac0)	3134fb07-a8f3-e844-8703-130e96ba2e89
+GoldDustOrder	Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)	637639c3-eb1f-b467-a6bf-a965b3fdf1e5
+Alpha	Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)	8c7d9106-c350-3593-aa53-f502672b6532
+Zeta	Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)	a32c0cf7-fa8e-4934-00e4-391174b28222
+Beta	Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)	b211135d-5322-65c3-8567-a4620141e68a
+Gamma	Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)	060069d8-a963-27b5-24b8-a3e359de1375
+Theta	Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)	1ea99153-82f0-0828-f766-e8379fe78b28
+Eta	Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)	b8e119ba-949e-bef0-9ae9-9f70d79663a6
+BetaUZeta	Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)	a413997e-eaf7-dc31-d565-b536b3c2e908
+GoldDustOrder	Ln(Cac1) vs. Cac0 | fit=log	Omega,Alpha,Zeta,Beta,Theta,Eta,BetaUZeta
+Omega	Ln(Cac1) vs. Cac0 | fit=log	b2ea038b-fe3d-65ef-501f-6053c70e8c55
+Alpha	Ln(Cac1) vs. Cac0 | fit=log	1701ff11-e370-be44-84d0-bd72ebc3410b
+Zeta	Ln(Cac1) vs. Cac0 | fit=log	8b080a1f-771e-20f6-fea9-4ad9a471bca0
+Beta	Ln(Cac1) vs. Cac0 | fit=log	01ab3795-330f-2ab4-13ec-a5dacb3f9047
+Gamma	Ln(Cac1) vs. Cac0 | fit=log	
+Theta	Ln(Cac1) vs. Cac0 | fit=log	633a02ea-a9ff-7889-e85d-bfc69457455a
+Eta	Ln(Cac1) vs. Cac0 | fit=log	db12453a-c207-5713-c977-a2230ae38f78
+BetaUZeta	Ln(Cac1) vs. Cac0 | fit=log	94038c37-1556-8126-eeb3-ebf3aa775831
+GoldDustOrder	Ncpv1 - Ncpv0 vs. RankD	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Ncpv1 - Ncpv0 vs. RankD	5cbc2e9d-89ab-35bf-53de-fc577421259a
+Alpha	Ncpv1 - Ncpv0 vs. RankD	aced2cfe-d92d-ca93-d04f-86d1dcfa4ba3
+Zeta	Ncpv1 - Ncpv0 vs. RankD	8a228255-2586-4796-9cc8-18e95a262b2e
+Beta	Ncpv1 - Ncpv0 vs. RankD	6bd37d72-bec4-9ea3-a8f1-a37e20dfe056
+Gamma	Ncpv1 - Ncpv0 vs. RankD	7ddb7c1e-aaa7-365e-cd83-9c7f1894124c
+Theta	Ncpv1 - Ncpv0 vs. RankD	8d78d1e8-d36f-b62e-b337-9aa895b61283
+Eta	Ncpv1 - Ncpv0 vs. RankD	2b71a00d-6186-1d87-840d-528ae3749766
+BetaUZeta	Ncpv1 - Ncpv0 vs. RankD	0dfde585-729a-dfbb-de38-8473aad42764
+GoldDustOrder	Cac1 - Cac0 vs. RankA	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Cac1 - Cac0 vs. RankA	01164018-9f28-b895-eb7e-ec1ccbff6374
+Alpha	Cac1 - Cac0 vs. RankA	d92372aa-2a21-dbd6-4b7e-1f5267b3051a
+Zeta	Cac1 - Cac0 vs. RankA	55c84ece-581c-c067-a127-94cf50dcd687
+Beta	Cac1 - Cac0 vs. RankA	7e141635-4e8f-5844-f678-e387575c8c99
+Gamma	Cac1 - Cac0 vs. RankA	555c059c-7c61-9e62-4407-c0cb37ff971c
+Theta	Cac1 - Cac0 vs. RankA	dd02cd14-3b41-4af1-2533-aaf087fc30e0
+Eta	Cac1 - Cac0 vs. RankA	8251f8aa-60e5-4e5c-3ec1-2972ae615a95
+BetaUZeta	Cac1 - Cac0 vs. RankA	f8f38862-21e0-ad04-917a-febd0f204d93
+GoldDustOrder	RankD vs. Ncpv1 - Ncpv0	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	RankD vs. Ncpv1 - Ncpv0	6bc38f05-d056-6490-3394-8de84a53abbc
+Alpha	RankD vs. Ncpv1 - Ncpv0	dc3d373d-0da8-5f29-8ee6-ce841f00ec25
+Zeta	RankD vs. Ncpv1 - Ncpv0	7f2b13f3-04f4-37e7-a9e6-28ef7e461e6e
+Beta	RankD vs. Ncpv1 - Ncpv0	399d80c8-cda9-c03c-10c1-4c9311980ade
+Gamma	RankD vs. Ncpv1 - Ncpv0	c1acf7ed-2b52-3c8c-1a44-aecac2ae25e2
+Theta	RankD vs. Ncpv1 - Ncpv0	e9ded650-b6d0-a205-f088-3abcdb40bf38
+Eta	RankD vs. Ncpv1 - Ncpv0	7e5db20f-ee6c-4b28-2479-938b66baee73
+BetaUZeta	RankD vs. Ncpv1 - Ncpv0	36f3b4ee-53fa-fe98-94b2-d8c6b01a494b
+GoldDustOrder	Cac0 vs. RankA	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Cac0 vs. RankA	5d58f99d-87e0-188c-0f45-ed5ef04080af
+Alpha	Cac0 vs. RankA	67c2d836-d6f9-6272-ed88-704c011e1fd0
+Zeta	Cac0 vs. RankA	167904fb-ddb8-60dd-3913-47702d8ae58f
+Beta	Cac0 vs. RankA	1d0672ea-1ac3-cae9-b628-33a031af8a5c
+Gamma	Cac0 vs. RankA	3300ba01-1dbf-3a3f-1236-cc592e1d3063
+Theta	Cac0 vs. RankA	45d88836-b234-15b7-4f07-e15aabc6356a
+Eta	Cac0 vs. RankA	74d1ffc1-5aee-f0a5-8774-ac60b662146e
+BetaUZeta	Cac0 vs. RankA	29844d5b-f3b4-4cd1-cc0c-5487f89104b9
+GoldDustOrder	Ln(Cac1) vs. RankA	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Ln(Cac1) vs. RankA	05fe2f2c-8749-1516-f132-cb60d1a037fd
+Alpha	Ln(Cac1) vs. RankA	bf2baa32-2f5e-e78d-7451-df08d65e0ec1
+Zeta	Ln(Cac1) vs. RankA	2ee6b330-50eb-2188-46bc-41abca452bff
+Beta	Ln(Cac1) vs. RankA	8557af78-a202-1675-65f4-c848828ee5ad
+Gamma	Ln(Cac1) vs. RankA	22c04c75-ece5-07ba-9160-9bf0284e579f
+Theta	Ln(Cac1) vs. RankA	85bc2a18-1e75-dee1-7197-2b25585e0cea
+Eta	Ln(Cac1) vs. RankA	1e3fb359-43e6-abfd-2ca2-e4b907f52ef9
+BetaUZeta	Ln(Cac1) vs. RankA	da797c74-0e67-3494-aa25-5205c43c870f
+GoldDustOrder	Cac1 vs. Cac0 | fit=exp	Omega,Alpha,Zeta,Beta,Theta,Eta,BetaUZeta
+Omega	Cac1 vs. Cac0 | fit=exp	b2541f2a-cf25-5d60-2953-f1c95358fa8e
+Alpha	Cac1 vs. Cac0 | fit=exp	4381931c-9b84-c50a-ddd3-65426fc4ef04
+Zeta	Cac1 vs. Cac0 | fit=exp	7ec9dfe2-3267-53cb-e928-d5c7f540af85
+Beta	Cac1 vs. Cac0 | fit=exp	a7db372e-1b84-3e91-8def-98176850ccd2
+Gamma	Cac1 vs. Cac0 | fit=exp	
+Theta	Cac1 vs. Cac0 | fit=exp	d80c1fd9-73dc-56df-fcea-9dc53bc63f57
+Eta	Cac1 vs. Cac0 | fit=exp	8c68d163-d600-5327-13b8-85ee17a64683
+BetaUZeta	Cac1 vs. Cac0 | fit=exp	dbb75b84-bdb3-88ac-d297-fd5450a69f9e
+GoldDustOrder	Cac1 vs. Cac0 | fit=log	Omega,Alpha,Zeta,Beta,Theta,Eta,BetaUZeta
+Omega	Cac1 vs. Cac0 | fit=log	5230dc04-618e-6afa-337c-bf24f73f9e3f
+Alpha	Cac1 vs. Cac0 | fit=log	3de43fd7-88c4-6543-5edc-bfc5b555c0c6
+Zeta	Cac1 vs. Cac0 | fit=log	54f545ac-28fa-0be4-c5ba-05e31d85a391
+Beta	Cac1 vs. Cac0 | fit=log	6b2f5e00-cce7-3be4-0ddf-2fae33e10449
+Gamma	Cac1 vs. Cac0 | fit=log	
+Theta	Cac1 vs. Cac0 | fit=log	83dd7bef-c725-00b9-569c-722895395f6a
+Eta	Cac1 vs. Cac0 | fit=log	7e4b11ad-231c-81f7-305c-f515de9fdcb6
+BetaUZeta	Cac1 vs. Cac0 | fit=log	e076cf27-806b-97af-1fb1-26d1e46ec36b
+GoldDustOrder	Cac1 vs. Cac0 | fit=power	Omega,Alpha,Zeta,Beta,Theta,Eta,BetaUZeta
+Omega	Cac1 vs. Cac0 | fit=power	fd0eec67-162a-7ea7-0ff9-cad470d82e05
+Alpha	Cac1 vs. Cac0 | fit=power	30e8558b-fcde-f53f-12a8-ca9f4f4f1ed3
+Zeta	Cac1 vs. Cac0 | fit=power	2d2eddf0-2ac2-8ce2-c275-54bf29b6a06b
+Beta	Cac1 vs. Cac0 | fit=power	d0e9da46-8365-75b7-31a5-5e200c7b1375
+Gamma	Cac1 vs. Cac0 | fit=power	
+Theta	Cac1 vs. Cac0 | fit=power	ce106e64-a558-9836-0c0d-7571d31769a4
+Eta	Cac1 vs. Cac0 | fit=power	bb781087-1cca-41cc-c892-46a68e6e05db
+BetaUZeta	Cac1 vs. Cac0 | fit=power	95a87894-da4b-aa75-4c67-aeebeb8643be
+GoldDustOrder	Ncpv1 vs. Cac1 | fit=exp	Omega,Alpha,Zeta,Beta,Gamma,Theta,Eta,BetaUZeta
+Omega	Ncpv1 vs. Cac1 | fit=exp	3e7f1ba5-880f-308a-81ea-44c8d212d6e7
+Alpha	Ncpv1 vs. Cac1 | fit=exp	a82d7e2d-7800-9f44-e9df-1dcea21daaf7
+Zeta	Ncpv1 vs. Cac1 | fit=exp	77838f47-9c5e-65d4-987e-1ff778a014d9
+Beta	Ncpv1 vs. Cac1 | fit=exp	3dd18577-5daf-a247-d2f9-5d21d7148ef7
+Gamma	Ncpv1 vs. Cac1 | fit=exp	7350db32-944e-653f-89da-9c055ca8b52e
+Theta	Ncpv1 vs. Cac1 | fit=exp	c943fe5e-8e50-e60e-256b-173f997d791c
+Eta	Ncpv1 vs. Cac1 | fit=exp	ca0b1ad2-7a62-706a-b1e0-b88172308a50
+BetaUZeta	Ncpv1 vs. Cac1 | fit=exp	dfae9a87-80ab-5270-4fa1-28f9660ddb19
+GoldDustOrder	Ncpv1 vs. Cac1 | fit=power	Omega,Alpha,Zeta,Beta,Theta,Eta,BetaUZeta
+Omega	Ncpv1 vs. Cac1 | fit=power	9d442f1d-6d2e-06b6-7f15-619058b7b916
+Alpha	Ncpv1 vs. Cac1 | fit=power	67098a1f-d4c5-54e9-913e-0db40acf7f91
+Zeta	Ncpv1 vs. Cac1 | fit=power	86ab9c5b-97ff-3a1c-c6e3-14a766baa921
+Beta	Ncpv1 vs. Cac1 | fit=power	3351620e-7025-dcf0-dbfa-d6c9abe2652c
+Gamma	Ncpv1 vs. Cac1 | fit=power	
+Theta	Ncpv1 vs. Cac1 | fit=power	11e0b19c-2328-41bf-e123-b8abfde44518
+Eta	Ncpv1 vs. Cac1 | fit=power	65bce214-5976-08e3-309f-3316844700bc
+BetaUZeta	Ncpv1 vs. Cac1 | fit=power	d925fd49-5936-0e8c-97f0-f5fed4dd257b
+GoldDustOrder	Ncpv1 vs. Cac1 | fit=log	Omega,Alpha,Zeta,Beta,Theta,Eta,BetaUZeta
+Omega	Ncpv1 vs. Cac1 | fit=log	cd8cbddb-5fda-78cc-6952-078a060eac8f
+Alpha	Ncpv1 vs. Cac1 | fit=log	884ad124-f66a-1ea9-b81d-352850f428bf
+Zeta	Ncpv1 vs. Cac1 | fit=log	c7f69fa2-0f59-ba94-5512-6dcded626087
+Beta	Ncpv1 vs. Cac1 | fit=log	4684891a-90a3-f6c4-e608-5ef4023887a2
+Gamma	Ncpv1 vs. Cac1 | fit=log	
+Theta	Ncpv1 vs. Cac1 | fit=log	799d2123-dcc5-8aac-48cb-4a0b033a5477
+Eta	Ncpv1 vs. Cac1 | fit=log	b62a7d1b-ea18-df6d-5245-c7c9ee846719
+BetaUZeta	Ncpv1 vs. Cac1 | fit=log	01049bb8-ad90-923e-fb81-0ad5a26267b5
