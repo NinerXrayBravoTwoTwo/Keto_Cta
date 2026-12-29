@@ -2,7 +2,7 @@
 
 Status: draft for review. Design only; implementation is Keto_Cta#62.
 
-The transform math (signed and unsigned log offsets, domains, NaN rules, `LogP1`/`ExpM1`, canonical `Name`) is specified once, in the library: [linear-regression-pvalues `docs/design-curve-fit-extension.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/docs/design-curve-fit-extension.md), implemented in `LinearRegression.Pvalues` 2.2.0. This document covers only how Keto_Cta exposes it. Keto_Cta never computes the transforms itself.
+The transform math (signed and unsigned log offsets, domains, NaN rules, `LogP1`/`ExpM1`, canonical `Name`) is specified once, in the library: [linear-regression-pvalues `docs/MATH.md`, "Curve fits"](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/docs/MATH.md#curve-fits-exponential-power-logarithmic), implemented in `LinearRegression.Pvalues` 2.2.0. This document covers only how Keto_Cta exposes it. Keto_Cta never computes the transforms itself.
 
 ## 1. Grammar
 
