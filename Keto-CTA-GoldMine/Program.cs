@@ -13,6 +13,10 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     Args = args,
     ContentRootPath = contentRoot
 });
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals;
+});
 var maxTitles = builder.Configuration.GetValue("Mining:MaxTitles", 20000);
 builder.Services.AddSingleton(sp =>
 {

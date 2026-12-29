@@ -443,7 +443,7 @@ function bandDatasets(item, style, label) {
         datasets.push({
             type: "line",
             label: label + " band",
-            data: item.meanBand.map(row => ({ x: row.x, y: row.upper })),
+            data: item.meanBand.filter(row => Number.isFinite(row.upper)).map(row => ({ x: row.x, y: row.upper })),
             borderWidth: 0,
             pointRadius: 0,
             pointHitRadius: 0,
@@ -455,7 +455,7 @@ function bandDatasets(item, style, label) {
         datasets.push({
             type: "line",
             label: label + " band",
-            data: item.meanBand.map(row => ({ x: row.x, y: row.lower })),
+            data: item.meanBand.filter(row => Number.isFinite(row.lower)).map(row => ({ x: row.x, y: row.lower })),
             borderWidth: 0,
             pointRadius: 0,
             pointHitRadius: 0,
@@ -470,7 +470,7 @@ function dashed(label, band, edge, color) {
     return {
         type: "line",
         label,
-        data: band.map(row => ({ x: row.x, y: row[edge] })),
+        data: band.filter(row => Number.isFinite(row[edge])).map(row => ({ x: row.x, y: row[edge] })),
         borderColor: color,
         borderDash: [6, 4],
         borderWidth: 1.5,
@@ -663,7 +663,7 @@ function ciText(fit, lowerKey, upperKey) {
 
 function fitLine(series) {
     if (series.fitCurve && series.fitCurve.length >= 2)
-        return series.fitCurve.map(point => ({ x: point.x, y: point.fit }));
+        return series.fitCurve.filter(point => Number.isFinite(point.fit)).map(point => ({ x: point.x, y: point.fit }));
     const fit = series.fit;
     if (fit.slope == null || fit.intercept == null || series.points.length < 2) return null;
     const xs = series.points.map(point => point.x);
@@ -680,7 +680,8 @@ function chartTitle(series) {
     const setsLabel = series.map(item => item.set).join(" / ");
     const sameTitle = series.every(item => item.title === series[0].title);
     const heading = sameTitle ? `${series[0].yLabel} vs. ${series[0].xLabel}` : series.map(item => item.title).join("  ·  ");
-    return `${heading} — ${setsLabel}`;
+    const decoration = sameTitle && series[0].decoration ? ` ${series[0].decoration}` : "";
+    return `${heading}${decoration} — ${setsLabel}`;
 }
 
 function axis(title, theme) {

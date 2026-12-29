@@ -287,7 +287,7 @@ function fillLevelStats(result) {
     const headers = ["Level", "Set", "N", "Slope", "Slope SE", slopeCi, "Intercept", "Intercept SE", interceptCi, "R²", "Adjusted R²", "Residual SE (n−2 df)", "RMSE (÷n)", "Slope p", "Intercept p"];
     const body = (result.levels || []).map((level, index) => {
         const row = plottedRows[index] || {};
-        const title = row.title || level.label || ("Level " + (index + 1));
+        const title = (row.title || level.label || ("Level " + (index + 1))) + (level.decoration ? " " + level.decoration : "");
         return [
             titleCell(colorForLevel(index), title),
             textCell(row.set || "—"),
@@ -482,7 +482,7 @@ function buildTraces(result) {
     const leaves = leafById(result);
     (result.levels || []).forEach((level, index) => {
         const color = colorForLevel(index);
-        const name = level.label || ("Level " + (index + 1));
+        const name = (level.label || ("Level " + (index + 1))) + (level.decoration ? " " + level.decoration : "");
         let legend = true;
         const claim = () => {
             const show = legend;
