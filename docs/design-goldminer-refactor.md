@@ -25,7 +25,6 @@ Today 8 production files and 21 test files use `GoldMiner`, and 15 files use `Du
 4. **Stable, immutable `Dust`.**
    - `Dust` is immutable once built; `Regression` and `Key` stop being public mutable fields.
    - `Dust` exposes its own `PValue`, `Slope`, `N` and `RSquared`, the statistics consumers read most, so a library change touches `Dust` instead of every consumer. Less common reads (confidence intervals, data points, curve parameters) stay available through a read-only `Regression`.
-   - Drop the obsolete `[Serializable]` attribute. Nothing serializes `Dust`; that attribute is only used by `BinaryFormatter`, removed in .NET 9, and `System.Text.Json` ignores it.
 5. **Fit metadata in one place.** `ParsedTitle` carries a small `FitSpec` record (model, offset, unsigned) in place of the bare `FitModel`, and only the single-regression evaluator turns it into a library transform. This prepares for Keto_Cta#62 without implementing it.
 6. **No behavior change.** All existing tests and golden files pass without edits, and `Dust.Key` values stay identical so stored runs still match.
 
