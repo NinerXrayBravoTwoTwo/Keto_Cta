@@ -32,6 +32,7 @@ A vs. B | fit=<model> [+a [unsigned]]
 - `a` is parsed with `CultureInfo.InvariantCulture`; decimal and scientific forms (`+1e-3`) are accepted.
 - `+` is written directly before the number (`+0.5`); `+ 0.5` is rejected with a hint.
 - `unsigned` is case-insensitive on input and written lowercase in canonical form.
+- Token order is strict: `fit=<model>`, then `+a`, then `unsigned`. `fit=exp unsigned +0.5`, a repeated `+a` or `unsigned`, and any unknown trailing token are errors.
 - Existing refusals still apply to offset fits: `fit=exp` and `fit=power` reject `Ln(...)` on either side, `fit=log` rejects `Ln(...)` on the regressor, and any non-linear fit rejects `RankA` / `RankD`.
 
 ## 3. Canonical title and keys
@@ -41,7 +42,9 @@ A vs. B | fit=<model> [+a [unsigned]]
 
 ## 4. `FitSpec` to library mapping
 
-`ParsedTitle.Fit` is `FitSpec(Model, Offset, Unsigned)`. Only `RegressionEvaluator` turns it into a library call, always with `OutOfDomainPoints.Drop`.
+`ParsedTitle.Fit` is `FitSpec(Model, Offset, Unsigned)`. One shared mapper turns a `FitSpec` into a library call, always with `OutOfDomainPoints.Drop`. `RegressionEvaluator`, `ScatterSeries` and `StackedSeries` all use it.
+
+Today `ScatterSeries.FitFromPoints` and `StackedSeries` each rebuild the regression from the bare `FitModel` through `FitCurveMap`, bypassing `RegressionEvaluator`. If only the evaluator learned offsets, charts would silently draw offset titles as standard `ln` fits. Replacing those two call sites with the shared mapper is part of #62, and it completes the GoldMiner refactor's "fit metadata in one place" objective. `StackedRegression.Fit` already has a `CurveTransform` overload for the stacked case.
 
 | `FitSpec` | Library call |
 |---|---|
@@ -81,6 +84,8 @@ Decorations are display-only title additions. The base form is the one agreed on
 ## 7. Charts
 
 - Scatter and stacked titles use the decorations in section 5.
+- Stacked agreement: `StackedSeries.SharedFit` compares the whole `FitSpec` (model, offset and unsigned), not just the model. `+0.5` cannot stack with `+1` or with `+0.5 unsigned`, and the error message names the mismatch. The library also refuses a mismatched `CurveTransform.Name`; Keto_Cta checks first so the user gets a readable message.
+- Offset fits draw through `CurveResiduals`, `CurveMeanResponseInterval` and `CurvePredictionInterval`, which the 2.2.0 docs say back-transform through the inverse. This is untested in Keto_Cta until #62 adds the tests below.
 - Back-transformed lines and bands can be `NaN` where unsigned `z < ln(a)`; charts skip those points rather than drawing to zero.
 
 ## Non-goals
@@ -92,4 +97,7 @@ Decorations are display-only title additions. The base form is the one agreed on
 
 - Parser tests for every row in section 2.
 - A few hand-checked points per mode compared against the library's forward and inverse functions.
+- One scatter-series test per mode (signed and unsigned on x, y and both) checking the fitted curve and bands come back in original units, and that unsigned bands are `NaN` where `z < ln(a)`.
+- A stacked-series test that mismatched offsets are refused with the readable message.
+- A test that `ScatterSeries`, `StackedSeries` and `RegressionEvaluator` produce the same regression for the same title and set.
 - Existing tests, golden files and `Dust.Key` goldens unchanged.
