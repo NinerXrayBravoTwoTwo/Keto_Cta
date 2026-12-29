@@ -65,12 +65,109 @@ internal sealed class TitleParser
 
         var value = _current;
         Advance();
+
+        double? offset = null;
+        var unsigned = false;
+        var offsetColumn = 0;
+
+        if (_current.Kind == TokenKind.Minus)
+        {
+            throw new ParseError(
+                "a must not be negative",
+                _current.Column,
+                _current.Text);
+        }
+
+        if (_current.Kind == TokenKind.Identifier &&
+            _current.Text.Equals("unsigned", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ParseError(
+                "unsigned needs +a, for example fit=exp +0.5 unsigned",
+                _current.Column,
+                _current.Text);
+        }
+
+        if (_current.Kind == TokenKind.Plus)
+        {
+            var plus = _current;
+            Advance();
+            offsetColumn = plus.Column;
+            offset = ReadOffsetValue(plus);
+        }
+
+        if (_current.Kind == TokenKind.Plus)
+            throw new ParseError("offset '+a' is given twice", _current.Column, _current.Text);
+
+        if (_current.Kind == TokenKind.Identifier &&
+            _current.Text.Equals("unsigned", StringComparison.OrdinalIgnoreCase))
+        {
+            if (offset is null)
+            {
+                throw new ParseError(
+                    "unsigned needs +a, for example fit=exp +0.5 unsigned",
+                    _current.Column,
+                    _current.Text);
+            }
+
+            unsigned = true;
+            Advance();
+            if (_current.Kind == TokenKind.Identifier &&
+                _current.Text.Equals("unsigned", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ParseError("'unsigned' is given twice", _current.Column, _current.Text);
+            }
+        }
+
+        if (_current.Kind is not (TokenKind.End or TokenKind.Comma))
+        {
+            throw new ParseError(
+                $"unknown trailing token '{_current.Text}' after the fit modifier",
+                _current.Column,
+                _current.Text);
+        }
+
         return new TitleModifier
         {
             RawName = name.Text,
             RawValue = value.Text,
-            Column = name.Column
+            Column = name.Column,
+            Offset = offset,
+            Unsigned = unsigned,
+            OffsetColumn = offsetColumn
         };
+    }
+
+    private double ReadOffsetValue(LexToken plus)
+    {
+        if (_current.Kind == TokenKind.Number)
+        {
+            if (_current.LeadingBlank)
+            {
+                throw new ParseError(
+                    "write the offset with '+' directly before the number, for example +0.5",
+                    plus.Column,
+                    plus.Text);
+            }
+
+            var value = _current.Number;
+            var token = _current;
+            Advance();
+            if (!double.IsFinite(value))
+                throw new ParseError("a must be finite", token.Column, token.Text);
+            return value;
+        }
+
+        if (_current.Kind == TokenKind.Identifier &&
+            (_current.Text.Equals("NaN", StringComparison.OrdinalIgnoreCase) ||
+             _current.Text.Equals("Infinity", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ParseError("a must be finite", _current.Column, _current.Text);
+        }
+
+        throw new ParseError(
+            "expected a finite number after '+', for example +0.5",
+            _current.Kind == TokenKind.End ? plus.Column : _current.Column,
+            _current.Kind == TokenKind.End ? plus.Text : _current.Text);
     }
 
     public TitleSide ParseSide()
