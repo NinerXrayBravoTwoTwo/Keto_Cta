@@ -91,6 +91,7 @@ Decorations are display-only title additions. The base form is the one agreed on
 ## Non-goals
 
 - No GoldMine UI controls for `a` in this round; offsets are reachable through the title language only.
+- No preset (for example `fitstudy`) gains offset variants; offset titles are typed only for now.
 - No new statistics in Keto_Cta.
 
 ## Verification for #62
