@@ -34,7 +34,10 @@ let chart;
 let residualChart;
 let drawn = [];
 let slopeReport = null;
+let logMessage = "";
 let levelParam = new URLSearchParams(location.search).get("level");
+const logAxesEl = document.getElementById("logAxes");
+logAxesEl.checked = logAxesWanted();
 
 syncThemeButton();
 buildRowsFromUrl();
@@ -58,6 +61,11 @@ document.getElementById("showResiduals").addEventListener("change", () => {
 syncPngResiduals();
 document.getElementById("meanBand").addEventListener("change", () => { if (drawn.length) draw(drawn, slopeReport); });
 document.getElementById("predictionBand").addEventListener("change", () => { if (drawn.length) draw(drawn, slopeReport); });
+logAxesEl.addEventListener("change", () => {
+    rememberLogAxes();
+    if (logAxesEl.checked && drawn.length && drawn.some(item => !item.logView)) plot();
+    else if (drawn.length) draw(drawn, slopeReport);
+});
 legendEl.addEventListener("change", () => {
     rememberLegend(legendEl.value);
     if (drawn.length) draw(drawn, slopeReport);
@@ -223,8 +231,10 @@ async function plot() {
     }
     if (levelParam) query.set("level", levelParam);
     query.set("legend", legendPlace().corner);
+    setLogAxesParam(query, logAxesEl.checked);
     history.replaceState(null, "", "scatter.html?" + query.toString());
-    messageEl.textContent = errors.length ? errors.join(" ") : series.map(item => `${item.set}: N=${item.fit.n}`).join(" · ");
+    const summary = errors.length ? errors.join(" ") : series.map(item => `${item.set}: N=${item.fit.n}`).join(" · ");
+    messageEl.textContent = logMessage ? summary + " · " + logMessage : summary;
 }
 
 async function loadSlopes(series) {
@@ -247,6 +257,7 @@ async function loadSlopes(series) {
 async function loadSeries(title, set) {
     const query = new URLSearchParams({ title, set });
     if (levelParam) query.set("level", levelParam);
+    if (logAxesEl.checked) query.set("axes", "log");
     const response = await fetch("/api/scatter?" + query.toString());
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || body.title || response.statusText);
@@ -257,12 +268,15 @@ function draw(series, slopes) {
     drawn = series;
     slopeReport = slopes || null;
     const theme = currentTheme();
+    const logState = currentScatterLog(series);
+    logMessage = logState.message || "";
     const datasets = [];
     series.forEach((item, index) => {
         const style = seriesStyle(series, index);
         const label = seriesLabel(series, item);
-        datasets.push(...bandDatasets(item, style, label));
-        const line = fitLine(item);
+        const view = logState.on ? item.logView : null;
+        datasets.push(...bandDatasets(item, style, label, view));
+        const line = fitLine(item, view);
         if (line) {
             datasets.push({
                 type: "line",
@@ -277,10 +291,17 @@ function draw(series, slopes) {
                 order: 1
             });
         }
+        const points = view ? view.points : item.points;
         datasets.push({
             type: "scatter",
             label,
-            data: item.points.map(point => ({ x: point.x, y: point.y, id: point.id })),
+            data: points.map(point => ({
+                x: point.x,
+                y: point.y,
+                id: point.id,
+                originalX: point.originalX,
+                originalY: point.originalY
+            })),
             backgroundColor: style.fill,
             borderColor: style.ink,
             pointStyle: style.pointStyle,
@@ -321,14 +342,14 @@ function draw(series, slopes) {
                         label(context) {
                             const point = context.raw;
                             if (!point || point.id == null) return context.dataset.label;
-                            return `${point.id}: (${formatNumber(point.x)}, ${formatNumber(point.y)})`;
+                            return `${point.id}: ${tooltipPair(point, formatNumber)}${absoluteNote(logState.on ? series[0].logView : null)}`;
                         }
                     }
                 }
             },
             scales: {
-                x: axis(series[0].xLabel, theme),
-                y: axis(series[0].yLabel, theme)
+                x: logState.on ? applyChartJsLogAxis(axis(series[0].xLabel, theme), logState.xAxis, theme, series[0].xLabel) : axis(series[0].xLabel, theme),
+                y: logState.on ? applyChartJsLogAxis(axis(series[0].yLabel, theme), logState.yAxis, theme, series[0].yLabel) : axis(series[0].yLabel, theme)
             }
         },
         plugins: [backgroundPlugin]
@@ -352,15 +373,23 @@ function drawResiduals(series) {
 
     const theme = currentTheme();
     const place = legendPlace();
+    const logState = currentScatterLog(series);
     const datasets = [];
     let minX = Infinity;
     let maxX = -Infinity;
     series.forEach((item, index) => {
         const style = seriesStyle(series, index);
         const label = seriesLabel(series, item);
-        const data = (item.residuals || [])
+        const rows = logState.on && item.logView ? item.logView.residuals : item.residuals;
+        const data = (rows || [])
             .filter(point => point.standardized != null && Number.isFinite(point.standardized))
-            .map(point => ({ x: point.x, y: point.standardized, id: point.id }));
+            .map(point => ({
+                x: point.x,
+                y: point.standardized,
+                id: point.id,
+                originalX: point.originalX != null ? point.originalX : point.x,
+                originalY: point.standardized
+            }));
         data.forEach(point => {
             minX = Math.min(minX, point.x);
             maxX = Math.max(maxX, point.x);
@@ -419,13 +448,14 @@ function drawResiduals(series) {
                     callbacks: {
                         label(context) {
                             const point = context.raw;
-                            return `${point.id}: (${formatNumber(point.x)}, ${formatNumber(point.y)})`;
+                            const x = point.originalX != null ? point.originalX : point.x;
+                            return `${point.id}: (${formatNumber(x)}, ${formatNumber(point.y)})`;
                         }
                     }
                 }
             },
             scales: {
-                x: axis(series[0].xLabel, theme),
+                x: logState.on ? applyChartJsLogAxis(axis(series[0].xLabel, theme), logState.xAxis, theme, series[0].xLabel) : axis(series[0].xLabel, theme),
                 y: axis("Standardized residual", theme)
             }
         },
@@ -433,17 +463,19 @@ function drawResiduals(series) {
     });
 }
 
-function bandDatasets(item, style, label) {
+function bandDatasets(item, style, label, view) {
     const datasets = [];
-    if (document.getElementById("predictionBand").checked && item.predictionBand) {
-        datasets.push(dashed(label + " prediction", item.predictionBand, "upper", style.ink));
-        datasets.push(dashed(label + " prediction", item.predictionBand, "lower", style.ink));
+    const predictionBand = view ? view.predictionBand : item.predictionBand;
+    const meanBand = view ? view.meanBand : item.meanBand;
+    if (document.getElementById("predictionBand").checked && predictionBand) {
+        datasets.push(dashed(label + " prediction", predictionBand, "upper", style.ink));
+        datasets.push(dashed(label + " prediction", predictionBand, "lower", style.ink));
     }
-    if (document.getElementById("meanBand").checked && item.meanBand) {
+    if (document.getElementById("meanBand").checked && meanBand) {
         datasets.push({
             type: "line",
             label: label + " band",
-            data: item.meanBand.filter(row => Number.isFinite(row.upper)).map(row => ({ x: row.x, y: row.upper })),
+            data: meanBand.filter(row => Number.isFinite(row.upper)).map(row => ({ x: row.x, y: row.upper })),
             borderWidth: 0,
             pointRadius: 0,
             pointHitRadius: 0,
@@ -455,7 +487,7 @@ function bandDatasets(item, style, label) {
         datasets.push({
             type: "line",
             label: label + " band",
-            data: item.meanBand.filter(row => Number.isFinite(row.lower)).map(row => ({ x: row.x, y: row.lower })),
+            data: meanBand.filter(row => Number.isFinite(row.lower)).map(row => ({ x: row.x, y: row.lower })),
             borderWidth: 0,
             pointRadius: 0,
             pointHitRadius: 0,
@@ -661,7 +693,9 @@ function ciText(fit, lowerKey, upperKey) {
     return numberStat({ lower: fit[lowerKey] }, "lower") + " to " + numberStat({ upper: fit[upperKey] }, "upper");
 }
 
-function fitLine(series) {
+function fitLine(series, view) {
+    if (view && view.fitLine && view.fitLine.length >= 2)
+        return view.fitLine.filter(point => Number.isFinite(point.x) && Number.isFinite(point.y)).map(point => ({ x: point.x, y: point.y }));
     if (series.fitCurve && series.fitCurve.length >= 2)
         return series.fitCurve.filter(point => Number.isFinite(point.fit)).map(point => ({ x: point.x, y: point.fit }));
     const fit = series.fit;
@@ -722,8 +756,23 @@ function rememberLegend(value) {
     try { localStorage.setItem("keto-legend", value); } catch (error) { /* private mode */ }
     const query = new URLSearchParams(location.search);
     query.set("legend", value);
+    setLogAxesParam(query, logAxesEl.checked);
     const search = query.toString();
     history.replaceState(null, "", search ? "scatter.html?" + search : "scatter.html");
+}
+
+function rememberLogAxes() {
+    const query = new URLSearchParams(location.search);
+    setLogAxesParam(query, logAxesEl.checked);
+    const search = query.toString();
+    history.replaceState(null, "", search ? "scatter.html?" + search : "scatter.html");
+}
+
+function currentScatterLog(series) {
+    if (!logAxesEl.checked) return { on: false };
+    const merged = mergeLogViews(series.map(item => item.logView), 0.08);
+    if (!merged.usable) return { on: false, message: merged.message };
+    return { on: true, xAxis: merged.xAxis, yAxis: merged.yAxis };
 }
 
 function currentTheme() {

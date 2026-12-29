@@ -107,11 +107,11 @@ app.MapPost("/api/miner/clear", (BackgroundMinerSession miner) =>
 
 app.MapGet("/api/miner/status", (BackgroundMinerSession miner) => Results.Ok(miner.Status()));
 
-app.MapGet("/api/scatter", (string title, string set, double? level, BackgroundMinerSession miner) =>
+app.MapGet("/api/scatter", (string title, string set, double? level, string? axes, string? compactTicks, BackgroundMinerSession miner) =>
 {
     try
     {
-        return Results.Ok(miner.Scatter(title, set, level ?? 0.95));
+        return Results.Ok(miner.Scatter(title, set, level ?? 0.95, LogView.Requested(axes), LogView.CompactTicks(compactTicks)));
     }
     catch (ArgumentException ex)
     {

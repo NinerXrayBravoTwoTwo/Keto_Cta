@@ -41,6 +41,7 @@ const tagB = document.getElementById("tagB");
 const anaglyphEl = document.getElementById("anaglyph");
 const eyeA = document.getElementById("eyeA");
 const eyeB = document.getElementById("eyeB");
+const logAxesEl = document.getElementById("logAxes");
 
 const PRESETS = {
     reset: camera(1.55, 1.35, 0.85, 0, 0, 1),
@@ -85,6 +86,11 @@ pairEl.addEventListener("change", () => { pairTouched = true; });
 
 for (const id of ["showPoints", "showFit", "showMean", "showPrediction"])
     document.getElementById(id).addEventListener("change", () => { if (drawn) draw(drawn); });
+logAxesEl.addEventListener("change", () => {
+    rememberView();
+    if (logAxesEl.checked && drawn && !drawn.logView) plot();
+    else if (drawn) draw(drawn);
+});
 
 stereoEl.addEventListener("change", () => {
     syncStage();
@@ -167,6 +173,7 @@ function applyUrlFlags() {
     const sep = Number(params.get("sep"));
     if (Number.isFinite(sep)) sepEl.value = String(clampSep(sep));
     if (params.has("swap")) swapEl.checked = /^(true|1|yes|on)$/i.test(params.get("swap") || "");
+    logAxesEl.checked = params.get("axes") === "log";
     syncSepLabel();
     syncStage();
 }
@@ -260,6 +267,7 @@ async function plot() {
     query.set("pair", pairEl.checked ? "true" : "false");
     query.set("conf", conf);
     appendViewParams(query);
+    if (logAxesEl.checked) query.set("axes", "log");
     try {
         const response = await fetch("/api/stacked?" + query.toString());
         const body = await response.json();
@@ -268,11 +276,13 @@ async function plot() {
         plottedRows = rows.map(row => ({ title: row.title, set: row.set }));
         draw(body);
         history.replaceState(null, "", "stacked.html?" + query.toString());
-        messageEl.textContent = (body.levels || []).map(level => {
+        const summary = (body.levels || []).map(level => {
             const name = level.label || ("z " + level.z);
             const slope = level.slope == null ? "n/a" : formatNumber(level.slope);
             return `${name}: N=${level.n}, slope=${slope}`;
         }).join(" · ");
+        const logState = currentStackedLog(body);
+        messageEl.textContent = logState.message ? summary + " · " + logState.message : summary;
     } catch (error) {
         messageEl.textContent = error.message;
     }
@@ -478,11 +488,13 @@ function buildTraces(result) {
     const showFit = document.getElementById("showFit").checked;
     const showMean = document.getElementById("showMean").checked;
     const showPrediction = document.getElementById("showPrediction").checked;
+    const logState = currentStackedLog(result);
 
     const leaves = leafById(result);
     (result.levels || []).forEach((level, index) => {
         const color = colorForLevel(index);
         const name = (level.label || ("Level " + (index + 1))) + (level.decoration ? " " + level.decoration : "");
+        const view = logState.on ? stackedLogLevel(result, level) : level;
         let legend = true;
         const claim = () => {
             const show = legend;
@@ -491,7 +503,7 @@ function buildTraces(result) {
         };
 
         if (showPoints) {
-            const points = level.points || [];
+            const points = view.points || [];
             traces.push({
                 type: "scatter3d",
                 mode: "markers",
@@ -501,19 +513,23 @@ function buildTraces(result) {
                 y: points.map(point => point.y),
                 z: points.map(() => level.z),
                 text: points.map(point => [point.id, leafOf(point, leaves)].filter(Boolean).join(" ")),
+                customdata: points.map(point => [
+                    point.originalX != null ? point.originalX : point.x,
+                    point.originalY != null ? point.originalY : point.y
+                ]),
                 marker: { color: points.map(point => colorForLeaf(leafOf(point, leaves))), size: 4 },
-                hovertemplate: "%{text}<br>x=%{x:.4f}<br>y=%{y:.4f}<br>z=%{z}<extra>" + name + "</extra>"
+                hovertemplate: "%{text}<br>x=%{customdata[0]:.4f}<br>y=%{customdata[1]:.4f}<br>z=%{z}<extra>" + name + "</extra>"
             });
         }
         if (showFit)
-            pushLine(traces, level, color, name, point => point.yHat, 6, 1, 0.22, claim);
+            pushLine(traces, view, color, name, point => point.yHat, 6, 1, 0.22, claim);
         if (showMean) {
-            pushLine(traces, level, color, name + " mean", point => point.meanLower, 4, 0.55, 0.12, claim);
-            pushLine(traces, level, color, name + " mean", point => point.meanUpper, 4, 0.55, 0.12, () => false);
+            pushLine(traces, view, color, name + " mean", point => point.meanLower, 4, 0.55, 0.12, claim);
+            pushLine(traces, view, color, name + " mean", point => point.meanUpper, 4, 0.55, 0.12, () => false);
         }
         if (showPrediction) {
-            pushLine(traces, level, color, name + " prediction", point => point.predictionLower, 2, 0.85, 0.16, claim);
-            pushLine(traces, level, color, name + " prediction", point => point.predictionUpper, 2, 0.85, 0.16, () => false);
+            pushLine(traces, view, color, name + " prediction", point => point.predictionLower, 2, 0.85, 0.16, claim);
+            pushLine(traces, view, color, name + " prediction", point => point.predictionUpper, 2, 0.85, 0.16, () => false);
         }
         if (legend) {
             traces.push({
@@ -546,8 +562,8 @@ function layoutFor(theme, cam, anaglyph) {
         legend: { font: { color: ink }, bgcolor: "rgba(0,0,0,0)" },
         scene: {
             bgcolor: panel,
-            xaxis: axis(axes.xLabel || "x", sceneTheme),
-            yaxis: axis(axes.yLabel || "y", sceneTheme),
+            xaxis: stackedAxis(axes.xLabel || "x", sceneTheme, "x"),
+            yaxis: stackedAxis(axes.yLabel || "y", sceneTheme, "y"),
             zaxis: { ...axis(axes.zLabel || "level", sceneTheme), autorange: "reversed" },
             aspectmode: "cube",
             camera: cloneCamera(cam)
@@ -734,6 +750,33 @@ function appendViewParams(query) {
     query.set("stereo", stereoMode());
     query.set("sep", separation().toFixed(1));
     query.set("swap", swapEl.checked ? "true" : "false");
+    setLogAxesParam(query, logAxesEl.checked);
+}
+
+function currentStackedLog(result) {
+    if (!logAxesEl.checked) return { on: false };
+    if (!logViewUsable(result.logView)) {
+        return {
+            on: false,
+            message: (result.logView && result.logView.message)
+                || "Nothing on this chart uses a log transform, so the default axes are shown."
+        };
+    }
+    return { on: true, xAxis: result.logView.xAxis, yAxis: result.logView.yAxis };
+}
+
+function stackedLogLevel(result, level) {
+    const found = ((result.logView && result.logView.levels) || []).find(item => item.z === level.z);
+    if (!found) return level;
+    return { ...level, points: found.points, line: found.line };
+}
+
+function stackedAxis(title, theme, which) {
+    const base = axis(title, theme);
+    const logState = drawn ? currentStackedLog(drawn) : { on: false };
+    if (!logState.on) return base;
+    const logAxis = which === "x" ? logState.xAxis : logState.yAxis;
+    return applyPlotlyLogAxis(base, logAxis, title);
 }
 
 function rememberView() {

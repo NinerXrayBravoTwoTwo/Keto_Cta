@@ -123,6 +123,7 @@
                 <label class="check"><input id="showFit" type="checkbox" checked> Fitted lines</label>
                 <label class="check"><input id="showMean" type="checkbox" checked> Mean band</label>
                 <label class="check"><input id="showPrediction" type="checkbox"> Prediction band</label>
+                <label class="check"><input id="logAxes" type="checkbox"> Log scale axes</label>
             </div>
             <div class="actions">
                 <label>Stereo
@@ -153,7 +154,8 @@
             <p class="hint">A null number from the library is shown as NaN. An em dash means that field was not in the JSON.</p>
         </section>
     </main>
-    <script src="fit-stats.js"></script>
-    <script src="stacked.js"></script>
+    <script src="fit-stats.js?v=log-axes"></script>
+    <script src="log-axes.js?v=log-axes"></script>
+    <script src="stacked.js?v=log-axes"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ public static class StackedSeries
 {
     public sealed record LevelSpec(int Index, string Title, string Set, string? Label, double? Z);
 
-    public sealed record Request(IReadOnlyList<LevelSpec> Levels, bool Pair, double Confidence);
+    public sealed record Request(IReadOnlyList<LevelSpec> Levels, bool Pair, double Confidence, bool LogAxes = false, bool CompactTicks = false);
 
     public static Request Parse(IReadOnlyDictionary<string, string?> query)
     {
@@ -88,7 +88,9 @@ public static class StackedSeries
         if (!double.IsFinite(confidence) || confidence <= 0 || confidence >= 1)
             throw new ArgumentException("Confidence level must be between 0 and 1.");
 
-        return new Request(levels, pair, confidence);
+        lookup.TryGetValue("axes", out var axes);
+        lookup.TryGetValue("compactTicks", out var compactTicks);
+        return new Request(levels, pair, confidence, LogView.Requested(axes), LogView.CompactTicks(compactTicks));
     }
 
     public static string Build(GoldMiner miner, Request request)
@@ -164,7 +166,10 @@ public static class StackedSeries
         var json = AddDecorations(result.ToJson(), request);
         if (!request.Pair)
             json = ClearPairing(json);
-        return LeafMembership.AnnotatePoints(json, LeafMembership.ById(miner.Elements));
+        json = LeafMembership.AnnotatePoints(json, LeafMembership.ById(miner.Elements));
+        if (!request.LogAxes)
+            return json;
+        return LogView.Attach(json, LogView.ForStacked(result, request.Levels, request.Confidence, request.Pair, request.CompactTicks));
     }
 
     /// <summary>
