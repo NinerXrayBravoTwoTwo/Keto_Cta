@@ -14,7 +14,7 @@ namespace DataMiner;
 /// </summary>
 public class Dust
 {
-    public Dust(SetName set, string title, RegressionPvalue regression, RankKind depToken, RankKind regToken)
+    public Dust(SetName set, string title, RegressionPvalue regression, RankKind depToken, RankKind regToken, string? keyTitle = null)
     {
         SetName = set;
         RegressionName = title;
@@ -28,7 +28,9 @@ public class Dust
             throw;
         }
 
-        var hashMe = $"{RegressionName}{SetName}{regression.RSquared:F7}".ToLower(); // lowercase for uniqueness, R^2 less math overhead
+        // keyTitle lets offset titles hash their canonical form (+0.50 and +0.5 are one dust);
+        // titles without an offset hash as typed, so existing keys do not change.
+        var hashMe = $"{keyTitle ?? RegressionName}{SetName}{regression.RSquared:F7}".ToLower(); // lowercase for uniqueness, R^2 less math overhead
         Key = GenerateGuidMd5(Regex.Replace(hashMe, @"\s*", string.Empty)); // Remove whitespace
         DepToken = depToken;
         RegToken = regToken;

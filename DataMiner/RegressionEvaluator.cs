@@ -72,7 +72,10 @@ public sealed class RegressionEvaluator
             !double.IsInfinity(t.x) && !double.IsInfinity(t.y)).ToList();
         var regression = FitRegression(finite, selector.Compiled.Parsed.Fit);
 
-        return regression.DataPointsCount() < 3 ? null : new Dust(setName, chartTitle, regression, selector.DependentRank, selector.RegressorRank);
+        var parsed = selector.Compiled.Parsed;
+        var keyTitle = parsed.Fit.Offset is null ? null : parsed.CanonicalTitle;
+
+        return regression.DataPointsCount() < 3 ? null : new Dust(setName, chartTitle, regression, selector.DependentRank, selector.RegressorRank, keyTitle);
     }
 
     public void ClearCache() => _selectorCache.Clear();
