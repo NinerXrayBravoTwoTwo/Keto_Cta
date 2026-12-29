@@ -111,6 +111,25 @@ clearButton.addEventListener("click", async () => {
     }
 });
 
+// Header checkbox: checked selects every set, unchecked selects none.
+// It shows a dash (indeterminate) when only some sets are selected.
+const allSetsEl = document.getElementById("allSets");
+allSetsEl.addEventListener("change", () => {
+    selected = allSetsEl.checked ? new Set(allSetNames()) : new Set();
+    refreshDusts();
+});
+
+function allSetNames() {
+    return [...new Set([...setNames, ...sets.map(set => set.name)])];
+}
+
+function syncAllSets() {
+    const names = allSetNames();
+    const count = names.filter(name => selected.has(name)).length;
+    allSetsEl.checked = count === names.length;
+    allSetsEl.indeterminate = count > 0 && count < names.length;
+}
+
 for (const id of ["search", "limit", "maxP"]) {
     document.getElementById(id).addEventListener("change", () => refreshDusts());
 }
@@ -210,6 +229,7 @@ function paintSets() {
         tr.append(cell(String(set.overflow)), cell(String(set.perfect)), cell(String(set.invalid)));
         return tr;
     }));
+    syncAllSets();
 }
 
 function drawHistogram(active) {
