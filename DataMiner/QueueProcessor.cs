@@ -180,7 +180,7 @@ public class GoldDustProcessor : QueueProcessor<Dust, GoldDustProcessor.Processe
         {
             error = $"Key {input.Key} already exists in DustDictionary";
         }
-        return new ProcessedDust(input, input.IsInteresting ? error : $"Skipped p-value: {input.Regression.PValue}");
+        return new ProcessedDust(input, input.IsInteresting ? error : $"Skipped p-value: {input.PValue}");
     }
 
     protected override string GetCsvHeader() => "Input,Timestamp,Comment,Processed";

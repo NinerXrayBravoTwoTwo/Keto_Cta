@@ -25,11 +25,11 @@ public class DustRegressionList(RegressionReport reportType)
         return ReportType switch
         {
             //RegressionReport.StandardError => dusts.OrderBy( d => d.Regression.ConfidenceIntervalPlus().StandardError),
-            RegressionReport.PValue => dusts.OrderByDescending(d => d.Regression.PValue),
+            RegressionReport.PValue => dusts.OrderByDescending(d => d.PValue),
             RegressionReport.ConfInterval => dusts
                 .OrderByDescending(d => d.Regression.ConfidenceIntervalPlus().StandardError)
-                .ThenByDescending(d => d.Regression.PValue),
-            _ => dusts.OrderByDescending(d => d.Regression.PValue) // Default
+                .ThenByDescending(d => d.PValue),
+            _ => dusts.OrderByDescending(d => d.PValue) // Default
         };
     }
 
@@ -38,7 +38,7 @@ public class DustRegressionList(RegressionReport reportType)
         if (dusts == null) return [];
 
         var orderedDusts = ApplySorting(
-            dusts.Where(d => !double.IsNaN(d.Regression.PValue)));
+            dusts.Where(d => !double.IsNaN(d.PValue)));
 
         return Report.ReportBuffer(orderedDusts).ToArray();
     }
@@ -48,7 +48,7 @@ public class DustRegressionList(RegressionReport reportType)
         if (dusts == null) return [];
 
         var orderedDusts = ApplySorting(
-            dusts.Where(d => !double.IsNaN(d.Regression.PValue)))
+            dusts.Where(d => !double.IsNaN(d.PValue)))
             .TakeLast(limit);
 
         return Report.ReportBuffer(orderedDusts).ToArray();
@@ -60,7 +60,7 @@ public class DustRegressionList(RegressionReport reportType)
 
         var orderedDusts = ApplySorting(
             dusts.Where(d =>
-                (!double.IsNaN(d.Regression.PValue) || !notNaN)
+                (!double.IsNaN(d.PValue) || !notNaN)
                 && IsTokenMatch(d.DepToken, d.RegToken, depToken, regToken)))
             .TakeLast(limit);
 
@@ -78,7 +78,7 @@ public class DustRegressionList(RegressionReport reportType)
 
         var filteredDusts = dusts
             .Where(d =>
-                (!double.IsNaN(d.Regression.PValue) || !notNaN)
+                (!double.IsNaN(d.PValue) || !notNaN)
                 && IsTokenMatch(d.DepToken, d.RegToken, depToken, regToken)
                 && (matchName == null || IsFilterMatch(d.RegressionName, matchName))
                 && IsSetNameMatch(d.SetName, setNames));

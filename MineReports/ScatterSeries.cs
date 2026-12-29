@@ -40,7 +40,7 @@ public static class ScatterSeries
             throw new ArgumentException($"No regression for '{chartTitle}' in {set}. The title needs the form 'Y vs. X' and at least 3 finite points.");
 
         var regression = dust.Regression;
-        var fitModel = TitleLanguage.Parse(chartTitle).Fit;
+        var fitModel = TitleLanguage.Parse(chartTitle).Fit.Model;
         var ids = regression.IdPoints.ToArray();
         var points = PlotPoints(regression, ids);
         var labels = AxisLabels(chartTitle);
@@ -97,7 +97,7 @@ public static class ScatterSeries
         var plotted = series.Select(item => Build(miner, item.Title, item.Set, level)).ToArray();
         RequireSameModel(plotted.Select(item => item.Title));
         var fits = plotted
-            .Select(item => FitFromPoints(item.Points, TitleLanguage.Parse(item.Title).Fit))
+            .Select(item => FitFromPoints(item.Points, TitleLanguage.Parse(item.Title).Fit.Model))
             .ToArray();
         var compared = SlopeComparisons.CompareSlopes(fits, level);
         return ToReport(compared, plotted.Select(item => (item.Title, item.Set)).ToArray(), level);
@@ -230,7 +230,7 @@ public static class ScatterSeries
         FitModel? shared = null;
         foreach (var title in titles)
         {
-            var fit = TitleLanguage.Parse(title).Fit;
+            var fit = TitleLanguage.Parse(title).Fit.Model;
             if (shared is null)
                 shared = fit;
             else if (shared != fit)

@@ -35,8 +35,8 @@ public class DustsPvalueHistogram
 
         foreach (var dust in dusts)
         {
-            dataPoints[dust.SetName].Add((dust.Regression.PValue, dust.Regression.StdDevX));
-            var bucket = (int)(double.IsNaN(dust.Regression.PValue) ? 6 : dust.Regression.PValue * 5);
+            dataPoints[dust.SetName].Add((dust.PValue, dust.Regression.StdDevX));
+            var bucket = (int)(double.IsNaN(dust.PValue) ? 6 : dust.PValue * 5);
             histograms[dust.SetName][Math.Min(bucket, 5)]++; // Clamp to 5 for NaN bin
         }
 

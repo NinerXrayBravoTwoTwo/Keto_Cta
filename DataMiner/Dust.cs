@@ -7,6 +7,11 @@ using System.Text.RegularExpressions;
 
 namespace DataMiner;
 
+/// <summary>
+/// One regression: one set, one title, one fit. Immutable once built.
+/// Common statistics are exposed here so consumers do not have to reach
+/// through <see cref="Regression"/> for p-value, slope, n, and R².
+/// </summary>
 public class Dust
 {
     public Dust(SetName set, string title, RegressionPvalue regression, RankKind depToken, RankKind regToken)
@@ -29,22 +34,28 @@ public class Dust
         RegToken = regToken;
     }
 
-    public RankKind RegToken { get; private set; }
+    public RankKind RegToken { get; }
 
-    public RankKind DepToken { get; private set; }
+    public RankKind DepToken { get; }
 
     public Dust(SetName set, string title)
     {
         SetName = set;
         RegressionName = title;
         Regression = new RegressionPvalue(); // Initialize with a default value
+        Key = Guid.Empty;
     }
 
-    public readonly SetName SetName;
-    public readonly string RegressionName;
-    public RegressionPvalue Regression;
+    public SetName SetName { get; }
+    public string RegressionName { get; }
+    public RegressionPvalue Regression { get; }
     public bool IsInteresting => Regression is { N: >= 3 };
-    public Guid Key = Guid.Empty;
+    public Guid Key { get; }
+
+    public double PValue => Regression.PValue;
+    public double Slope => Regression.Slope;
+    public double N => Regression.N;
+    public double RSquared => Regression.RSquared;
 
     public static Guid GenerateGuidMd5(string hashMeHarder)
     {
@@ -59,7 +70,7 @@ public class Dust
 
     public override string ToString()
     {
-        return $"{RegressionName},{SetName} {Regression.N},Slope {Regression.Slope:F5}," +
-               $"p-value: {Regression.PValue:F3}";
+        return $"{RegressionName},{SetName} {N},Slope {Slope:F5}," +
+               $"p-value: {PValue:F3}";
     }
 }

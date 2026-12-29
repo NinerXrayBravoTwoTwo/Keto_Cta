@@ -24,11 +24,11 @@ public class ScatterSeriesTests
         var dust = miner.GoldDust(title).Single(item => item.SetName == SetName.Beta);
         var series = ScatterSeries.Build(miner, title, "Beta");
 
-        Assert.Equal(dust.Regression.Slope, series.Fit.Slope);
+        Assert.Equal(dust.Slope, series.Fit.Slope);
         Assert.Equal(dust.Regression.YIntercept, series.Fit.Intercept);
-        Assert.Equal(dust.Regression.RSquared, series.Fit.RSquared);
-        Assert.Equal(dust.Regression.PValue, series.Fit.P);
-        Assert.Equal((int)dust.Regression.N, series.Fit.N);
+        Assert.Equal(dust.RSquared, series.Fit.RSquared);
+        Assert.Equal(dust.PValue, series.Fit.P);
+        Assert.Equal((int)dust.N, series.Fit.N);
         Assert.Equal(dust.Regression.SlopeStandardError, series.Fit.SlopeStandardError);
         Assert.Equal("Ln(Ncpv1)", series.YLabel);
         Assert.Equal("Ln(Cac0)", series.XLabel);
@@ -127,9 +127,9 @@ public class ScatterSeriesTests
         var dust = miner.AuDust(SetName.Zeta, title);
 
         Assert.NotNull(dust);
-        Assert.Equal(dust.Regression.Slope, zeta.Fit.Slope);
-        Assert.Equal(dust.Regression.RSquared, zeta.Fit.RSquared);
-        Assert.Equal(dust.Regression.PValue, zeta.Fit.P);
+        Assert.Equal(dust.Slope, zeta.Fit.Slope);
+        Assert.Equal(dust.RSquared, zeta.Fit.RSquared);
+        Assert.Equal(dust.PValue, zeta.Fit.P);
         Assert.NotEqual(beta.Fit.N, zeta.Fit.N);
     }
 

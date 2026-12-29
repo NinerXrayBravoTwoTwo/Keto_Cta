@@ -144,9 +144,9 @@ while (true)
             var key = dust.RegressionName.ToLower();
             if (names.ContainsKey(key))
             {
-                var pv = double.IsNaN(dust.Regression.PValue)
+                var pv = double.IsNaN(dust.PValue)
                     ? 1
-                    : dust.Regression.PValue;
+                    : dust.PValue;
 
                 var rec = names[key];
                 rec.n += 1;
@@ -156,7 +156,7 @@ while (true)
             }
             else
             {
-                var pValue = double.IsNaN(dust.Regression.PValue) ? 1 : dust.Regression.PValue;
+                var pValue = double.IsNaN(dust.PValue) ? 1 : dust.PValue;
                 names.Add(key, (dust.RegressionName, 1, pValue, pValue, dust.DepToken, dust.RegToken));
             }
         }
@@ -413,11 +413,11 @@ while (true)
             switch (filter.ToLower())
             {
                 case "halflife":
-                    reportRows = goldMiner.HalfLife(result.SetNames);
+                    reportRows = KetoCtaConsoleReports.HalfLife(goldMiner, result.SetNames);
                     break;
 
                 case "growth":
-                    reportRows = goldMiner.PrintKetoCtaTd(result.SetNames);
+                    reportRows = KetoCtaConsoleReports.PrintKetoCtaTd(goldMiner, result.SetNames);
                     break;
             }
 

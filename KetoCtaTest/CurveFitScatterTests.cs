@@ -29,14 +29,14 @@ public class CurveFitScatterTests
             .ToList();
         var library = new RegressionPvalue(points, curve, OutOfDomainPoints.Drop);
 
-        Assert.Equal(library.N, dust!.Regression.N);
+        Assert.Equal(library.N, dust!.N);
         Assert.Equal(library.ExcludedPointCount, dust.Regression.ExcludedPointCount);
-        Assert.Equal(library.Slope, dust.Regression.Slope);
+        Assert.Equal(library.Slope, dust.Slope);
         Assert.Equal(library.YIntercept, dust.Regression.YIntercept);
         Assert.Equal(library.CurveB, dust.Regression.CurveB);
         Assert.Equal(library.CurveM, dust.Regression.CurveM);
-        Assert.Equal(library.PValue, dust.Regression.PValue);
-        Assert.True(dust.Regression.N < points.Count);
+        Assert.Equal(library.PValue, dust.PValue);
+        Assert.True(dust.N < points.Count);
     }
 
     [Fact]
@@ -49,8 +49,8 @@ public class CurveFitScatterTests
         Assert.NotNull(dust);
 
         Assert.Equal("exp", series.Model);
-        Assert.Equal((int)dust!.Regression.N, series.Fit.N);
-        Assert.Equal(dust.Regression.Slope, series.Fit.Slope);
+        Assert.Equal((int)dust!.N, series.Fit.N);
+        Assert.Equal(dust.Slope, series.Fit.Slope);
         Assert.NotNull(series.FitCurve);
         Assert.True(series.FitCurve!.Count >= 2);
 
@@ -70,8 +70,8 @@ public class CurveFitScatterTests
         var linear = miner.AuDust(SetName.Beta, "Ln(Ncpv1) vs. Ln(Cac0) | fit=linear");
         Assert.NotNull(plain);
         Assert.NotNull(linear);
-        Assert.Equal(plain!.Regression.Slope, linear!.Regression.Slope);
-        Assert.Equal(plain.Regression.N, linear.Regression.N);
+        Assert.Equal(plain!.Slope, linear!.Slope);
+        Assert.Equal(plain.N, linear.N);
         Assert.Equal(CurveFit.Linear, linear.Regression.Curve);
     }
 }

@@ -116,7 +116,7 @@ public sealed record ParsedTitle
     public required string CanonicalBaseTitle { get; init; }
     public required string TitleId { get; init; }
     public required string BaseTitleId { get; init; }
-    public FitModel Fit { get; init; } = FitModel.Linear;
+    public FitSpec Fit { get; init; } = FitSpec.Linear;
 
     public bool IsRank => Dependent is RankSide || Regressor is RankSide;
 
