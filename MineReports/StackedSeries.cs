@@ -145,16 +145,23 @@ public static class StackedSeries
             YLabel: yAgree ? sharedY : null,
             ZLabel: "level");
 
-        var curve = FitCurveMap.ToCurveFit(SharedFit(request));
-        var result = curve == CurveFit.Linear
-            ? StackedRegression.Fit(inputs, request.Confidence, axes: axes)
-            : StackedRegression.Fit(
+        var fit = SharedFit(request);
+        var result = fit.Offset is not null
+            ? StackedRegression.Fit(
                 inputs,
+                FitLibrary.Transform(fit),
                 request.Confidence,
                 axes: axes,
-                curve: curve,
-                outOfDomain: OutOfDomainPoints.Drop);
-        var json = result.ToJson();
+                outOfDomain: OutOfDomainPoints.Drop)
+            : FitLibrary.StandardCurve(fit.Model) == CurveFit.Linear
+                ? StackedRegression.Fit(inputs, request.Confidence, axes: axes)
+                : StackedRegression.Fit(
+                    inputs,
+                    request.Confidence,
+                    axes: axes,
+                    curve: FitLibrary.StandardCurve(fit.Model),
+                    outOfDomain: OutOfDomainPoints.Drop);
+        var json = AddDecorations(result.ToJson(), request);
         if (!request.Pair)
             json = ClearPairing(json);
         return LeafMembership.AnnotatePoints(json, LeafMembership.ById(miner.Elements));
@@ -235,20 +242,77 @@ public static class StackedSeries
     public static string FromQuery(GoldMiner miner, IReadOnlyDictionary<string, string?> query) =>
         Build(miner, Parse(query));
 
-    private static FitModel SharedFit(Request request)
+    private static FitSpec SharedFit(Request request)
     {
-        FitModel? shared = null;
+        FitSpec? shared = null;
         foreach (var level in request.Levels)
         {
-            var fit = TitleLanguage.Parse(level.Title).Fit.Model;
+            var fit = TitleLanguage.Parse(level.Title).Fit;
             if (shared is null)
                 shared = fit;
             else if (shared != fit)
                 throw new ArgumentException(
-                    $"Every level must use the same fit model. Level {level.Index} is {FitModifiers.ModelName(fit)}, not {FitModifiers.ModelName(shared.Value)}.");
+                    $"Every level must use the same fit model. Level {level.Index} is {FitModifiers.Describe(fit)}, not {FitModifiers.Describe(shared)}.");
         }
 
-        return shared ?? FitModel.Linear;
+        return shared ?? FitSpec.Linear;
+    }
+
+    /// <summary>
+    /// Adds the C# decoration to each stacked level so the page can show it
+    /// without computing a transform.
+    /// </summary>
+    private static string AddDecorations(string json, Request request)
+    {
+        using var document = JsonDocument.Parse(json);
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        {
+            writer.WriteStartObject();
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                writer.WritePropertyName(property.Name);
+                if (property.NameEquals("levels") && property.Value.ValueKind == JsonValueKind.Array)
+                {
+                    writer.WriteStartArray();
+                    var index = 0;
+                    foreach (var level in property.Value.EnumerateArray())
+                    {
+                        writer.WriteStartObject();
+                        foreach (var field in level.EnumerateObject())
+                        {
+                            writer.WritePropertyName(field.Name);
+                            WriteRaw(field.Value, writer);
+                        }
+
+                        writer.WriteString("decoration", DecorationForLevel(level, request, index));
+                        writer.WriteEndObject();
+                        index++;
+                    }
+
+                    writer.WriteEndArray();
+                }
+                else
+                {
+                    WriteRaw(property.Value, writer);
+                }
+            }
+
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static string DecorationForLevel(JsonElement level, Request request, int index)
+    {
+        LevelSpec? spec = null;
+        if (level.TryGetProperty("z", out var zElement) && zElement.TryGetDouble(out var z))
+            spec = request.Levels.FirstOrDefault(item => (item.Z ?? item.Index) == z);
+        spec ??= index < request.Levels.Count ? request.Levels[index] : null;
+        if (spec is not null && TitleLanguage.TryParse(spec.Title, out var parsed, out _) && parsed is not null)
+            return FitModifiers.Decoration(parsed.Fit);
+        return FitModifiers.Decoration(FitSpec.Linear);
     }
 
     private static bool TryLevelIndex(string key, out int index)
