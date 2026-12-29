@@ -180,11 +180,11 @@ public partial class GoldMiner
     }
 
     /// <summary>
-    ///  
+    /// Generates a <see cref="Dust"/> object for the specified set name and chart title.
     /// </summary>
-    /// <param name="setName"></param>
-    /// <param name="chartTitle"></param>
-    /// <returns></returns>
+    /// <param name="setName">The name of the set for which to generate the <see cref="Dust"/> object.</param>
+    /// <param name="chartTitle">The title of the chart used to generate the <see cref="Dust"/> object.</param>
+    /// <returns>A <see cref="Dust"/> object representing the dust object </returns>
     public Dust? AuDust(SetName setName, string? chartTitle)
     {
         if (chartTitle is null)
@@ -213,7 +213,6 @@ public partial class GoldMiner
                 return null;
             }
         }
-
 
         IEnumerable<(string id, double x, double y)> selectedData;
 
