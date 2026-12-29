@@ -23,6 +23,20 @@ public static class FitLibrary
         return new RegressionPvalue(points, StandardCurve(fit.Model), OutOfDomainPoints.Drop);
     }
 
+    /// <summary>
+    /// Library transform for any fit, including standard curves through
+    /// <see cref="CurveTransform.For(CurveFit)"/>. Linear is the identity.
+    /// </summary>
+    public static CurveTransform Curve(FitSpec fit)
+    {
+        ArgumentNullException.ThrowIfNull(fit);
+        if (fit.Model == FitModel.Linear)
+            return CurveTransform.Linear;
+        if (fit.Offset is not null)
+            return Transform(fit);
+        return CurveTransform.For(StandardCurve(fit.Model));
+    }
+
     public static CurveTransform Transform(FitSpec fit)
     {
         ArgumentNullException.ThrowIfNull(fit);

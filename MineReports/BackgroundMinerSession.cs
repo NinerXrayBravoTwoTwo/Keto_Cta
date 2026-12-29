@@ -62,8 +62,8 @@ public sealed class BackgroundMinerSession : IDisposable
         return rows;
     }
 
-    public ScatterResult Scatter(string title, string setName, double level = 0.95) =>
-        ScatterSeries.Build(_miner, title, setName, level);
+    public ScatterResult Scatter(string title, string setName, double level = 0.95, bool logView = false, bool compactTicks = false) =>
+        ScatterSeries.Build(_miner, title, setName, level, logView, compactTicks);
 
     public ScatterSlopeReport ScatterSlopes(IReadOnlyList<(string Title, string Set)> series, double level = 0.95) =>
         ScatterSeries.Compare(_miner, series, level);

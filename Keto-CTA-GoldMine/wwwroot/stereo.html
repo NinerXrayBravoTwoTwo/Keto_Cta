@@ -82,6 +82,7 @@
                 </label>
                 <label class="check"><input id="swap" type="checkbox"> Swap eyes</label>
                 <label class="check"><input id="band" type="checkbox"> Mean band</label>
+                <label class="check"><input id="logAxes" type="checkbox"> Log scale axes</label>
                 <label>Panel width <input id="width" type="range" min="140" max="520" step="2" value="220"> <span id="widthOut">220 px</span></label>
                 <label>Gap <input id="gap" type="range" min="0" max="120" step="1" value="8"> <span id="gapOut">8 px</span></label>
                 <span id="centers"></span>
@@ -92,7 +93,8 @@
             <p id="statNote" class="hint" hidden>A null number from the library is shown as NaN. An em dash means that field was not in the JSON.</p>
         </section>
     </main>
-    <script src="fit-stats.js"></script>
-    <script src="stereo.js"></script>
+    <script src="fit-stats.js?v=log-axes"></script>
+    <script src="log-axes.js?v=log-axes"></script>
+    <script src="stereo.js?v=log-axes"></script>
 </body>
 </html>

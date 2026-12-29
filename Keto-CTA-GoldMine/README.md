@@ -143,6 +143,8 @@ With two or three series, the same strip shows slope comparisons from `SlopeComp
 
 Under that is a standardized-residuals chart, x against the standardized residual, with a zero line and the same colors as the scatter. **Residuals** shows or hides it. It is on by default.
 
+**Log scale axes** redraws the scatter and the residual chart in the linearized space of the fit, with tick labels in original units. The box is off by default. The page URL records the choice as `axes=log`.
+
 **Legend** moves the chart legend, including the residuals chart. It does not move the statistics. Top left is the default. The other choices are top right, bottom left, and bottom right. The choice is saved in the browser and written into the page URL.
 
 **Light theme** switches the page. **Include residuals in PNG** is on while the residuals chart is shown. **Download PNG** saves the scatter, then the statistics strip, then the slope comparisons when two or three series are plotted, then the residuals chart when that box is included. **Download CSV** saves `id,x,y,set` for every series on the chart.

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using DataMiner;
 using DataMiner.TitleGrammar;
@@ -14,7 +15,7 @@ public static class ScatterSeries
 {
     public const int BandSteps = 50;
 
-    public static ScatterResult Build(GoldMiner miner, string title, string setName, double level = 0.95)
+    public static ScatterResult Build(GoldMiner miner, string title, string setName, double level = 0.95, bool includeLogView = false, bool compactTicks = false)
     {
         ArgumentNullException.ThrowIfNull(miner);
         var chartTitle = (title ?? "").Trim();
@@ -52,7 +53,7 @@ public static class ScatterSeries
         var (meanBand, predictionBand) = Intervals(fromPoints, level);
         var residuals = ResidualRows(points.Select(point => point.Id).ToArray(), fromPoints);
 
-        return new ScatterResult(
+        var result = new ScatterResult(
             chartTitle,
             set.ToString(),
             labels.X,
@@ -81,6 +82,7 @@ public static class ScatterSeries
             FitModifiers.ModelName(fit.Model),
             FitCurve(fromPoints),
             FitModifiers.Decoration(fit));
+        return includeLogView ? result with { LogView = LogView.ForScatter(chartTitle, result, level, compactTicks) } : result;
     }
 
     /// <summary>
@@ -369,4 +371,6 @@ public sealed record ScatterResult(
     IReadOnlyList<ScatterResidual> Residuals,
     string Model = "linear",
     IReadOnlyList<ScatterBandPoint>? FitCurve = null,
-    string Decoration = "(x, y)");
+    string Decoration = "(x, y)",
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    ScatterLogView? LogView = null);

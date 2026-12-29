@@ -20,6 +20,7 @@ const warningsEl = document.getElementById("warnings");
 const viewEl = document.getElementById("view");
 const swapEl = document.getElementById("swap");
 const bandEl = document.getElementById("band");
+const logAxesEl = document.getElementById("logAxes");
 const widthEl = document.getElementById("width");
 const gapEl = document.getElementById("gap");
 const widthOut = document.getElementById("widthOut");
@@ -52,6 +53,11 @@ document.getElementById("form").addEventListener("submit", event => {
 
 for (const el of [viewEl, swapEl, bandEl])
     el.addEventListener("change", () => { remember(); if (drawn) render(drawn); });
+logAxesEl.addEventListener("change", () => {
+    remember();
+    if (logAxesEl.checked && drawn && !drawn.logView) plot();
+    else if (drawn) render(drawn);
+});
 for (const el of [widthEl, gapEl])
     el.addEventListener("input", () => { syncLayoutReadout(); remember(); if (drawn) render(drawn); });
 
@@ -84,6 +90,7 @@ function applyUrl() {
     if (params.get("view") === "cross" || params.get("view") === "parallel") viewEl.value = params.get("view");
     if (params.has("swap")) swapEl.checked = /^(true|1|yes|on)$/i.test(params.get("swap") || "");
     if (params.has("band")) bandEl.checked = /^(true|1|yes|on)$/i.test(params.get("band") || "");
+    logAxesEl.checked = params.get("axes") === "log";
     const width = Number(params.get("width"));
     const gap = Number(params.get("gap"));
     if (Number.isFinite(width)) widthEl.value = String(clamp(width, 140, 520));
@@ -122,6 +129,7 @@ function remember() {
     params.set("width", String(panelWidth()));
     params.set("gap", String(panelGap()));
     params.set("band", bandEl.checked ? "1" : "0");
+    setLogAxesParam(params, logAxesEl.checked);
     history.replaceState(null, "", "stereo.html?" + params.toString());
 }
 
@@ -138,6 +146,10 @@ async function plot() {
         title1, set1: set1El.value, title2, set2: set2El.value,
         pair: "true", conf: confEl.value.trim() || "0.95"
     });
+    if (logAxesEl.checked) {
+        query.set("axes", "log");
+        query.set("compactTicks", "1");
+    }
     try {
         const response = await fetch("/api/stacked?" + query.toString());
         const body = await response.json();
@@ -191,13 +203,19 @@ function render(result) {
     messageEl.textContent = `${paired.length} subjects paired. A is ${yA || "y"} vs ${regressor(titleA) || "x"}; B is ${yB || "y"} vs ${regressor(titleB) || "x"}.`;
 
     const showBand = bandEl.checked;
+    const logState = currentStereoLog(result);
+    const viewA = logState.on ? logLevel(result, levelA) : levelA;
+    const viewB = logState.on ? logLevel(result, levelB) : levelB;
+    const pairedView = logState.on ? (result.logView.displacements || []).filter(row =>
+        row.id && row.x0 != null && row.y0 != null && row.x1 != null && row.y1 != null
+        && Number.isFinite(row.x0) && Number.isFinite(row.y0) && Number.isFinite(row.x1) && Number.isFinite(row.y1)) : paired;
     const xs = [];
     const ys = [];
-    for (const row of paired) {
+    for (const row of pairedView) {
         xs.push(row.x0, row.x1);
         ys.push(row.y0, row.y1);
     }
-    for (const level of [levelA, levelB]) {
+    for (const level of [viewA, viewB]) {
         for (const point of level.line || []) {
             if (Number.isFinite(point.x)) xs.push(point.x);
             if (Number.isFinite(point.yHat)) ys.push(point.yHat);
@@ -205,26 +223,33 @@ function render(result) {
             if (showBand && Number.isFinite(point.meanUpper)) ys.push(point.meanUpper);
         }
     }
-    const xScale = sharedScale(xs);
-    const yScale = sharedScale(ys);
-    const yTitle = yTitleMismatch ? "y" : (yA || "y");
+    const xScale = logState.on && logState.xAxis
+        ? { min: logState.xAxis.min, max: logState.xAxis.max, log: logState.xAxis }
+        : sharedScale(xs);
+    const yScale = logState.on && logState.yAxis
+        ? { min: logState.yAxis.min, max: logState.yAxis.max, log: logState.yAxis }
+        : sharedScale(ys);
+    const yTitle = logState.on && logState.yAxis ? logState.yAxis.title : (yTitleMismatch ? "y" : (yA || "y"));
+    if (logState.message)
+        messageEl.textContent = (messageEl.textContent ? messageEl.textContent + " · " : "") + logState.message;
 
-    let leftEye = { name: "Left eye", level: levelA, title: titleA, xOf: row => row.x0, yOf: row => row.y0 };
-    let rightEye = { name: "Right eye", level: levelB, title: titleB, xOf: row => row.x1, yOf: row => row.y1 };
+    let leftEye = { name: "Left eye", level: levelA, title: titleA, side: 0, xOf: row => row.x0, yOf: row => row.y0 };
+    let rightEye = { name: "Right eye", level: levelB, title: titleB, side: 1, xOf: row => row.x1, yOf: row => row.y1 };
     if (swapEl.checked) {
-        leftEye = { name: "Left eye", level: levelB, title: titleB, xOf: row => row.x1, yOf: row => row.y1 };
-        rightEye = { name: "Right eye", level: levelA, title: titleA, xOf: row => row.x0, yOf: row => row.y0 };
+        leftEye = { name: "Left eye", level: levelB, title: titleB, side: 1, xOf: row => row.x1, yOf: row => row.y1 };
+        rightEye = { name: "Right eye", level: levelA, title: titleA, side: 0, xOf: row => row.x0, yOf: row => row.y0 };
     }
-    const screen = viewEl.value === "cross" ? [rightEye, leftEye] : [leftEye, rightEye];
-
     const leaves = leafById(result);
     paintLegend(paired, leaves);
     const theme = currentTheme();
     const width = panelWidth();
     const height = Math.round(width * 0.92);
     destroyCharts();
-    mount(plotL, capL, screen[0], paired, leaves, xScale, yScale, yTitle, theme, width, height);
-    mount(plotR, capR, screen[1], paired, leaves, xScale, yScale, yTitle, theme, width, height);
+    const screenEyes = viewEl.value === "cross" ? [rightEye, leftEye] : [leftEye, rightEye];
+    screenEyes[0].level = screenEyes[0].level === levelA ? viewA : viewB;
+    screenEyes[1].level = screenEyes[1].level === levelA ? viewA : viewB;
+    mount(plotL, capL, screenEyes[0], pairedView, leaves, xScale, yScale, yTitle, theme, width, height, logState);
+    mount(plotR, capR, screenEyes[1], pairedView, leaves, xScale, yScale, yTitle, theme, width, height, logState);
     fillStats(result, levelA, levelB, titleA, titleB);
 }
 
@@ -362,14 +387,23 @@ function legendItem(name, count, color) {
     return item;
 }
 
-function mount(canvas, caption, eye, paired, leaves, xScale, yScale, yTitle, theme, width, height) {
+function mount(canvas, caption, eye, paired, leaves, xScale, yScale, yTitle, theme, width, height, logState) {
     canvas.style.width = width + "px";
     canvas.style.height = height + "px";
-    const xTitle = regressor(eye.title) || "x";
+    const xTitle = logState && logState.on && logState.xAxis ? logState.xAxis.title : (regressor(eye.title) || "x");
     caption.textContent = eye.name + " — " + xTitle;
     const dots = paired.map(row => {
         const set = leaves.get(row.id) || null;
-        return { x: eye.xOf(row), y: eye.yOf(row), id: row.id, set };
+        const originalX = eye.side === 1 ? row.originalX1 : row.originalX0;
+        const originalY = eye.side === 1 ? row.originalY1 : row.originalY0;
+        return {
+            x: eye.xOf(row),
+            y: eye.yOf(row),
+            id: row.id,
+            set,
+            originalX: originalX != null ? originalX : eye.xOf(row),
+            originalY: originalY != null ? originalY : eye.yOf(row)
+        };
     });
     const datasets = [];
     if (bandEl.checked) {
@@ -407,7 +441,13 @@ function mount(canvas, caption, eye, paired, leaves, xScale, yScale, yTitle, the
                         label(item) {
                             const id = item.raw && item.raw.id;
                             const set = item.raw && item.raw.set;
-                            const where = `(${formatNumber(item.parsed.x)}, ${formatNumber(item.parsed.y)})`;
+                            const raw = item.raw || {};
+                            const where = tooltipPair({
+                                x: item.parsed.x,
+                                y: item.parsed.y,
+                                originalX: raw.originalX,
+                                originalY: raw.originalY
+                            }, formatNumber);
                             const who = [id, set].filter(Boolean).join(" ");
                             return who ? `${who}: ${where}` : where;
                         }
@@ -480,6 +520,16 @@ function bandRuns(line) {
 }
 
 function axisOptions(scale, title, theme) {
+    if (scale.log)
+        return applyChartJsLogAxis({
+            type: "linear",
+            min: scale.min,
+            max: scale.max,
+            title: { display: true, text: title, color: theme.text, font: { size: 12 } },
+            ticks: { color: theme.muted, maxRotation: 60, autoSkip: false },
+            grid: { color: theme.grid },
+            border: { color: theme.grid }
+        }, scale.log, theme, title);
     const decimals = tickDecimals(scale.step);
     return {
         type: "linear",
@@ -499,6 +549,23 @@ function axisOptions(scale, title, theme) {
         grid: { color: theme.grid },
         border: { color: theme.grid }
     };
+}
+
+function currentStereoLog(result) {
+    if (!logAxesEl.checked) return { on: false };
+    if (!logViewUsable(result.logView)) {
+        return {
+            on: false,
+            message: (result.logView && result.logView.message)
+                || "Nothing on this chart uses a log transform, so the default axes are shown."
+        };
+    }
+    return { on: true, xAxis: result.logView.xAxis, yAxis: result.logView.yAxis };
+}
+
+function logLevel(result, level) {
+    const found = ((result.logView && result.logView.levels) || []).find(item => item.z === level.z);
+    return found || level;
 }
 
 function sharedScale(values) {

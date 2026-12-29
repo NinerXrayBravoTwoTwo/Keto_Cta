@@ -1,6 +1,6 @@
 # Log-Scaled Chart Axes — GoldMine
 
-Status: draft for review. Design only; no code changes until approved.
+Status: approved. Jill accepted the three decisions below on Dec 29, 2026.
 
 Goal: an optional GoldMine view that draws every curve fit in the space where its regression is linear, while labeling the axes in original units (for example CAC 0, 1, 10, 100, 1000). This is display only. Statistics, titles and stored data do not change.
 
@@ -188,8 +188,10 @@ The formulas above were cross-checked with a small Python script and a small .NE
 
 Not verified: the browser rendering of this feature, which has not been implemented; tick readability at every screen size; and stacked or scatter behavior on the full patient dataset. No repository build or test suite was run for this documentation-only change.
 
-## Open questions for Jill
+## Decisions
 
-1. In the log view, is it acceptable to draw unsigned lines and bands in the region below `ln(a)`, where no non-negative original value exists? Proposed: yes.
-2. Should the first version also relabel whole-side `Ln(...)` title axes as absolute values? Proposed: yes.
-3. Are ordinary decimal ticks (0, 1, 10, 100, …) preferred over ticks scaled by `a`? Proposed: ordinary decimal ticks.
+Jill, Dec 29, 2026:
+
+1. In the log view, draw unsigned lines and bands in the region below `ln(a)`, where no non-negative original value exists. Yes.
+2. The first version also relabels whole-side `Ln(...)` title axes as absolute values. Yes.
+3. Use ordinary decimal ticks (0, 1, 10, 100, …), not ticks scaled by `a`. Yes.

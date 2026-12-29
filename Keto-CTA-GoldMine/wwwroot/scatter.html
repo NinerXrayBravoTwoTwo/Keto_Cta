@@ -45,6 +45,7 @@
             <div class="actions">
                 <label class="check"><input id="meanBand" type="checkbox" checked> Mean band</label>
                 <label class="check"><input id="predictionBand" type="checkbox"> Prediction band</label>
+                <label class="check"><input id="logAxes" type="checkbox"> Log scale axes</label>
                 <label class="check"><input id="showResiduals" type="checkbox" checked> Residuals</label>
                 <label>Legend
                     <select id="legend">
@@ -60,7 +61,8 @@
             </div>
         </section>
     </main>
-    <script src="fit-stats.js"></script>
-    <script src="scatter.js"></script>
+    <script src="fit-stats.js?v=log-axes"></script>
+    <script src="log-axes.js?v=log-axes"></script>
+    <script src="scatter.js?v=log-axes"></script>
 </body>
 </html>
