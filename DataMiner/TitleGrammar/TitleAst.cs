@@ -103,6 +103,9 @@ public sealed record TitleModifier
     public required string RawName { get; init; }
     public required string RawValue { get; init; }
     public required int Column { get; init; }
+    public double? Offset { get; init; }
+    public bool Unsigned { get; init; }
+    public int OffsetColumn { get; init; }
 }
 
 public sealed record ParsedTitle

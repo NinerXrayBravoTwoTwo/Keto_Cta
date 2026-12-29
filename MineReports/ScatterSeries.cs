@@ -40,12 +40,13 @@ public static class ScatterSeries
             throw new ArgumentException($"No regression for '{chartTitle}' in {set}. The title needs the form 'Y vs. X' and at least 3 finite points.");
 
         var regression = dust.Regression;
-        var fitModel = TitleLanguage.Parse(chartTitle).Fit.Model;
+        var parsed = TitleLanguage.Parse(chartTitle);
+        var fit = parsed.Fit;
         var ids = regression.IdPoints.ToArray();
         var points = PlotPoints(regression, ids);
         var labels = AxisLabels(chartTitle);
         // A fresh regression from the plotted points. Add/Dec would change the sums and leave DataPoints behind.
-        var fromPoints = FitFromPoints(points, fitModel);
+        var fromPoints = FitFromPoints(points, fit);
         var slopeInterval = fromPoints.ConfidenceIntervalPlus(level);
         var interceptInterval = fromPoints.InterceptConfidenceInterval(level);
         var (meanBand, predictionBand) = Intervals(fromPoints, level);
@@ -77,8 +78,9 @@ public static class ScatterSeries
             meanBand,
             predictionBand,
             residuals,
-            FitModifiers.ModelName(fitModel),
-            FitCurve(fromPoints));
+            FitModifiers.ModelName(fit.Model),
+            FitCurve(fromPoints),
+            FitModifiers.Decoration(fit));
     }
 
     /// <summary>
@@ -97,7 +99,7 @@ public static class ScatterSeries
         var plotted = series.Select(item => Build(miner, item.Title, item.Set, level)).ToArray();
         RequireSameModel(plotted.Select(item => item.Title));
         var fits = plotted
-            .Select(item => FitFromPoints(item.Points, TitleLanguage.Parse(item.Title).Fit.Model))
+            .Select(item => FitFromPoints(item.Points, TitleLanguage.Parse(item.Title).Fit))
             .ToArray();
         var compared = SlopeComparisons.CompareSlopes(fits, level);
         return ToReport(compared, plotted.Select(item => (item.Title, item.Set)).ToArray(), level);
@@ -198,11 +200,13 @@ public static class ScatterSeries
             var predictionInterval = regression.Curve == CurveFit.Linear
                 ? regression.PredictionInterval(x, level)
                 : regression.CurvePredictionInterval(x, level);
-            if (!IsFinite(meanInterval))
+            // Unsigned offset bands can be NaN where z < ln(a). Keep those samples
+            // so charts can skip them; dropping the whole band would hide the fit.
+            if (regression.Curve == CurveFit.Linear && !IsFinite(meanInterval))
                 meanOk = false;
             else
                 mean[i] = new ScatterBandPoint(x, meanInterval.Fit, meanInterval.Lower, meanInterval.Upper);
-            if (!IsFinite(predictionInterval))
+            if (regression.Curve == CurveFit.Linear && !IsFinite(predictionInterval))
                 predictionOk = false;
             else
                 prediction[i] = new ScatterBandPoint(x, predictionInterval.Fit, predictionInterval.Lower, predictionInterval.Upper);
@@ -227,15 +231,15 @@ public static class ScatterSeries
 
     private static void RequireSameModel(IEnumerable<string> titles)
     {
-        FitModel? shared = null;
+        FitSpec? shared = null;
         foreach (var title in titles)
         {
-            var fit = TitleLanguage.Parse(title).Fit.Model;
+            var fit = TitleLanguage.Parse(title).Fit;
             if (shared is null)
                 shared = fit;
             else if (shared != fit)
                 throw new ArgumentException(
-                    $"Every scatter series must use the same fit model. '{title}' is {FitModifiers.ModelName(fit)}, not {FitModifiers.ModelName(shared.Value)}.");
+                    $"Every scatter series must use the same fit model. '{title}' is {FitModifiers.Describe(fit)}, not {FitModifiers.Describe(shared)}.");
         }
     }
 
@@ -255,12 +259,10 @@ public static class ScatterSeries
             .ToArray();
     }
 
-    private static RegressionPvalue FitFromPoints(IReadOnlyList<ScatterPoint> points, FitModel fit)
+    private static RegressionPvalue FitFromPoints(IReadOnlyList<ScatterPoint> points, FitSpec fit)
     {
         var raw = points.Select(point => (point.Id, point.X, point.Y)).ToList();
-        return fit == FitModel.Linear
-            ? new RegressionPvalue(raw)
-            : new RegressionPvalue(raw, FitCurveMap.ToCurveFit(fit), OutOfDomainPoints.Drop);
+        return FitLibrary.Fit(raw, fit);
     }
 
     private static IReadOnlyList<ScatterBandPoint>? FitCurve(RegressionPvalue regression)
@@ -366,4 +368,5 @@ public sealed record ScatterResult(
     IReadOnlyList<ScatterBandPoint>? PredictionBand,
     IReadOnlyList<ScatterResidual> Residuals,
     string Model = "linear",
-    IReadOnlyList<ScatterBandPoint>? FitCurve = null);
+    IReadOnlyList<ScatterBandPoint>? FitCurve = null,
+    string Decoration = "(x, y)");

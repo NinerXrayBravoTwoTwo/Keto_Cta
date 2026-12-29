@@ -33,7 +33,7 @@ public static class TitleLanguage
             CanonicalTitle = canonicalTitle,
             TitleId = TitleId.Compute(canonicalDependent, canonicalRegressor, suffix),
             BaseTitleId = TitleId.Compute(canonicalDependent, canonicalRegressor),
-            Fit = new FitSpec(fit)
+            Fit = fit
         };
     }
 

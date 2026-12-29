@@ -78,16 +78,10 @@ public sealed class RegressionEvaluator
     public void ClearCache() => _selectorCache.Clear();
 
     /// <summary>
-    /// Maps title fit metadata onto the library. Offset and unsigned are
-    /// recorded on <see cref="FitSpec"/> for a later title-syntax change and
-    /// are not applied here.
+    /// Maps title fit metadata onto the library through <see cref="FitLibrary"/>.
     /// </summary>
     private static RegressionPvalue FitRegression(
         List<(string id, double x, double y)> finite,
         FitSpec fit)
-    {
-        return fit.Model == FitModel.Linear
-            ? new RegressionPvalue(finite)
-            : new RegressionPvalue(finite, FitCurveMap.ToCurveFit(fit.Model), OutOfDomainPoints.Drop);
-    }
+        => FitLibrary.Fit(finite, fit);
 }

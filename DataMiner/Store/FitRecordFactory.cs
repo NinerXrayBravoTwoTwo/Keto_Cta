@@ -21,7 +21,7 @@ public static class FitRecordFactory
             BaseTitle = parsed.CanonicalBaseTitle,
             BaseTitleId = parsed.BaseTitleId,
             Model = FitModifiers.ModelName(parsed.Fit.Model),
-            Transform = FitModifiers.TransformName(parsed.Fit.Model),
+            Transform = TransformOf(parsed.Fit),
             LrVersion = typeof(RegressionPvalue).Assembly.GetName().Version?.ToString(),
             GroupId = groupId,
             Status = StatusOf(regression),
@@ -29,7 +29,7 @@ public static class FitRecordFactory
             NRaw = nRaw,
             N = (int)regression.N,
             NExcluded = Math.Max(0, nRaw - (int)regression.N),
-            Parameters = ParametersOf(parsed.Fit.Model, regression),
+            Parameters = ParametersOf(parsed.Fit, regression),
             Linearized = new FitLinearized
             {
                 Slope = Finite(regression.Slope),
@@ -99,14 +99,28 @@ public static class FitRecordFactory
 
     public static double? Finite(double value) => double.IsFinite(value) ? value : null;
 
-    private static FitParameter[] ParametersOf(FitModel fit, RegressionPvalue regression)
+    private static string TransformOf(FitSpec fit)
+        => fit.Offset is null
+            ? FitModifiers.TransformName(fit.Model)
+            : FitLibrary.Transform(fit).Name;
+
+    private static FitParameter[] ParametersOf(FitSpec fit, RegressionPvalue regression)
     {
-        if (fit == FitModel.Linear)
+        if (fit.Model == FitModel.Linear)
         {
             return
             [
                 new FitParameter { Name = "slope", Value = Finite(regression.Slope), Space = "original" },
                 new FitParameter { Name = "intercept", Value = Finite(regression.YIntercept), Space = "original" }
+            ];
+        }
+
+        if (fit.Offset is not null)
+        {
+            return
+            [
+                new FitParameter { Name = "intercept", Value = Finite(regression.YIntercept), Space = "linearized" },
+                new FitParameter { Name = "m", Value = Finite(regression.CurveM), Space = "linearized" }
             ];
         }
 

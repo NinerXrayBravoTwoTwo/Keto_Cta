@@ -1,19 +1,21 @@
+using System.Globalization;
+
 namespace DataMiner.TitleGrammar;
 
 /// <summary>
 /// Named fit modifiers on a title suffix. Only <c>fit</c> is defined:
-/// linear (default), exp, power, and log.
+/// linear (default), exp, power, and log, optionally with a log offset.
 /// </summary>
 public static class FitModifiers
 {
     public static readonly string[] KnownNames = ["fit"];
     public static readonly string[] KnownFits = ["linear", "exp", "power", "log"];
 
-    public static FitModel Resolve(IReadOnlyList<TitleModifier> modifiers, TitleSide dependent, TitleSide regressor)
+    public static FitSpec Resolve(IReadOnlyList<TitleModifier> modifiers, TitleSide dependent, TitleSide regressor)
     {
         ArgumentNullException.ThrowIfNull(modifiers);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var fit = FitModel.Linear;
+        var fit = FitSpec.Linear;
 
         foreach (var modifier in modifiers)
         {
@@ -32,19 +34,59 @@ public static class FitModifiers
             fit = ParseFit(modifier);
         }
 
-        ValidateCombination(fit, dependent, regressor);
+        ValidateCombination(fit.Model, dependent, regressor);
         return fit;
     }
 
-    public static string CanonicalSuffix(FitModel fit) => fit switch
+    public static string CanonicalSuffix(FitSpec fit)
     {
-        FitModel.Linear => "",
-        FitModel.Exp => " | fit=exp",
-        FitModel.Power => " | fit=power",
-        FitModel.Log => " | fit=log",
-        _ => throw new ArgumentOutOfRangeException(nameof(fit), fit, null)
-    };
+        ArgumentNullException.ThrowIfNull(fit);
+        if (fit.Model == FitModel.Linear)
+            return "";
 
+        var suffix = " | fit=" + ModelName(fit.Model);
+        if (fit.Offset is double a)
+        {
+            suffix += " +" + FormatOffset(a);
+            if (fit.Unsigned)
+                suffix += " unsigned";
+        }
+
+        return suffix;
+    }
+
+    public static string FormatOffset(double a)
+        => (a == 0 ? 0.0 : a).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Display-only chart decoration. Offset decorations mirror the title grammar.
+    /// </summary>
+    public static string Decoration(FitSpec fit)
+    {
+        ArgumentNullException.ThrowIfNull(fit);
+        var decoration = fit.Model switch
+        {
+            FitModel.Linear => "(x, y)",
+            FitModel.Exp => "(x, ln(y)) - Exp",
+            FitModel.Log => "(ln(x), y) - Log",
+            FitModel.Power => "(ln(x), ln(y)) - Pwr",
+            _ => throw new ArgumentOutOfRangeException(nameof(fit), fit.Model, null)
+        };
+
+        if (fit.Offset is double a)
+        {
+            decoration += " +" + FormatOffset(a);
+            if (fit.Unsigned)
+                decoration += " unsigned";
+        }
+
+        return decoration;
+    }
+
+    /// <summary>
+    /// Store transform label for a standard fit. Offset fits use the library
+    /// <c>CurveTransform.Name</c> instead.
+    /// </summary>
     public static string TransformName(FitModel fit) => fit switch
     {
         FitModel.Linear => "(x, y)",
@@ -63,7 +105,70 @@ public static class FitModifiers
         _ => throw new ArgumentOutOfRangeException(nameof(fit), fit, null)
     };
 
-    private static FitModel ParseFit(TitleModifier modifier)
+    public static string Describe(FitSpec fit)
+    {
+        ArgumentNullException.ThrowIfNull(fit);
+        var text = ModelName(fit.Model);
+        if (fit.Offset is double a)
+        {
+            text += " +" + FormatOffset(a);
+            if (fit.Unsigned)
+                text += " unsigned";
+        }
+
+        return text;
+    }
+
+    private static FitSpec ParseFit(TitleModifier modifier)
+    {
+        var model = ParseModel(modifier);
+        if (modifier.Offset is null && !modifier.Unsigned)
+            return new FitSpec(model);
+
+        if (model == FitModel.Linear)
+        {
+            throw new ParseError(
+                "fit=linear takes no offset",
+                modifier.OffsetColumn == 0 ? modifier.Column : modifier.OffsetColumn,
+                modifier.RawValue);
+        }
+
+        if (modifier.Offset is not double a)
+        {
+            throw new ParseError(
+                "unsigned needs +a, for example fit=exp +0.5 unsigned",
+                modifier.Column,
+                modifier.RawValue);
+        }
+
+        if (!double.IsFinite(a))
+        {
+            throw new ParseError(
+                "a must be finite",
+                modifier.OffsetColumn == 0 ? modifier.Column : modifier.OffsetColumn,
+                modifier.RawValue);
+        }
+
+        if (a < 0)
+        {
+            throw new ParseError(
+                "a must not be negative",
+                modifier.OffsetColumn == 0 ? modifier.Column : modifier.OffsetColumn,
+                modifier.RawValue);
+        }
+
+        if (!modifier.Unsigned && a == 0)
+        {
+            throw new ParseError(
+                "signed offset needs a > 0; use +0 unsigned for the unsigned form",
+                modifier.OffsetColumn == 0 ? modifier.Column : modifier.OffsetColumn,
+                "0");
+        }
+
+        return new FitSpec(model, a, modifier.Unsigned);
+    }
+
+    private static FitModel ParseModel(TitleModifier modifier)
     {
         if (modifier.RawValue.Equals("linear", StringComparison.OrdinalIgnoreCase))
             return FitModel.Linear;

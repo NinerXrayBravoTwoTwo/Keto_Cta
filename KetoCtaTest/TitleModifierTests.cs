@@ -17,6 +17,8 @@ public class TitleModifierTests
         Assert.Equal(canonical, parsed.CanonicalTitle);
         Assert.Equal("Ncpv1 vs. Cac1", parsed.CanonicalBaseTitle);
         Assert.Equal(fit, parsed.Fit.Model);
+        Assert.Null(parsed.Fit.Offset);
+        Assert.False(parsed.Fit.Unsigned);
         Assert.Equal(canonical, TitleLanguage.Canonical(parsed.CanonicalTitle));
     }
 

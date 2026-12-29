@@ -1,10 +1,9 @@
 namespace DataMiner.TitleGrammar;
 
 /// <summary>
-/// Fit metadata carried on a parsed title. The parser currently fills only
-/// <see cref="Model"/>; <see cref="Offset"/> stays null and
-/// <see cref="Unsigned"/> stays false until a later title-syntax change.
-/// Only <see cref="RegressionEvaluator"/> turns this into a library call.
+/// Fit metadata carried on a parsed title. <see cref="Offset"/> is null for a
+/// standard fit. A present offset is signed unless <see cref="Unsigned"/> is true.
+/// <see cref="FitLibrary"/> turns this into a library call.
 /// </summary>
 public sealed record FitSpec(FitModel Model, double? Offset = null, bool Unsigned = false)
 {
