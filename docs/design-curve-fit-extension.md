@@ -61,7 +61,7 @@ Today `ScatterSeries.FitFromPoints` and `StackedSeries` each rebuild the regress
 
 Decorations are display-only title additions. The base form is the one agreed on Dec 23, 2026: axis pair, then a model label that says `Log`, never `Ln`.
 
-| Fit | Decoration (proposal) |
+| Fit | Decoration |
 |---|---|
 | linear | `(x, y)` |
 | exp | `(x, ln(y)) - Exp` |
@@ -72,7 +72,7 @@ Decorations are display-only title additions. The base form is the one agreed on
 
 - That covers all 10 combinations (linear, plus 3 models × standard, signed, unsigned).
 - The offset part mirrors the title grammar, so the input and the chart read the same way.
-- Open for review: the `Exp` label, and whether offset decorations should spell the transform out (for example `ln(y + 0.5)` for unsigned) instead of mirroring the grammar.
+- Decided Dec 28, 2026: `Exp` labels the exp fit, and offset decorations mirror the grammar rather than spelling out the transform.
 
 ## 6. Store (`FitRecord`)
 
