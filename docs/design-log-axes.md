@@ -33,7 +33,7 @@ For example, signed `a = 1` places `−100, −10, 0, 10, 100` at approximately 
 
 | Fit | x | y |
 |---|---|---|
-| `fit=power` | Log | Log (same `a`) |
+| `fit=power` | Log | Log (each axis uses its own offset; equal offsets may be written as one `+a`) |
 | `fit=exp` | unchanged | Log |
 | `fit=log` | Log | unchanged |
 | linear | unchanged | unchanged |
@@ -103,6 +103,7 @@ Put the offset in the **axis title** of each logged axis. C# supplies the text:
 - `Cac0 (Log scale)` for a standard fit.
 - `Cac0 (Log scale, signed +0.5)`.
 - `Cac0 (Log scale, unsigned +1)`.
+- For `fit=power +x10 +y100`, each axis title uses that axis's offset (`signed +10` on x, `signed +100` on y).
 - `|Cac1| (Log scale, absolute value)` for title `Ln(Cac1)`.
 
 New display labels use **Log**. Keep the existing approved chart-title decorations unchanged; they already show the fit offset, and repeating a new decoration there would lengthen titles further. The axis title identifies which axis is scaled and is included in downloaded PNGs.
