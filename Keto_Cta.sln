@@ -7,11 +7,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keto_Cta", "Keto_Cta\Keto_C
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KetoCtaTest", "KetoCtaTest\KetoCtaTest.csproj", "{C4709EBE-2DEA-45C0-8A6A-CF0A222BDC13}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Data", "Data", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
-	ProjectSection(SolutionItems) = preProject
-		..\..\..\iCloudDrive\Medical\Lundquist\Study Ancillary_\keto-cta-quant-and-semi-quant.csv = ..\..\..\iCloudDrive\Medical\Lundquist\Study Ancillary_\keto-cta-quant-and-semi-quant.csv
-	EndProjectSection
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataMiner", "DataMiner\DataMiner.csproj", "{30E790EE-B490-4A68-AAA6-6BCC42E38F95}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KetoCtaRegressions", "KetoCtaRegressions\KetoCtaRegressions.csproj", "{180C5A39-849A-4632-9925-D9778F617383}"
