@@ -124,12 +124,26 @@ public class LogAxisTests
     [InlineData("Ncpv1 vs. Ncpv0 | fit=power +0.5", "signed-log-x(a=0.5)", "signed-log-y(a=0.5)")]
     [InlineData("Ncpv1 vs. Ncpv0 | fit=exp +1 unsigned", null, "unsigned-log-y(a=1)")]
     [InlineData("Ncpv1 vs. Ncpv0 | fit=log +0 unsigned", "unsigned-log-x(a=0)", null)]
+    [InlineData("Ncpv1 vs. Ncpv0 | fit=power +x10 +y100", "signed-log-x(a=10)", "signed-log-y(a=100)")]
     public void FitPlansNameTheLoggedAxes(string title, string? xTransform, string? yTransform)
     {
         var plan = LogAxisPlan.ForTitle(title);
         Assert.True(plan.Usable);
         Assert.Equal(xTransform, plan.X.Kind == LogAxisKind.Identity ? null : plan.X.TransformName);
         Assert.Equal(yTransform, plan.Y.Kind == LogAxisKind.Identity ? null : plan.Y.TransformName);
+    }
+
+    [Fact]
+    public void UnequalPowerOffsetsUseEachAxisOwnTitleAndOffset()
+    {
+        var plan = LogAxisPlan.ForTitle("Ncpv1 vs. Ncpv0 | fit=power +x10 +y100");
+        Assert.True(plan.Usable);
+        Assert.Equal(10, plan.X.Offset);
+        Assert.Equal(100, plan.Y.Offset);
+        Assert.Equal("signed-log-x(a=10)", plan.X.TransformName);
+        Assert.Equal("signed-log-y(a=100)", plan.Y.TransformName);
+        Assert.Equal("Ncpv0 (Log scale, signed +10)", plan.X.Title);
+        Assert.Equal("Ncpv1 (Log scale, signed +100)", plan.Y.Title);
     }
 
     [Fact]

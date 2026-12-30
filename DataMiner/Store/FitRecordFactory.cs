@@ -100,9 +100,9 @@ public static class FitRecordFactory
     public static double? Finite(double value) => double.IsFinite(value) ? value : null;
 
     private static string TransformOf(FitSpec fit)
-        => fit.Offset is null
-            ? FitModifiers.TransformName(fit.Model)
-            : FitLibrary.Transform(fit).Name;
+        => fit.HasOffset
+            ? FitLibrary.Transform(fit).Name
+            : FitModifiers.TransformName(fit.Model);
 
     private static FitParameter[] ParametersOf(FitSpec fit, RegressionPvalue regression)
     {
@@ -115,7 +115,7 @@ public static class FitRecordFactory
             ];
         }
 
-        if (fit.Offset is not null)
+        if (fit.HasOffset)
         {
             return
             [

@@ -148,7 +148,7 @@ public static class StackedSeries
             ZLabel: "level");
 
         var fit = SharedFit(request);
-        var result = fit.Offset is not null
+        var result = fit.HasOffset
             ? StackedRegression.Fit(
                 inputs,
                 FitLibrary.Transform(fit),

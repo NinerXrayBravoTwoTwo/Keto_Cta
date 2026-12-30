@@ -45,13 +45,7 @@ public static class FitModifiers
             return "";
 
         var suffix = " | fit=" + ModelName(fit.Model);
-        if (fit.Offset is double a)
-        {
-            suffix += " +" + FormatOffset(a);
-            if (fit.Unsigned)
-                suffix += " unsigned";
-        }
-
+        suffix += OffsetText(fit);
         return suffix;
     }
 
@@ -73,14 +67,7 @@ public static class FitModifiers
             _ => throw new ArgumentOutOfRangeException(nameof(fit), fit.Model, null)
         };
 
-        if (fit.Offset is double a)
-        {
-            decoration += " +" + FormatOffset(a);
-            if (fit.Unsigned)
-                decoration += " unsigned";
-        }
-
-        return decoration;
+        return decoration + OffsetText(fit);
     }
 
     /// <summary>
@@ -108,21 +95,43 @@ public static class FitModifiers
     public static string Describe(FitSpec fit)
     {
         ArgumentNullException.ThrowIfNull(fit);
-        var text = ModelName(fit.Model);
-        if (fit.Offset is double a)
+        return ModelName(fit.Model) + OffsetText(fit);
+    }
+
+    /// <summary>
+    /// Canonical offset text, including the leading space, or empty when the
+    /// fit has no offset. Unequal power offsets stay in the explicit +xa +ya form.
+    /// </summary>
+    public static string OffsetText(FitSpec fit)
+    {
+        ArgumentNullException.ThrowIfNull(fit);
+        if (!fit.HasOffset)
+            return "";
+
+        string text;
+        if (fit.Model == FitModel.Power &&
+            fit.OffsetX is double ax &&
+            fit.OffsetY is double ay &&
+            ax != ay)
         {
-            text += " +" + FormatOffset(a);
-            if (fit.Unsigned)
-                text += " unsigned";
+            text = " +x" + FormatOffset(ax) + " +y" + FormatOffset(ay);
+        }
+        else
+        {
+            var a = fit.OffsetX ?? fit.OffsetY
+                ?? throw new InvalidOperationException("An offset fit needs OffsetX or OffsetY.");
+            text = " +" + FormatOffset(a);
         }
 
+        if (fit.Unsigned)
+            text += " unsigned";
         return text;
     }
 
     private static FitSpec ParseFit(TitleModifier modifier)
     {
         var model = ParseModel(modifier);
-        if (modifier.Offset is null && !modifier.Unsigned)
+        if (modifier.OffsetForm == OffsetForm.None && !modifier.Unsigned)
             return new FitSpec(model);
 
         if (model == FitModel.Linear)
@@ -133,7 +142,7 @@ public static class FitModifiers
                 modifier.RawValue);
         }
 
-        if (modifier.Offset is not double a)
+        if (modifier.OffsetForm == OffsetForm.None)
         {
             throw new ParseError(
                 "unsigned needs +a, for example fit=exp +0.5 unsigned",
@@ -141,31 +150,163 @@ public static class FitModifiers
                 modifier.RawValue);
         }
 
+        ValidateOffsetValue(modifier.OffsetX, modifier.OffsetColumn, modifier.OffsetToken ?? modifier.RawValue);
+        if (modifier.OffsetForm is OffsetForm.Pair or OffsetForm.AxisXY or OffsetForm.AxisY)
+        {
+            var column = modifier.OffsetForm == OffsetForm.AxisY
+                ? modifier.OffsetColumn
+                : modifier.OffsetYColumn == 0 ? modifier.OffsetColumn : modifier.OffsetYColumn;
+            var token = modifier.OffsetForm == OffsetForm.AxisY
+                ? modifier.OffsetToken ?? modifier.RawValue
+                : modifier.OffsetYToken ?? modifier.RawValue;
+            ValidateOffsetValue(modifier.OffsetY, column, token);
+        }
+
+        var fit = BindOffsets(model, modifier);
+        RejectZeroWithoutUnsigned(fit, modifier);
+        return fit;
+    }
+
+    private static FitSpec BindOffsets(FitModel model, TitleModifier modifier)
+    {
+        switch (model)
+        {
+            case FitModel.Power:
+                return BindPower(modifier);
+            case FitModel.Exp:
+                return BindSingleAxis(modifier, axis: 'y');
+            case FitModel.Log:
+                return BindSingleAxis(modifier, axis: 'x');
+            default:
+                throw new ParseError(
+                    "fit=linear takes no offset",
+                    modifier.OffsetColumn == 0 ? modifier.Column : modifier.OffsetColumn,
+                    modifier.RawValue);
+        }
+    }
+
+    private static FitSpec BindPower(TitleModifier modifier)
+    {
+        if (modifier.OffsetForm is OffsetForm.AxisX or OffsetForm.AxisY)
+        {
+            throw new ParseError(
+                "power needs both +xa and +ya, or a single +a",
+                modifier.OffsetColumn,
+                modifier.OffsetToken ?? modifier.RawValue);
+        }
+
+        if (modifier.OffsetX is not double ax || modifier.OffsetY is not double ay)
+        {
+            throw new ParseError(
+                "power needs both +xa and +ya, or a single +a",
+                modifier.OffsetColumn,
+                modifier.OffsetToken ?? modifier.RawValue);
+        }
+
+        return new FitSpec(FitModel.Power, ax, ay, modifier.Unsigned);
+    }
+
+    private static FitSpec BindSingleAxis(TitleModifier modifier, char axis)
+    {
+        if (modifier.OffsetForm == OffsetForm.Pair)
+        {
+            throw new ParseError(
+                $"fit={ (axis == 'x' ? "log" : "exp") } takes a single +a, not +a:b",
+                modifier.OffsetColumn,
+                modifier.OffsetToken ?? modifier.RawValue);
+        }
+
+        if (modifier.OffsetForm == OffsetForm.AxisXY)
+        {
+            throw new ParseError(
+                axis == 'x'
+                    ? "fit=log takes only +xa, not +ya"
+                    : "fit=exp takes only +ya, not +xa",
+                modifier.OffsetYColumn == 0 ? modifier.OffsetColumn : modifier.OffsetYColumn,
+                modifier.OffsetYToken ?? modifier.OffsetToken ?? modifier.RawValue);
+        }
+
+        if (axis == 'x' && modifier.OffsetForm == OffsetForm.AxisY)
+        {
+            throw new ParseError(
+                "fit=log takes only +xa, not +ya",
+                modifier.OffsetColumn,
+                modifier.OffsetToken ?? modifier.RawValue);
+        }
+
+        if (axis == 'y' && modifier.OffsetForm == OffsetForm.AxisX)
+        {
+            throw new ParseError(
+                "fit=exp takes only +ya, not +xa",
+                modifier.OffsetColumn,
+                modifier.OffsetToken ?? modifier.RawValue);
+        }
+
+        var value = axis == 'x'
+            ? modifier.OffsetX ?? modifier.OffsetY
+            : modifier.OffsetY ?? modifier.OffsetX;
+        if (value is not double a)
+        {
+            throw new ParseError(
+                "unsigned needs +a, for example fit=exp +0.5 unsigned",
+                modifier.Column,
+                modifier.RawValue);
+        }
+
+        return axis == 'x'
+            ? new FitSpec(FitModel.Log, a, null, modifier.Unsigned)
+            : new FitSpec(FitModel.Exp, null, a, modifier.Unsigned);
+    }
+
+    private static void ValidateOffsetValue(double? value, int column, string token)
+    {
+        if (value is not double a)
+            return;
+
         if (!double.IsFinite(a))
         {
             throw new ParseError(
                 "a must be finite",
-                modifier.OffsetColumn == 0 ? modifier.Column : modifier.OffsetColumn,
-                modifier.RawValue);
+                column == 0 ? 1 : column,
+                token);
         }
 
         if (a < 0)
         {
             throw new ParseError(
                 "a must not be negative",
-                modifier.OffsetColumn == 0 ? modifier.Column : modifier.OffsetColumn,
-                modifier.RawValue);
+                column == 0 ? 1 : column,
+                token);
         }
+    }
 
-        if (!modifier.Unsigned && a == 0)
+    private static void RejectZeroWithoutUnsigned(FitSpec fit, TitleModifier modifier)
+    {
+        if (fit.Unsigned)
+            return;
+
+        if (fit.OffsetX is 0)
         {
             throw new ParseError(
                 "signed offset needs a > 0; use +0 unsigned for the unsigned form",
-                modifier.OffsetColumn == 0 ? modifier.Column : modifier.OffsetColumn,
+                ZeroColumn(modifier, xAxis: true),
                 "0");
         }
 
-        return new FitSpec(model, a, modifier.Unsigned);
+        if (fit.OffsetY is 0)
+        {
+            throw new ParseError(
+                "signed offset needs a > 0; use +0 unsigned for the unsigned form",
+                ZeroColumn(modifier, xAxis: false),
+                "0");
+        }
+    }
+
+    private static int ZeroColumn(TitleModifier modifier, bool xAxis)
+    {
+        if (!xAxis && modifier.OffsetYColumn != 0)
+            return modifier.OffsetYColumn;
+        return modifier.OffsetColumn == 0 ? modifier.Column : modifier.OffsetColumn;
     }
 
     private static FitModel ParseModel(TitleModifier modifier)

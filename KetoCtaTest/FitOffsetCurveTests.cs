@@ -147,7 +147,7 @@ public class FitOffsetCurveTests
             ("d", 4, 0.1),
             ("e", 5, 0.05)
         };
-        var fit = new FitSpec(FitModel.Exp, 1, Unsigned: true);
+        var fit = new FitSpec(FitModel.Exp, OffsetY: 1, Unsigned: true);
         var regression = FitLibrary.Fit(points, fit);
         var (mean, prediction) = ScatterSeries.Intervals(regression, 0.95);
         Assert.NotNull(mean);
@@ -244,6 +244,39 @@ public class FitOffsetCurveTests
         Assert.Equal(dust.Regression.CurveM, fit.Parameters.Single(parameter => parameter.Name == "m").Value);
         Assert.Equal(CurveFit.Custom, dust.Regression.Curve);
         Assert.True(fit.NExcluded >= 0);
+    }
+
+    [Fact]
+    public void UnequalPowerOffsetsStoreTheLibraryPerAxisName()
+    {
+        var miner = new GoldMiner(Quant, Qangio);
+        var store = new MemoryResultStore();
+        var run = new MiningRun(miner, store, purpose: null, app: "test", saved: false);
+        const string title = "Ncpv1 vs. Ncpv0 | fit=power +x10 +y100";
+        run.RecordTitle(title, miner.GoldDust(title));
+
+        var omega = store.ReadGroups().Single(group => group.Declared?.Name == "Omega");
+        var fit = store.FitsForRun(run.Run.RunId).Single(item => item.GroupId == omega.GroupId && item.Status == "ok");
+        Assert.Equal("power", fit.Model);
+        Assert.Equal(CurveTransform.SignedLogXY(10, 100).Name, fit.Transform);
+        Assert.Equal("signed-log-xy(ax=10,ay=100)", fit.Transform);
+        Assert.Equal("Ncpv1 vs. Ncpv0 | fit=power +x10 +y100", fit.Title);
+    }
+
+    [Fact]
+    public void StackedSeriesRefusesMismatchedPerAxisOffsets()
+    {
+        var miner = new GoldMiner(Quant, Qangio);
+        var error = Assert.Throws<ArgumentException>(() => StackedSeries.FromQuery(miner, new Dictionary<string, string?>
+        {
+            ["title1"] = "Ncpv1 vs. Ncpv0 | fit=power +x10 +y100",
+            ["set1"] = "Omega",
+            ["title2"] = "Ncpv1 vs. Ncpv0 | fit=power +10",
+            ["set2"] = "Alpha"
+        }));
+        Assert.Contains("same fit", error.Message);
+        Assert.Contains("+x10 +y100", error.Message);
+        Assert.Contains("+10", error.Message);
     }
 
     private static CurveTransform TransformFor(string mode, double a) => mode switch
