@@ -66,9 +66,14 @@ internal sealed class TitleParser
         var value = _current;
         Advance();
 
-        double? offset = null;
+        var offsetForm = OffsetForm.None;
+        double? offsetX = null;
+        double? offsetY = null;
         var unsigned = false;
         var offsetColumn = 0;
+        var offsetYColumn = 0;
+        string? offsetToken = null;
+        string? offsetYToken = null;
 
         if (_current.Kind == TokenKind.Minus)
         {
@@ -92,7 +97,42 @@ internal sealed class TitleParser
             var plus = _current;
             Advance();
             offsetColumn = plus.Column;
-            offset = ReadOffsetValue(plus);
+            var first = ReadOffsetClause(plus);
+            offsetForm = first.Form;
+            offsetX = first.OffsetX;
+            offsetY = first.OffsetY;
+            offsetToken = first.Token;
+            offsetYColumn = first.OffsetYColumn;
+            offsetYToken = first.OffsetYToken;
+
+            if (_current.Kind == TokenKind.Plus)
+            {
+                if (first.Form != OffsetForm.AxisX)
+                {
+                    throw new ParseError(
+                        first.Form == OffsetForm.AxisY
+                            ? "axis offsets are written in x-then-y order, for example +x10 +y100"
+                            : "offset '+a' is given twice",
+                        _current.Column,
+                        _current.Text);
+                }
+
+                var secondPlus = _current;
+                Advance();
+                var second = ReadOffsetClause(secondPlus);
+                if (second.Form != OffsetForm.AxisY)
+                {
+                    throw new ParseError(
+                        "axis offsets are written in x-then-y order, for example +x10 +y100",
+                        secondPlus.Column,
+                        second.Token ?? secondPlus.Text);
+                }
+
+                offsetForm = OffsetForm.AxisXY;
+                offsetY = second.OffsetY;
+                offsetYColumn = secondPlus.Column;
+                offsetYToken = second.Token;
+            }
         }
 
         if (_current.Kind == TokenKind.Plus)
@@ -101,7 +141,7 @@ internal sealed class TitleParser
         if (_current.Kind == TokenKind.Identifier &&
             _current.Text.Equals("unsigned", StringComparison.OrdinalIgnoreCase))
         {
-            if (offset is null)
+            if (offsetForm == OffsetForm.None)
             {
                 throw new ParseError(
                     "unsigned needs +a, for example fit=exp +0.5 unsigned",
@@ -131,11 +171,208 @@ internal sealed class TitleParser
             RawName = name.Text,
             RawValue = value.Text,
             Column = name.Column,
-            Offset = offset,
+            OffsetForm = offsetForm,
+            OffsetX = offsetX,
+            OffsetY = offsetY,
             Unsigned = unsigned,
-            OffsetColumn = offsetColumn
+            OffsetColumn = offsetColumn,
+            OffsetYColumn = offsetYColumn,
+            OffsetToken = offsetToken,
+            OffsetYToken = offsetYToken
         };
     }
+
+    private OffsetClause ReadOffsetClause(LexToken plus)
+    {
+        if (_current.Kind == TokenKind.End)
+        {
+            throw new ParseError(
+                "expected a finite number after '+', for example +0.5",
+                plus.Column,
+                plus.Text);
+        }
+
+        if (_current.LeadingBlank)
+        {
+            throw new ParseError(
+                "write the offset with '+' directly before the number, for example +0.5",
+                plus.Column,
+                plus.Text);
+        }
+
+        var start = _current.Column - 1;
+        var source = _lexer.Source;
+        if (start >= 0 && start < source.Length && IsAxisLetter(source[start]))
+            return ReadAxisOffset(plus, start);
+
+        var value = ReadOffsetValue(plus);
+        var token = "+" + FitToken(value);
+        if (_current.Kind != TokenKind.Colon)
+            return new OffsetClause(OffsetForm.Shared, value, value, token, 0, null);
+
+        var colon = _current;
+        if (colon.LeadingBlank)
+        {
+            throw new ParseError(
+                "write the pair offset as +a:b, for example +10:100",
+                colon.Column,
+                colon.Text);
+        }
+
+        Advance();
+        if (_current.Kind == TokenKind.End || _current.LeadingBlank)
+        {
+            throw new ParseError(
+                "write the pair offset as +a:b, for example +10:100",
+                colon.Column,
+                colon.Text);
+        }
+
+        var second = ReadOffsetValue(colon);
+        return new OffsetClause(
+            OffsetForm.Pair,
+            value,
+            second,
+            "+" + FitToken(value) + ":" + FitToken(second),
+            colon.Column,
+            FitToken(second));
+    }
+
+    private OffsetClause ReadAxisOffset(LexToken plus, int start)
+    {
+        var source = _lexer.Source;
+        var axis = char.ToLowerInvariant(source[start]);
+        var index = start + 1;
+        if (index < source.Length && char.IsWhiteSpace(source[index]))
+        {
+            throw new ParseError(
+                "write the axis offset with the letter directly before the number, for example +x10",
+                plus.Column,
+                plus.Text);
+        }
+
+        var (value, lexeme, next) = ReadOffsetNumberFromSource(source, index, plus);
+        Resync(next);
+        var token = "+" + axis + lexeme;
+        return axis == 'x'
+            ? new OffsetClause(OffsetForm.AxisX, value, null, token, 0, null)
+            : new OffsetClause(OffsetForm.AxisY, null, value, token, plus.Column, token);
+    }
+
+    private (double Value, string Lexeme, int Next) ReadOffsetNumberFromSource(string source, int start, LexToken plus)
+    {
+        if (start >= source.Length)
+        {
+            throw new ParseError(
+                "expected a finite number after '+', for example +0.5",
+                plus.Column,
+                plus.Text);
+        }
+
+        if (source[start] == '-')
+        {
+            throw new ParseError(
+                "a must not be negative",
+                start + 1,
+                "-");
+        }
+
+        if (MatchWord(source, start, "NaN") || MatchWord(source, start, "Infinity"))
+        {
+            var word = MatchWord(source, start, "NaN") ? "NaN" : "Infinity";
+            throw new ParseError("a must be finite", start + 1, word);
+        }
+
+        var index = start;
+        if (source[index] == '.')
+        {
+            index++;
+            if (index >= source.Length || !char.IsDigit(source[index]))
+            {
+                throw new ParseError(
+                    "expected a finite number after '+', for example +0.5",
+                    start + 1,
+                    source[start].ToString());
+            }
+
+            while (index < source.Length && char.IsDigit(source[index]))
+                index++;
+        }
+        else if (char.IsDigit(source[index]))
+        {
+            while (index < source.Length && char.IsDigit(source[index]))
+                index++;
+            if (index < source.Length && source[index] == '.')
+            {
+                index++;
+                while (index < source.Length && char.IsDigit(source[index]))
+                    index++;
+            }
+        }
+        else
+        {
+            throw new ParseError(
+                "expected a finite number after '+', for example +0.5",
+                start + 1,
+                source[start].ToString());
+        }
+
+        if (index < source.Length && (source[index] == 'e' || source[index] == 'E'))
+        {
+            var expStart = index;
+            index++;
+            if (index < source.Length && (source[index] == '+' || source[index] == '-'))
+                index++;
+            if (index >= source.Length || !char.IsDigit(source[index]))
+            {
+                throw new ParseError(
+                    "exponent needs at least one digit",
+                    expStart + 1,
+                    source[expStart..Math.Min(index, source.Length)]);
+            }
+
+            while (index < source.Length && char.IsDigit(source[index]))
+                index++;
+        }
+
+        var lexeme = source[start..index];
+        if (!double.TryParse(lexeme, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value) ||
+            !double.IsFinite(value))
+        {
+            throw new ParseError("a must be finite", start + 1, lexeme);
+        }
+
+        return (value, lexeme, index);
+    }
+
+    private void Resync(int index)
+    {
+        _lexer.Index = index;
+        _current = _lexer.Next();
+    }
+
+    private static bool IsAxisLetter(char c) => c is 'x' or 'X' or 'y' or 'Y';
+
+    private static bool MatchWord(string source, int start, string word)
+    {
+        if (start + word.Length > source.Length)
+            return false;
+        if (!source.AsSpan(start, word.Length).Equals(word, StringComparison.OrdinalIgnoreCase))
+            return false;
+        var after = start + word.Length;
+        return after >= source.Length || !char.IsLetterOrDigit(source[after]);
+    }
+
+    private static string FitToken(double value)
+        => (value == 0 ? 0.0 : value).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private readonly record struct OffsetClause(
+        OffsetForm Form,
+        double? OffsetX,
+        double? OffsetY,
+        string Token,
+        int OffsetYColumn,
+        string? OffsetYToken);
 
     private double ReadOffsetValue(LexToken plus)
     {

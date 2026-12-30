@@ -98,14 +98,29 @@ public enum FitModel
     Log = 3
 }
 
+public enum OffsetForm
+{
+    None = 0,
+    Shared = 1,
+    Pair = 2,
+    AxisX = 3,
+    AxisY = 4,
+    AxisXY = 5
+}
+
 public sealed record TitleModifier
 {
     public required string RawName { get; init; }
     public required string RawValue { get; init; }
     public required int Column { get; init; }
-    public double? Offset { get; init; }
+    public OffsetForm OffsetForm { get; init; }
+    public double? OffsetX { get; init; }
+    public double? OffsetY { get; init; }
     public bool Unsigned { get; init; }
     public int OffsetColumn { get; init; }
+    public int OffsetYColumn { get; init; }
+    public string? OffsetToken { get; init; }
+    public string? OffsetYToken { get; init; }
 }
 
 public sealed record ParsedTitle

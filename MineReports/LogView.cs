@@ -401,10 +401,10 @@ public sealed class LogAxisPlan
 
         var curve = FitLibrary.Curve(fit);
         LogAxisKind kind;
-        double? offset = fit.Offset;
+        double? offset = xAxis ? fit.OffsetX : fit.OffsetY;
         string transformName;
         string axisTitle;
-        if (fit.Offset is double a)
+        if (offset is double a)
         {
             kind = fit.Unsigned ? LogAxisKind.Unsigned : LogAxisKind.Signed;
             transformName = fit.Unsigned

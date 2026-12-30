@@ -73,7 +73,7 @@ public sealed class RegressionEvaluator
         var regression = FitRegression(finite, selector.Compiled.Parsed.Fit);
 
         var parsed = selector.Compiled.Parsed;
-        var keyTitle = parsed.Fit.Offset is null ? null : parsed.CanonicalTitle;
+        var keyTitle = parsed.Fit.HasOffset ? parsed.CanonicalTitle : null;
 
         return regression.DataPointsCount() < 3 ? null : new Dust(setName, chartTitle, regression, selector.DependentRank, selector.RegressorRank, keyTitle);
     }
