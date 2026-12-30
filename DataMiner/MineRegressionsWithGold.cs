@@ -1,4 +1,6 @@
-﻿namespace DataMiner;
+﻿using MathNet.Numerics;
+
+namespace DataMiner;
 
 public class MineRegressionsWithGold(GoldMiner goldMiner)
 {
@@ -47,27 +49,14 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             "Ncpv0/Ncpv1 vs. Cac0/Cac1",
             "Td(Ncpv0, Ncpv1, 1) vs. Td(Cac0, Cac1, 1)",
 
-            "Ln(Ncpv0) vs. Ln(Cac0)",
-            "Ln(Ncpv1) vs. Ln(Cac1)",
-            "Ln(Ncpv1 - Ncpv0) vs. Ln(Cac1 - Cac0)",
-            "Ln((Ncpv0 * Ncpv1) ^ 0.5) vs. Ln((Cac0 * Cac1) ^ 0.5)",
-            "Ln(Ncpv1/Ncpv0) vs. Ln(Cac1/Cac0)",
-            "Ln(Td(Ncpv0, Ncpv1, 1)) vs. Ln(Td(Cac0, Cac1, 1))",
-
             "Qangio0 vs. Cac0",
             "Qangio1 vs. Cac1",
             "Qangio1 - Qangio0 vs. Cac1 - Cac0",
             "(Qangio0 * Qangio1) ^ 0.5 vs. (Cac0 * Cac1) ^ 0.5",
             "Qangio1/Qangio0 vs. Cac1/Cac0",
             "Td(Qangio0, Qangio1, 1) vs. Td(Cac0, Cac1, 1)",
-
-            "Ln(Qangio0) vs. Ln(Cac0)",
-            "Ln(Qangio1) vs. Ln(Cac1)",
-            "Ln(Qangio1 - Qangio0) vs. Ln(Cac1 - Cac0)",
-            "(Qangio0 * Qangio1) ^ 0.5 vs. (Cac0 * Cac1) ^ 0.5",
-            "Ln(Qangio1/Qangio0) vs. Ln(Cac1/Cac0)",
-            "Ln(Td(Qangio0, Qangio1, 1)) vs. Ln(Td(Cac0, Cac1, 1))"
         ];
+
         return names.ToArray();
     }
 
@@ -240,9 +229,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             foreach (var eAttr in ElementAttributes.Where(e => !e.StartsWith("Ln(", StringComparison.Ordinal)))
             {
                 names.Add($"{vAttr}1/{vAttr}0 vs. {eAttr}");
-                names.Add(eAttr.Contains("Td(", StringComparison.Ordinal)
-                    ? $"Ln({vAttr}1/{vAttr}0) vs. {eAttr}"
-                    : $"Ln({vAttr}1/{vAttr}0) vs. Ln({eAttr})");
             }
 
         return names.ToArray();
@@ -258,7 +244,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
 
         var names = ElementAttributes.Select(e => $"{e} vs. RankA").ToList();
         names.AddRange(RawMeasures.Select(v => $"{v}1/{v}0 vs. RankA"));
-        names.AddRange(RawMeasures.Select(v => $"Ln({v}1/{v}0) vs. RankA"));
 
         return names.ToArray();
     }
@@ -297,14 +282,9 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         string[] names =
         [
             "Cac1 vs. Cac0",
-            "Ln(Cac1) vs. Ln(Cac0)",
             "Cac1/Cac0 vs. Cac1 - Cac0",
             "Cac0/Cac1 vs. Cac1 - Cac0",
-            "Ln(Cac1/Ln(Cac0)) vs. Ln(Cac1 - Cac0)",
-            "Ln(Cac0/Ln(Cac1)) vs. Ln(Cac1 - Cac0)",
 
-            "Ln(Cac1/Ln(Cac0)) vs. RankA",
-            "Ln(Cac0/Ln(Cac1)) vs. RankA",
             "Cac1/Ln(Cac0) vs. RankA",
             "Cac0/Ln(Cac1) vs. RankA",
             "Cac1 - Cac0 vs. RankA",
@@ -316,15 +296,9 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             "Ln(Ncpv1) vs. Ln(Ncpv0)",
             "Ncpv1/Ncpv0 vs. Ncpv1 - Ncpv0",
             "Ncpv0/Ncpv1 vs. Ncpv1 - Ncpv0",
-            "Ln(Ncpv1/Ln(Ncpv0)) vs. Ln(Ncpv1 - Ncpv0)",
-            "Ln(Ncpv0/Ln(Ncpv1)) vs. Ln(Ncpv1 - Ncpv0)",
-            "Ln(Ncpv1/Ln(Ncpv0)) vs. RankA",
-            "Ln(Ncpv0/Ln(Ncpv1)) vs. RankA",
-            "Ncpv1 - Ncpv0 vs. RankA",
-            "Ln(Ncpv1 - Ncpv0) vs. RankA",
-            "Td(Ncpv0, Ncpv1, 1) vs. RankA",
-            "Ln(Td(Ncpv0, Ncpv1, 1)) vs. RankA",
 
+            "Ln(Pav1-Pav0) vs. Ln(Cac0)/Ln(Cac1)",
+            "Ln(Pav1-Pav0) vs. Ln(Cac1)/Ln(Cac0)",
             "Ln(Pav1-Pav0) vs. Ln(Pav0)/Ln(Ncpv0)",
             "Ln(Pav1-Pav0) vs. Ln(Pav0)/Ln(Ncpv1)",
             "Ln(Pav1-Pav0) vs. Ln(Pav1)/Ln(Ncpv0)",
@@ -333,8 +307,6 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             "Ln(Pav1) vs. Ln(Pav0)/Ln(Ncpv1)",
             "Ln(Pav1) vs. Ln(Pav1)/Ln(Ncpv0)",
             "Ln(Pav1) vs. Ln(Pav1)/Ln(Ncpv1)",
-            "Ln(Pav1-Pav0) vs. Ln(Cac0)/Ln(Cac0)",
-            "Ln(Pav1-Pav0) vs. Ln(Cac1)/Ln(Cac1)"
          ];
         return names.ToArray();
     }
@@ -349,34 +321,63 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         string[] names =
         [
             "Cac1 vs. Cac0",
+            "Cac0 vs.Ncpv0",
+            "Cac1 vs.Ncpv1",
+
+            "Pav1 vs. Pav0",
+            "Pav0 vs.Ncpv0",
+            "Tcpv1 vs. Tcpv0",
+            "Qangio1 vs. Qangio0",
+
             "Cac1/Cac0 vs. Cac1 - Cac0",
             "Cac0/Cac1 vs. Cac1 - Cac0",
             "Ncpv1 vs. Ncpv0",
             "Ncpv1/Ncpv0 vs. Ncpv1 - Ncpv0",
             "Ncpv0/Ncpv1 vs. Ncpv1 - Ncpv0",
-            "Pav1 vs. Pav0",
             "Pav1/Pav0 vs. Pav1 - Pav0",
             "Pav0/Pav1 vs. Pav1 - Pav0",
-            "Qangio1 vs. Qangio0",
             "Qangio1/Qangio0 vs. Qangio1 - Qangio0",
             "Qangio0/Qangio1 vs. Qangio1 - Qangio0",
+
             "Ncpv1-Ncpv0 vs. Cac1-Cac0",
+            "Pav1-Pav0 vs. Cac1-Cac0",
+            "Qangio1-Qangio0 vs. Cac1-Cac0",
+            "Ncpv1-Ncpv0 vs. Pav1-Pav0",
+            "Qangio1-Qangio0 vs. Pav1-Pav0",
+            "Ncpv1-Ncpv0 vs. Qangio1-Qangio0",
+
+            "Ncpv1/Ncpv0 vs. Cac1/Cac0",
+            "Pav1/Pav0 vs. Cac1/Cac0",
+            "Qangio1/Qangio0 vs. Cac1/Cac0",
+            "Ncpv1/Ncpv0 vs. Pav1/Pav0",
+            "Ncpv1/Ncpv0 vs. Qangio1/Qangio0"
+
          ];
+
+        string[] fitSet =
+            [
+                "fit=linear",
+                "fit=log",           "fit=power",           "fit=exp",
+                "fit=log +1",        "fit=power +1",        "fit=exp +1",
+                "fit=log +10",       "fit=power +10",       "fit=exp +10",
+                "fit=log +100",      "fit=power +100",      "fit=exp +100"
+            ];
 
         List<string> permutations = [];
 
-        foreach(var item in names)
+        foreach (var fit in fitSet)
         {
-            permutations.Add($"{item} | fit=linear");
-            permutations.Add($"{item} | fit=log");
-            permutations.Add($"{item} | fit=exp");
-            permutations.Add($"{item} | fit=power");
+            foreach (var item in names)
+            {
+                permutations.Add($"{item} | {fit}");
+
+            }
         }
 
         return [.. permutations];
     }
 
-    public static readonly string[] PresetNames = ["whycac", "visit", "delta", "cool", "lnstudy", "mono", "ncpvvscac", "fitstudy"];
+    public static readonly string[] PresetNames = ["whycac", "visit", "delta", "cool", "lnstudy", "mono", "ncpvvscac", "fitstudy", "ratio"];
 
     public string[] TitlesFor(string name)
     {
@@ -390,6 +391,7 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
             "mono" => ElemMono(),
             "ncpvvscac" => PermutationsNcpvVsCac(),
             "fitstudy" => FitStudy(),
+            "ratio" => RatioVsDelta(),
             _ => throw new ArgumentException($"Unknown matrix '{name}'. Use {string.Join(", ", PresetNames)}.")
         };
     }
@@ -436,6 +438,16 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         return names.ToArray();
     }
 
+    /// <summary>
+    /// Adds dependent-versus-regressor ratio permutations to a list.
+    /// </summary>
+    /// <remarks>Adds plain and natural-logarithm ratio expressions, excluding ratios with equal numerator and
+    /// denominator or identical dependent and regressor expressions.</remarks>
+    /// <param name="permutations">The list that receives the ratio permutations.</param>
+    /// <param name="depN">The candidate dependent-variable numerators.</param>
+    /// <param name="depD">The candidate dependent-variable denominators.</param>
+    /// <param name="regN">The candidate regressor numerators.</param>
+    /// <param name="regD">The candidate regressor denominators.</param>
     private static void AddRatioPairs(
         List<string> permutations,
         string[] depN,
