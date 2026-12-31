@@ -2,7 +2,7 @@
 
 Status: draft for review. Design only; no code changes until approved.
 
-The math is specified once, in the library: [linear-regression-pvalues `docs/MATH.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/v2.4.0/docs/MATH.md#curve-fits-exponential-power-logarithmic), [`docs/spec-fit-likelihood-comparison.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/v2.4.0/docs/spec-fit-likelihood-comparison.md) and [`docs/spec-fit-likelihood-followon.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/v2.4.0/docs/spec-fit-likelihood-followon.md). `LinearRegression.Pvalues` 2.4.0 is published and Keto_Cta master already references it. This note covers only how Keto_Cta displays and uses that API. Every statistic below comes from the library; neither Keto C# nor JavaScript computes one.
+The math is specified once, in the library: [linear-regression-pvalues `docs/MATH.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/v2.4.0/docs/MATH.md#curve-fits-exponential-power-logarithmic), [`docs/spec-fit-likelihood-comparison.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/v2.4.0/docs/spec-fit-likelihood-comparison.md) and [`docs/spec-fit-likelihood-followon.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/v2.4.0/docs/spec-fit-likelihood-followon.md). `LinearRegression.Pvalues` 2.4.1 is published and Keto_Cta master references it (2.4.1 fixed a profile point-set bug; see section 4). This note covers only how Keto_Cta displays and uses that API. Every statistic below comes from the library; neither Keto C# nor JavaScript computes one.
 
 Ranking uses AICc, because the library recommends AICc when \(n/k < 40\) (for 99 participants and \(k=3\), about 33). BIC is shown as a second opinion. Lower is better for both. Within one y transform, R² remains a fair comparison for changing x offsets.
 
@@ -112,9 +112,9 @@ Boundary suggestions:
 
 Nothing is mined, stored or rewritten automatically. There is no `auto` token in titles.
 
-### Library behavior in 2.4.0 that needs attention
+### Profile point sets (fixed in 2.4.1)
 
-A scratch run against the published 2.4.0 package found that a **signed** profile can select an invalid plain-Log candidate when Keto's usual `OutOfDomainPoints.Drop` is passed. On the example above, profiling y while holding x at 100 returned `BestOffset = 0` and ℓ = −212.02. That value comes from an unsigned candidate that dropped the 6 points with negative x; the signed fits kept all 50. With `OutOfDomainPoints.Include`, the same profile returned 9.48 and ℓ = −236.14. Signed transforms keep every finite point, so the proposed report passes `Include` for signed profiles and `Drop` for unsigned ones, and a test covers this case. Asking the library to fix the signed `Drop` case would remove the need for this distinction.
+In 2.4.0, a **signed** y-offset profile with `OutOfDomainPoints.Drop`, a held x offset and negative x could select an unsigned plain-Log limit that dropped those rows (on the example above: `BestOffset = 0`, ℓ = −212.02 on 44 points, against 9.48 and ℓ = −236.14 on all 50 with `Include`). LinearRegression.Pvalues 2.4.1 fixes this: the signed a → 0 limit keeps the signed map on the other axis, and any limit whose retained points differ is NaN and never selected. Keto requires 2.4.1 or later and passes its usual `OutOfDomainPoints.Drop` for every profile; a regression test covers this case.
 
 Before showing a suggested title, Keto evaluates it. A signed suggestion must be comparable, through `FitLikelihood.DeltaAicc`, with the linear fit of the same expressions and set. Otherwise Keto shows no suggested title. For unsigned profiles, the library returns NaN when the retained point set changes across the sweep.
 
@@ -162,7 +162,7 @@ Recomputing at display time costs one refit per displayed saved record. If that 
 - Group tests: shorthand and explicit spellings land in one group; different expressions, different sets, signed versus unsigned, and two groups with equal N but different subjects are kept apart. Use the example in section 2 on BetaUZeta for the signed and unsigned case.
 - Filtering and limiting the mining table do not change ΔAICc or q (BH). Sorting keeps groups together and puts undefined values last.
 - Scatter, stereo and stacked tests: values equal the library's; a stack with different dependent expressions has no joint line.
-- Offset report tests: reproduce the library profile of `SignedLogY` on the worked dataset (plain Log limit, upper interval end 1.22799291575, linear limit outside); cover the signed `Drop` case in section 4, an unsigned NaN profile, and the canonical round trip of every suggested title.
+- Offset report tests: reproduce the library profile of `SignedLogY` on the worked dataset (plain Log limit, upper interval end 1.22799291575, linear limit outside); cover the signed `Drop` case fixed in 2.4.1 (section 4), an unsigned NaN profile, and the canonical round trip of every suggested title.
 - BH test: the displayed q equals one library call over the whole session, including duplicates counted once.
 - Existing tests, golden files and `Dust.Key` goldens unchanged. Build and run `dotnet test Keto_Cta.sln`, checking that the executed count equals the discovered count.
 - Check the mining table, scatter, stereo, stacked and offset report pages in a browser.
