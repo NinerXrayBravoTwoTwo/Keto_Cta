@@ -69,6 +69,8 @@ This differs from the library spec's statement that the Keto_Cta decade sweep is
 
 A **Profile offset** link on the scatter page opens one GoldMine report page for that title and set, served by a read-only endpoint. It runs only on request. Jill already moves from the mining table to the scatter page, and the suggested title can be opened as another scatter page.
 
+The same report also prints as plain text on the console (MineReports, beside `KetoCtaConsoleReports`), for a title and set given on the command line. Both front ends call one shared C# report builder, so the page and the console always show the same numbers; the console version is a simple table with the best offset, interval, flags, linear-limit comparison and suggested title, and the web page adds the interactive grid, chart and links (decided by Jill, Dec 30, 2026).
+
 ### Input
 
 - The starting title gives both expressions, the model and signed or unsigned mode. The set is the scatter page's set.
@@ -170,4 +172,4 @@ Recomputing at display time costs one refit per displayed saved record. If that 
 1. **Parameter count**: keep \(k = 3\) for every explicit title and apply the tuning penalty only in the offset report, as proposed, or also treat mined sweeps and presets as tuned?
 2. **Separate point sets**: show each point set as its own labelled group, as proposed, or show only **not comparable** for rows outside the largest group?
 3. **BH family**: the whole GoldMine session, as proposed, or each mining run separately, or each set separately?
-4. **Offset report location**: a GoldMine page linked from the scatter page, as proposed, or a console report?
+4. ~~Offset report location~~ Decided: both, a simple console report and the full GoldMine page, sharing one report builder (section 4).
