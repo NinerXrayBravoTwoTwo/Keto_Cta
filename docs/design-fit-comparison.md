@@ -56,14 +56,16 @@ The unsigned fit drops 6 points because their Cac delta is negative. Its AICc is
 
 ## 3. Who sets the parameter count
 
-Proposed rule:
+Decided (Jill, Dec 30, 2026): follow the library spec (`spec-fit-likelihood-comparison.md` section 4, and the follow-on for BIC).
 
-- **Every explicit title**, typed, pasted or mined from a preset, shows the conditional values with the default \(k = 3\) (\(k = 3L\) for a stack). That includes presets that happen to contain several offsets.
-- **The offset report** (section 4) is the place where Keto knows an offset was tuned. It shows the suggested fit's AICc and BIC with `extraParameters = 1` for one profiled axis or one shared offset, labelled "tuned".
+- **Default** \(k = 3\) (\(k = 3L\) for a stack). An offset that was fixed in advance is not an estimated parameter and adds nothing.
+- **Tuned offsets** add 1 per tuned axis through `extraParameters`: an \(x\) offset counts even though it changes only RSS. A tuned offset shared by a stack adds 1 once, not once per level.
+- **Mining presets** decide what is tuned. In a mining run, an axis is tuned for a model when the run's fit preset contains two or more distinct offsets on that axis for that model (for example, a decade sweep of `fit=power +ax:100` tunes \(x\); a full `+ax:ay` grid tunes both). The run records this per model, and every fit from that run uses it, so a row's \(k\) does not change when other runs add titles.
+- **Typed one-off titles**, and fits with no offset (`linear`, plain `log`, `exp`, `power`), use \(k = 3\). A scatter page opened from a mining row carries that row's \(k\).
+- **The offset report** (section 4) always counts the profiled axis, or the one shared offset, as tuned.
+- Rows that carry a tuning penalty are marked in the mining table and on the cards ("k = 4: x offset tuned").
 
-Rationale: the same title then shows the same numbers in the mining table, on the scatter page and after more titles are mined. Inferring tuning from whatever rows are present would make a row's value change when an unrelated sweep adds titles, and Keto cannot tell from a preset whether its offsets were chosen before or after looking at the data. Within a sweep where every candidate has the same \(k\), a tuning penalty does not change the order; it matters when the winner is compared with a fit that has fewer parameters, and the offset report shows that comparison.
-
-This differs from the library spec's statement that the Keto_Cta decade sweep is a tuned case. The conditional values are therefore labelled by a tooltip "offsets treated as fixed", and the choice is left as an open question for Jill. In the mining table, BIC and AICc therefore give the same order within one comparison group, because every fit there has the same \(k\) and \(n\).
+Within a comparison group where every fit came from the same sweep, the penalty shifts every \(k\) equally and does not change the order. It matters when a tuned winner is compared with a fit that tuned nothing, such as `fit=linear` or plain `fit=exp`, which is where it belongs. BIC penalizes each extra parameter by \(\ln n\) (about 3.9 at \(N = 50\)) instead of 2, so it can rank those cases differently from AICc.
 
 ## 4. Offset report
 
@@ -169,7 +171,7 @@ Recomputing at display time costs one refit per displayed saved record. If that 
 
 ## Open questions for Jill
 
-1. **Parameter count**: keep \(k = 3\) for every explicit title and apply the tuning penalty only in the offset report, as proposed, or also treat mined sweeps and presets as tuned?
+1. ~~Parameter count~~ Decided: follow the library; tuned offsets in mining presets add 1 per tuned axis (section 3).
 2. ~~Separate point sets~~ Decided: each distinct retained point set is its own labelled comparison group; nothing is hidden, because understanding the data is the researcher's job (Jill, Dec 30, 2026).
 3. **BH family**: the whole GoldMine session, as proposed, or each mining run separately, or each set separately?
 4. ~~Offset report location~~ Decided: both, a simple console report and the full GoldMine page, sharing one report builder (section 4).
