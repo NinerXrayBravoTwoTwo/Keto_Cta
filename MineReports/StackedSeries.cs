@@ -93,10 +93,11 @@ public static class StackedSeries
         return new Request(levels, pair, confidence, LogView.Requested(axes), LogView.CompactTicks(compactTicks));
     }
 
-    public static string Build(GoldMiner miner, Request request)
+    public static string Build(GoldMiner miner, Request request, IReadOnlyList<Dust>? session = null)
     {
         ArgumentNullException.ThrowIfNull(miner);
         ArgumentNullException.ThrowIfNull(request);
+        session ??= [];
         if (request.Levels.Count < 2)
             throw new ArgumentException("Stacked regression needs at least two levels (title1, set1, title2, set2).");
 
@@ -163,7 +164,7 @@ public static class StackedSeries
                     axes: axes,
                     curve: FitLibrary.StandardCurve(fit.Model),
                     outOfDomain: OutOfDomainPoints.Drop);
-        var json = AddDecorations(result.ToJson(), request);
+        var json = AddDecorations(result.ToJson(), request, result, miner, session);
         if (!request.Pair)
             json = ClearPairing(json);
         json = LeafMembership.AnnotatePoints(json, LeafMembership.ById(miner.Elements));
@@ -244,8 +245,8 @@ public static class StackedSeries
         }
     }
 
-    public static string FromQuery(GoldMiner miner, IReadOnlyDictionary<string, string?> query) =>
-        Build(miner, Parse(query));
+    public static string FromQuery(GoldMiner miner, IReadOnlyDictionary<string, string?> query, IReadOnlyList<Dust>? session = null) =>
+        Build(miner, Parse(query), session);
 
     private static FitSpec SharedFit(Request request)
     {
@@ -267,7 +268,12 @@ public static class StackedSeries
     /// Adds the C# decoration to each stacked level so the page can show it
     /// without computing a transform.
     /// </summary>
-    private static string AddDecorations(string json, Request request)
+    private static string AddDecorations(
+        string json,
+        Request request,
+        StackedRegressionResult result,
+        GoldMiner miner,
+        IReadOnlyList<Dust> session)
     {
         using var document = JsonDocument.Parse(json);
         using var stream = new MemoryStream();
@@ -291,6 +297,7 @@ public static class StackedSeries
                         }
 
                         writer.WriteString("decoration", DecorationForLevel(level, request, index));
+                        WriteLevelLikelihood(writer, result, index);
                         writer.WriteEndObject();
                         index++;
                     }
@@ -303,10 +310,177 @@ public static class StackedSeries
                 }
             }
 
+            WriteJointAndStereo(writer, request, result, miner, session);
             writer.WriteEndObject();
         }
 
         return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static void WriteLevelLikelihood(Utf8JsonWriter writer, StackedRegressionResult result, int index)
+    {
+        if (index < 0 || index >= result.Levels.Count)
+            return;
+        var level = result.Levels[index];
+        WriteStat(writer, "logLikelihood", level.LogLikelihood);
+        WriteStat(writer, "aicc", level.Aicc);
+        WriteStat(writer, "bic", level.Bic);
+    }
+
+    private static void WriteJointAndStereo(
+        Utf8JsonWriter writer,
+        Request request,
+        StackedRegressionResult result,
+        GoldMiner miner,
+        IReadOnlyList<Dust> session)
+    {
+        var dependents = request.Levels
+            .Select(level => TitleLanguage.TryParse(level.Title, out var parsed, out _) ? parsed!.CanonicalDependent : level.Title)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var sameDependent = dependents.Length == 1;
+        var extra = JointExtraParameters(request, session);
+        var overlap = LevelsOverlap(miner, request);
+        writer.WriteBoolean("sameDependent", sameDependent);
+        writer.WriteBoolean("levelsOverlap", overlap);
+        if (sameDependent)
+        {
+            writer.WritePropertyName("jointFit");
+            writer.WriteStartObject();
+            WriteStat(writer, "logLikelihood", result.LogLikelihood);
+            WriteStat(writer, "aicc", result.Aicc(extra));
+            WriteStat(writer, "bic", result.Bic(extra));
+            writer.WriteNumber("extraParameters", extra);
+            writer.WriteNumber("k", 3 * request.Levels.Count + extra);
+            var mark = JointMark(request, session, extra);
+            if (mark is null)
+                writer.WriteNull("kMark");
+            else
+                writer.WriteString("kMark", mark);
+            if (overlap)
+                writer.WriteString("independenceNote", "The library treats the levels as independent.");
+            else
+                writer.WriteNull("independenceNote");
+            writer.WriteEndObject();
+        }
+        else
+        {
+            writer.WriteNull("jointFit");
+        }
+
+        if (request.Levels.Count == 2)
+        {
+            var first = miner.AuDust(ParseSet(request.Levels[0].Set), request.Levels[0].Title);
+            var second = miner.AuDust(ParseSet(request.Levels[1].Set), request.Levels[1].Title);
+            writer.WritePropertyName("stereoComparison");
+            writer.WriteStartObject();
+            if (first is null || second is null)
+            {
+                writer.WriteBoolean("comparable", false);
+                WriteStat(writer, "deltaAicc", double.NaN);
+                writer.WriteString("text", "not comparable");
+            }
+            else
+            {
+                var extraFirst = FitComparison.ExtraParameters(session, request.Levels[0].Title, request.Levels[0].Set);
+                var extraSecond = FitComparison.ExtraParameters(session, request.Levels[1].Title, request.Levels[1].Set);
+                var compared = FitComparison.CompareStereo(first, second, extraFirst, extraSecond);
+                writer.WriteBoolean("comparable", compared.Comparable);
+                WriteStat(writer, "deltaAicc", compared.DeltaAicc);
+                if (compared.Comparable)
+                    writer.WriteNull("text");
+                else
+                    writer.WriteString("text", compared.Message ?? "not comparable");
+                WriteStat(writer, "logLikelihoodA", first.Regression.LogLikelihood);
+                WriteStat(writer, "aiccA", first.Regression.Aicc(extraFirst));
+                WriteStat(writer, "bicA", first.Regression.Bic(extraFirst));
+                WriteStat(writer, "logLikelihoodB", second.Regression.LogLikelihood);
+                WriteStat(writer, "aiccB", second.Regression.Aicc(extraSecond));
+                WriteStat(writer, "bicB", second.Regression.Bic(extraSecond));
+                writer.WriteNumber("extraParametersA", extraFirst);
+                writer.WriteNumber("extraParametersB", extraSecond);
+                var markA = FitComparison.Tuning(session).Mark(request.Levels[0].Title);
+                var markB = FitComparison.Tuning(session).Mark(request.Levels[1].Title);
+                if (!session.Any(dust => SameTitleSet(dust, request.Levels[0].Title, request.Levels[0].Set)))
+                    markA = null;
+                if (!session.Any(dust => SameTitleSet(dust, request.Levels[1].Title, request.Levels[1].Set)))
+                    markB = null;
+                if (markA is null) writer.WriteNull("kMarkA"); else writer.WriteString("kMarkA", markA);
+                if (markB is null) writer.WriteNull("kMarkB"); else writer.WriteString("kMarkB", markB);
+            }
+
+            writer.WriteEndObject();
+        }
+    }
+
+    private static int JointExtraParameters(Request request, IReadOnlyList<Dust> session)
+    {
+        var extra = 0;
+        foreach (var level in request.Levels)
+            extra = Math.Max(extra, FitComparison.ExtraParameters(session, level.Title, level.Set));
+        return extra;
+    }
+
+    private static string? JointMark(Request request, IReadOnlyList<Dust> session, int extra)
+    {
+        if (extra <= 0)
+            return null;
+        foreach (var level in request.Levels)
+        {
+            if (FitComparison.ExtraParameters(session, level.Title, level.Set) != extra)
+                continue;
+            var mark = FitComparison.Tuning(session).Mark(level.Title, request.Levels.Count);
+            if (mark is not null)
+                return mark;
+        }
+
+        return null;
+    }
+
+    private static bool LevelsOverlap(GoldMiner miner, Request request)
+    {
+        HashSet<string>? seen = null;
+        foreach (var level in request.Levels)
+        {
+            var dust = miner.AuDust(ParseSet(level.Set), level.Title);
+            if (dust is null)
+                continue;
+            var ids = dust.Regression.IdPoints.ToHashSet(StringComparer.Ordinal);
+            if (seen is null)
+            {
+                seen = ids;
+                continue;
+            }
+
+            if (ids.Overlaps(seen))
+                return true;
+            seen.UnionWith(ids);
+        }
+
+        return false;
+    }
+
+    private static bool SameTitleSet(Dust dust, string title, string set)
+    {
+        if (!dust.SetName.ToString().Equals(set, StringComparison.OrdinalIgnoreCase))
+            return false;
+        return TitleLanguage.TryParse(dust.RegressionName, out var left, out _) &&
+               TitleLanguage.TryParse(title, out var right, out _) &&
+               left is not null && right is not null &&
+               left.CanonicalTitle == right.CanonicalTitle;
+    }
+
+    private static SetName ParseSet(string setName)
+        => Enum.Parse<SetName>(setName.Trim(), ignoreCase: true);
+
+    private static void WriteStat(Utf8JsonWriter writer, string name, double value)
+    {
+        if (double.IsFinite(value))
+            writer.WriteNumber(name, value);
+        else if (double.IsNaN(value))
+            writer.WriteString(name, "NaN");
+        else
+            writer.WriteString(name, double.IsPositiveInfinity(value) ? "Infinity" : "-Infinity");
     }
 
     private static string DecorationForLevel(JsonElement level, Request request, int index)

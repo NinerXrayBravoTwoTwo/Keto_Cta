@@ -15,7 +15,7 @@ public static class ScatterSeries
 {
     public const int BandSteps = 50;
 
-    public static ScatterResult Build(GoldMiner miner, string title, string setName, double level = 0.95, bool includeLogView = false, bool compactTicks = false)
+    public static ScatterResult Build(GoldMiner miner, string title, string setName, double level = 0.95, bool includeLogView = false, bool compactTicks = false, int extraParameters = 0, string? kMark = null, bool recomputed = false, string? recomputedNote = null)
     {
         ArgumentNullException.ThrowIfNull(miner);
         var chartTitle = (title ?? "").Trim();
@@ -74,7 +74,15 @@ public static class ScatterSeries
                 Finite(fromPoints.InterceptPValue),
                 Finite(fromPoints.AdjustedRSquared),
                 Finite(fromPoints.ResidualStandardError),
-                Finite(fromPoints.RootMeanSquareError)),
+                Finite(fromPoints.RootMeanSquareError),
+                regression.LogLikelihood,
+                regression.Aicc(extraParameters),
+                regression.Bic(extraParameters),
+                extraParameters,
+                3 + extraParameters,
+                kMark,
+                recomputed,
+                recomputedNote),
             level,
             meanBand,
             predictionBand,
@@ -312,7 +320,18 @@ public sealed record ScatterFit(
     double? InterceptP,
     double? AdjustedRSquared,
     double? ResidualStandardError,
-    double? RootMeanSquareError);
+    double? RootMeanSquareError,
+    [property: JsonConverter(typeof(FitStatJsonConverter))]
+    double LogLikelihood = double.NaN,
+    [property: JsonConverter(typeof(FitStatJsonConverter))]
+    double Aicc = double.NaN,
+    [property: JsonConverter(typeof(FitStatJsonConverter))]
+    double Bic = double.NaN,
+    int ExtraParameters = 0,
+    int K = 3,
+    string? KMark = null,
+    bool Recomputed = false,
+    string? RecomputedNote = null);
 
 public sealed record ScatterBandPoint(double X, double Fit, double Lower, double Upper);
 
