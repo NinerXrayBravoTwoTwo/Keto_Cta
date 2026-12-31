@@ -76,6 +76,15 @@ public sealed class BackgroundMinerSession : IDisposable
     public string Stacked(IReadOnlyDictionary<string, string?> query) =>
         StackedSeries.FromQuery(_miner, query, SnapshotDusts());
 
+    public OffsetReportResult OffsetReport(string title, string set, string? axis, double? min, double? max) =>
+        MineReports.OffsetReport.Build(
+            _miner,
+            title,
+            set,
+            axis,
+            min ?? MineReports.OffsetReport.DefaultMinOffset,
+            max ?? MineReports.OffsetReport.DefaultMaxOffset);
+
     public string[] PresetTitles(string name)
     {
         var titles = new MineRegressionsWithGold(_miner).TitlesFor(name);

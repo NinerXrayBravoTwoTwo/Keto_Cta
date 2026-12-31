@@ -12,6 +12,12 @@ var ctaQangioPath = "TestData/keto-cta-qangio.csv";
 var goldMiner = new GoldMiner(ctaDataPath, ctaQangioPath);
 var miner = new MineRegressionsWithGold(goldMiner);
 
+if (OffsetReportConsole.TryRunProcess(goldMiner, args, out var profileExit))
+{
+    Environment.ExitCode = profileExit;
+    return;
+}
+
 RegressionNamesProcessor? nameProcessor = null;
 GoldDustProcessor? dustProcessor = null;
 
@@ -463,11 +469,22 @@ while (true)
         Console.WriteLine($"Total Regressions: {goldMiner.DustDictionary.Count} Queued Names: {goldMiner.RegressionNameQueue.Count} Queued Dusts: {goldMiner.DustQueue.Count}");
 
     }
+    else if (IsMatch(command, @"^profile\b", RegexOptions.IgnoreCase))
+    {
+        try
+        {
+            Console.Write(OffsetReportConsole.RunCommand(goldMiner, command));
+        }
+        catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
     else if (IsMatch(command, @"help", RegexOptions.IgnoreCase))
     {
         Console.WriteLine(
             "Possible Commands: 'independent vs. regressor', dust Search  1 (prints thousands of lines, ,01 = 10, mine takes a minite, matrix, " +
-            "keto, clear, histogram, Element, start, stop, q|exit|quit|end|help");
+            "keto, clear, histogram, Element, start, stop, profile <set> [axis] [min] [max] -- <title>, q|exit|quit|end|help");
     }
     else if (IsMatch(command, @"^stop", RegexOptions.IgnoreCase))
     {

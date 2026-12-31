@@ -1,6 +1,6 @@
 # Fit Comparison — Keto_Cta Side
 
-Status: phase 1 implemented (`feature/fit-comparison-columns`); phase 2 (offset report) pending.
+Status: phase 1 and phase 2 implemented (`feature/fit-comparison-columns`, `feature/fit-offset-report`).
 
 The math is specified once, in the library: [linear-regression-pvalues `docs/MATH.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/v2.4.0/docs/MATH.md#curve-fits-exponential-power-logarithmic), [`docs/spec-fit-likelihood-comparison.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/v2.4.0/docs/spec-fit-likelihood-comparison.md) and [`docs/spec-fit-likelihood-followon.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/v2.4.0/docs/spec-fit-likelihood-followon.md). `LinearRegression.Pvalues` 2.4.1 is published and Keto_Cta master references it (2.4.1 fixed a profile point-set bug; see section 4). This note covers only how Keto_Cta displays and uses that API. Every statistic below comes from the library; neither Keto C# nor JavaScript computes one.
 
