@@ -321,11 +321,11 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
         string[] names =
         [
             "Cac1 vs. Cac0",
-            "Cac0 vs.Ncpv0",
-            "Cac1 vs.Ncpv1",
+            "Cac0 vs. Ncpv0",
+            "Cac1 vs. Ncpv1",
 
             "Pav1 vs. Pav0",
-            "Pav0 vs.Ncpv0",
+            "Pav0 vs. Ncpv0",
             "Tcpv1 vs. Tcpv0",
             "Qangio1 vs. Qangio0",
 
@@ -354,18 +354,64 @@ public class MineRegressionsWithGold(GoldMiner goldMiner)
 
          ];
 
-        string[] fitSet =
-            [
-                "fit=linear",
-                "fit=log",           "fit=power",           "fit=exp",
-                "fit=log +1",        "fit=power +1",        "fit=exp +1",
-                "fit=log +10",       "fit=power +10",       "fit=exp +10",
-                "fit=log +100",      "fit=power +100",      "fit=exp +100"
-            ];
+        //string[] fitSet =
+        //    [
+        //        "fit=linear",
+        //        "fit=log",           "fit=power",           "fit=exp",
+        //        "fit=log +1",        "fit=power +1",        "fit=exp +1",
+        //        "fit=log +10",       "fit=power +10",       "fit=exp +10",
+        //        "fit=log +100",      "fit=power +100",      "fit=exp +100",
+
+        //          y offset larger than x: dependent swings bigger(e.g.Ncpv vs.Cac)
+        //        "fit=power +1:10",
+        //        "fit=power +1:100",
+        //        "fit=power +10:100",
+
+        //         x offset larger than y: the mirror cases, as a control
+        //        "fit=power +10:1",
+        //        "fit=power +100:1",
+        //        "fit=power +100:10",
+        //    ];
+
+        //string[] powerOffsetSet =
+        //    [
+        //        // y offset larger than x: dependent swings bigger (e.g. Ncpv vs. Cac)
+        //        "fit=power +1:10",
+        //        "fit=power +1:100",
+        //        "fit=power +10:100",
+
+        //        // x offset larger than y: the mirror cases, as a control
+        //        "fit=power +10:1",
+        //        "fit=power +100:1",
+        //        "fit=power +100:10",
+        //    ];
+
+        string[] fixedYSet =
+    [
+        // y fixed at +100: sweep x, then x untransformed
+        "fit=power +1:100",
+        "fit=power +3:100",
+        "fit=power +10:100",
+        "fit=power +30:100",
+        "fit=power +100",      // equal pair, folds to +100
+        "fit=power +300:100",
+        "fit=power +1000:100",
+        "fit=exp +100",
+
+        // same sweep with y fixed at +10
+        "fit=power +1:10",
+        "fit=power +3:10",
+        "fit=power +10",
+        "fit=power +30:10",
+        "fit=power +100:10",
+        "fit=power +300:10",
+        "fit=power +1000:10",
+        "fit=exp +10",
+    ];
 
         List<string> permutations = [];
 
-        foreach (var fit in fitSet)
+        foreach (var fit in fixedYSet)
         {
             foreach (var item in names)
             {
