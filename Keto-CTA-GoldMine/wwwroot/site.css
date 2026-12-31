@@ -40,6 +40,13 @@ header, main {
     margin: 0 auto;
 }
 
+/* The mining table gained AICc, ΔAICc, BIC and q (BH), plus a k-mark line
+   under each title. The old 1100px column left those rows a little too narrow. */
+body.mining-page header,
+body.mining-page main {
+    width: min(1480px, calc(100% - 2rem));
+}
+
 header { padding: 1.5rem 0 0.5rem; }
 
 h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
@@ -195,6 +202,13 @@ th, td { text-align: right; padding: 0.4rem 0.55rem; border-bottom: 1px solid va
 th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
 th { color: var(--muted); font-weight: 600; }
 #dusts th { cursor: pointer; }
+#dusts th:first-child,
+#dusts td:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 16rem;
+}
+#dusts td:first-child a { white-space: normal; }
 #sets td:first-child, #sets th:first-child { text-align: center; }
 .set-name { display: inline-flex; align-items: center; gap: 0.4rem; }
 .swatch { width: 0.7rem; height: 0.7rem; border-radius: 2px; display: inline-block; }
