@@ -288,6 +288,22 @@ function statArticle(heading, setName, title, level, confidence) {
         ["Slope p", pStat(level, "slopePValue")],
         ["Intercept p", pStat(level, "interceptPValue")]
     ];
+    const comparison = drawn && drawn.stereoComparison ? drawn.stereoComparison : {};
+    const source = heading === "Regression A"
+        ? { logLikelihood: comparison.logLikelihoodA ?? level.logLikelihood, aicc: comparison.aiccA ?? level.aicc, bic: comparison.bicA ?? level.bic, kMark: comparison.kMarkA }
+        : { logLikelihood: comparison.logLikelihoodB ?? level.logLikelihood, aicc: comparison.aiccB ?? level.aicc, bic: comparison.bicB ?? level.bic, kMark: comparison.kMarkB };
+    rows.push(
+        ["Log likelihood", fitStat(source, "logLikelihood")],
+        ["AICc", fitStat(source, "aicc")],
+        ["BIC", fitStat(source, "bic")]
+    );
+    if (source.kMark) {
+        const mark = document.createElement("p");
+        mark.className = "set-name";
+        mark.textContent = source.kMark;
+        article.append(h2, set, mark, definitionList(rows));
+        return article;
+    }
     article.append(h2, set, definitionList(rows));
     return article;
 }
@@ -317,6 +333,13 @@ function comparisonArticle(result) {
                 ["p", pStat(row, "pValue")]
             ]));
         });
+    }
+    const stereo = result.stereoComparison;
+    if (stereo) {
+        const h3 = document.createElement("h3");
+        h3.textContent = "ΔAICc of B against A";
+        const text = stereo.comparable ? fitStat(stereo, "deltaAicc") : (stereo.text || "not comparable");
+        article.append(h3, definitionList([["ΔAICc", text]]));
     }
     const h3 = document.createElement("h3");
     h3.textContent = "Slope homogeneity";

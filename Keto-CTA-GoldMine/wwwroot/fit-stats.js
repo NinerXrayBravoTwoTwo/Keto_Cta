@@ -47,3 +47,25 @@ function shown(object, key) {
     if (value === null) return "NaN";
     return String(value);
 }
+
+function fitStat(object, key, digits) {
+    const field = readField(object, key);
+    if (field.missing) return "—";
+    return fitStatValue(field.value, digits);
+}
+
+function fitStatValue(value, digits) {
+    if (value === "NaN" || value === null) return "NaN";
+    if (value === "Infinity" || value === "-Infinity") return value;
+    if (typeof value !== "number" || !Number.isFinite(value)) return "NaN";
+    const abs = Math.abs(value);
+    if (abs !== 0 && (abs < 1e-4 || abs >= 1e5)) return value.toExponential(4);
+    return value.toFixed(digits == null ? 2 : digits);
+}
+
+function fitNumber(value) {
+    if (value === "NaN" || value === null || value === undefined) return NaN;
+    if (value === "Infinity") return Infinity;
+    if (value === "-Infinity") return -Infinity;
+    return typeof value === "number" ? value : NaN;
+}

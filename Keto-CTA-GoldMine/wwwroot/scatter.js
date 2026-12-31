@@ -546,7 +546,10 @@ function statsRows(item) {
         ["Residual SE (n−2 df)", numberStat(fit, "residualStandardError")],
         ["RMSE (÷n)", numberStat(fit, "rootMeanSquareError")],
         ["Slope p", pStat(fit, "p")],
-        ["Intercept p", pStat(fit, "interceptP")]
+        ["Intercept p", pStat(fit, "interceptP")],
+        ["Log likelihood", fitStat(fit, "logLikelihood")],
+        ["AICc", fitStat(fit, "aicc")],
+        ["BIC", fitStat(fit, "bic")]
     ];
 }
 
@@ -566,16 +569,27 @@ function paintStats(series) {
         title.className = "stat-title";
         title.textContent = item.title;
         const list = document.createElement("dl");
-        for (const [name, value] of statsRows(item)) {
-            const dt = document.createElement("dt");
-            const dd = document.createElement("dd");
-            dt.textContent = name;
-            dd.textContent = value;
-            list.append(dt, dd);
+        fillStatList(list, item);
+        if (item.fit && item.fit.kMark) {
+            const mark = document.createElement("p");
+            mark.className = "stat-title";
+            mark.textContent = item.fit.kMark;
+            card.append(heading, title, mark, list);
+            return card;
         }
         card.append(heading, title, list);
         return card;
     }));
+}
+
+function fillStatList(list, item) {
+    for (const [name, value] of statsRows(item)) {
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = name;
+        dd.textContent = value;
+        list.append(dt, dd);
+    }
 }
 
 function paintSlopes(series, report) {

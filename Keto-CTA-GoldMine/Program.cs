@@ -79,7 +79,7 @@ app.MapPost("/api/miner/start", (StartBody? body, BackgroundMinerSession miner) 
 
 app.MapGet("/api/runs", (BackgroundMinerSession miner) => Results.Ok(miner.Runs()));
 
-app.MapGet("/api/runs/{id}/fits", (string id, BackgroundMinerSession miner) => Results.Ok(miner.FitsForRun(id)));
+app.MapGet("/api/runs/{id}/fits", (string id, BackgroundMinerSession miner) => Results.Ok(miner.RecomputedFitsForRun(id)));
 
 app.MapGet("/api/fits", (string title, BackgroundMinerSession miner) =>
 {

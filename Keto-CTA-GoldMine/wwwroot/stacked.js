@@ -294,7 +294,7 @@ function fillLevelStats(result) {
     const confidence = confidenceLabel(result.confidenceLevel);
     const slopeCi = "Slope CI (" + confidence + ")";
     const interceptCi = "Intercept CI (" + confidence + ")";
-    const headers = ["Level", "Set", "N", "Slope", "Slope SE", slopeCi, "Intercept", "Intercept SE", interceptCi, "R²", "Adjusted R²", "Residual SE (n−2 df)", "RMSE (÷n)", "Slope p", "Intercept p"];
+    const headers = ["Level", "Set", "N", "Slope", "Slope SE", slopeCi, "Intercept", "Intercept SE", interceptCi, "R²", "Adjusted R²", "Residual SE (n−2 df)", "RMSE (÷n)", "Slope p", "Intercept p", "AICc", "BIC"];
     const body = (result.levels || []).map((level, index) => {
         const row = plottedRows[index] || {};
         const title = (row.title || level.label || ("Level " + (index + 1))) + (level.decoration ? " " + level.decoration : "");
@@ -313,10 +313,13 @@ function fillLevelStats(result) {
             textCell(numberStat(level, "residualStandardError")),
             textCell(numberStat(level, "rootMeanSquareError")),
             textCell(pStat(level, "slopePValue")),
-            textCell(pStat(level, "interceptPValue"))
+            textCell(pStat(level, "interceptPValue")),
+            textCell(fitStat(level, "aicc")),
+            textCell(fitStat(level, "bic"))
         ];
     });
     document.getElementById("levelStats").replaceChildren(headerRow(headers), bodyRows(body));
+    paintJointFit(result);
 
     const comparisons = Object.prototype.hasOwnProperty.call(result, "slopeComparisons") ? result.slopeComparisons : undefined;
     const compareTable = document.getElementById("compareStats");
@@ -356,6 +359,27 @@ function fillLevelStats(result) {
             ]])
         );
     }
+}
+
+function paintJointFit(result) {
+    let joint = document.getElementById("jointFit");
+    if (!joint) {
+        joint = document.createElement("p");
+        joint.id = "jointFit";
+        joint.className = "hint";
+        document.getElementById("fitStats").append(joint);
+    }
+    if (!result.jointFit) {
+        joint.hidden = true;
+        joint.textContent = "";
+        return;
+    }
+    joint.hidden = false;
+    const fit = result.jointFit;
+    let text = `Joint stack: Log likelihood ${fitStat(fit, "logLikelihood")}, AICc ${fitStat(fit, "aicc")}, BIC ${fitStat(fit, "bic")}`;
+    if (fit.kMark) text += ` (${fit.kMark})`;
+    if (fit.independenceNote) text += `. ${fit.independenceNote}`;
+    joint.textContent = text;
 }
 
 function headerRow(labels) {

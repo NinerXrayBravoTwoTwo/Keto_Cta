@@ -62,14 +62,19 @@ public sealed class BackgroundMinerSession : IDisposable
         return rows;
     }
 
-    public ScatterResult Scatter(string title, string setName, double level = 0.95, bool logView = false, bool compactTicks = false) =>
-        ScatterSeries.Build(_miner, title, setName, level, logView, compactTicks);
+    public ScatterResult Scatter(string title, string setName, double level = 0.95, bool logView = false, bool compactTicks = false)
+    {
+        var session = SnapshotDusts();
+        var extra = FitComparison.ExtraParameters(session, title, setName);
+        var mark = extra > 0 ? FitComparison.Tuning(session).Mark(title) : null;
+        return ScatterSeries.Build(_miner, title, setName, level, logView, compactTicks, extra, mark);
+    }
 
     public ScatterSlopeReport ScatterSlopes(IReadOnlyList<(string Title, string Set)> series, double level = 0.95) =>
         ScatterSeries.Compare(_miner, series, level);
 
     public string Stacked(IReadOnlyDictionary<string, string?> query) =>
-        StackedSeries.FromQuery(_miner, query);
+        StackedSeries.FromQuery(_miner, query, SnapshotDusts());
 
     public string[] PresetTitles(string name)
     {
@@ -193,6 +198,16 @@ public sealed class BackgroundMinerSession : IDisposable
         return _store?.FitsForRun(runId) ?? [];
     }
 
+    public IReadOnlyList<SavedFitDisplay> RecomputedFitsForRun(string runId)
+    {
+        var disk = new JsonLinesResultStore(StorePath);
+        if (disk.FitsForRun(runId).Count > 0)
+            return SavedFitRecompute.ForRun(_miner, disk, runId);
+        if (_store is not null)
+            return SavedFitRecompute.ForRun(_miner, _store, runId);
+        return [];
+    }
+
     public IReadOnlyList<FitRecord> FitsForTitle(string title)
     {
         var titleId = StoreIds.TitleId(title);
@@ -232,7 +247,8 @@ public sealed class BackgroundMinerSession : IDisposable
             stored = snapshot.Count;
         }
 
-        var views = snapshot.Select(ToView).ToList();
+        var compared = FitComparison.Annotate(snapshot);
+        var views = compared.Select(ToView).ToList();
         var matched = DustQueryFilter.Apply(views, search, int.MaxValue, maxP, sets, v => v.Title, v => v.Set, v => v.P);
         var shown = DustQueryFilter.Apply(views, search, limit, maxP, sets, v => v.Title, v => v.Set, v => v.P);
         var summary = Log10PHistogram.Summarize(shown.Select(row => row.P ?? double.NaN));
@@ -247,6 +263,7 @@ public sealed class BackgroundMinerSession : IDisposable
                 set.Summary.Invalid,
                 set.Summary.NegLog10Descending))
             .ToList();
+        var qValid = compared.Count == 0 ? 0 : compared[0].QValidCount;
 
         return new DustQueryResponse(
             stored,
@@ -260,7 +277,16 @@ public sealed class BackgroundMinerSession : IDisposable
             summary.Counts,
             summary.NegLog10Descending,
             setsRows,
-            shown.Select(row => new DustRow(row.Title, row.Set, row.N, row.Slope, row.RSquared, row.P, row.NegLog10)).ToList());
+            shown.Select(ToRow).ToList(),
+            qValid);
+    }
+
+    public IReadOnlyList<ComparedFit> ComparedSession() => FitComparison.Annotate(SnapshotDusts());
+
+    private List<Dust> SnapshotDusts()
+    {
+        lock (_gate)
+            return _dusts.ToList();
     }
 
     public void Dispose() => Stop();
@@ -298,8 +324,9 @@ public sealed class BackgroundMinerSession : IDisposable
         return any;
     }
 
-    private static DustView ToView(Dust dust)
+    private static DustView ToView(ComparedFit row)
     {
+        var dust = row.Dust;
         var p = dust.PValue;
         double? finiteP = double.IsFinite(p) ? p : null;
         double? score = finiteP is > 0 and <= 1 ? -Math.Log10(finiteP.Value) : null;
@@ -310,7 +337,34 @@ public sealed class BackgroundMinerSession : IDisposable
             double.IsFinite(dust.Slope) ? dust.Slope : null,
             double.IsFinite(dust.RSquared) ? dust.RSquared : null,
             finiteP,
-            score);
+            score,
+            row);
+    }
+
+    private static DustRow ToRow(DustView view)
+    {
+        var row = view.Compared;
+        return new DustRow(
+            view.Title,
+            view.Set,
+            view.N,
+            view.Slope,
+            view.RSquared,
+            view.P,
+            view.NegLog10,
+            row.Aicc,
+            row.DeltaAicc,
+            row.Bic,
+            row.Q,
+            row.LogLikelihood,
+            row.ExtraParameters,
+            row.K,
+            row.KMark,
+            row.GroupLetter,
+            row.DeltaTooltip,
+            row.GroupId,
+            row.Dependent,
+            row.Regressor);
     }
 }
 
@@ -332,7 +386,8 @@ public sealed record DustView(
     double? Slope,
     double? RSquared,
     double? P,
-    double? NegLog10);
+    double? NegLog10,
+    ComparedFit Compared);
 
 public sealed record DustRow(
     string Title,
@@ -341,7 +396,25 @@ public sealed record DustRow(
     double? Slope,
     double? RSquared,
     double? P,
-    double? NegLog10);
+    double? NegLog10,
+    [property: System.Text.Json.Serialization.JsonConverter(typeof(FitStatJsonConverter))]
+    double Aicc,
+    [property: System.Text.Json.Serialization.JsonConverter(typeof(FitStatJsonConverter))]
+    double DeltaAicc,
+    [property: System.Text.Json.Serialization.JsonConverter(typeof(FitStatJsonConverter))]
+    double Bic,
+    [property: System.Text.Json.Serialization.JsonConverter(typeof(FitStatJsonConverter))]
+    double Q,
+    [property: System.Text.Json.Serialization.JsonConverter(typeof(FitStatJsonConverter))]
+    double LogLikelihood,
+    int ExtraParameters,
+    int K,
+    string? KMark,
+    string? GroupLetter,
+    string DeltaTooltip,
+    string GroupId,
+    string Dependent,
+    string Regressor);
 
 public sealed record SetHistogramRow(
     string Name,
@@ -365,4 +438,5 @@ public sealed record DustQueryResponse(
     IReadOnlyList<int> Bins,
     IReadOnlyList<double> Curve,
     IReadOnlyList<SetHistogramRow> Sets,
-    IReadOnlyList<DustRow> Dusts);
+    IReadOnlyList<DustRow> Dusts,
+    int QValidCount);

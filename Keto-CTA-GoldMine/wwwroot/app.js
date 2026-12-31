@@ -31,6 +31,7 @@ let selected = new Set(setNames);
 let running = false;
 let sortKey = "negLog10";
 let sortDir = -1;
+let qValidCount = 0;
 
 loadPresets();
 
@@ -147,7 +148,8 @@ setInterval(async () => {
 document.querySelectorAll("#dusts th").forEach(header => {
     header.addEventListener("click", () => {
         const key = header.dataset.key;
-        sortDir = sortKey === key ? -sortDir : (key === "title" || key === "set" ? 1 : -1);
+        const firstAscending = key === "title" || key === "set" || key === "aicc" || key === "deltaAicc" || key === "bic" || key === "q";
+        sortDir = sortKey === key ? -sortDir : (firstAscending ? 1 : -1);
         sortKey = key;
         paintTable();
     });
@@ -156,6 +158,9 @@ document.querySelectorAll("#dusts th").forEach(header => {
 function render(body) {
     rows = body.dusts || [];
     sets = body.sets || [];
+    qValidCount = body.qValidCount || 0;
+    const qHead = document.getElementById("qHead");
+    if (qHead) qHead.title = `${qValidCount} valid p-values in this session`;
     excludedEl.textContent = `Showing ${body.shown} of ${body.matched} matching dusts (${body.stored} stored). Not plotted: p = 0 (${body.perfect}), invalid p (${body.invalid}), −log10(p) ≥ 10 (${body.overflow}).`;
     paintSets();
     drawHistogram(checkedSets());
@@ -366,20 +371,77 @@ function replaceChart(existing, canvas, config) {
 
 function paintTable() {
     const visible = rows.filter(row => selected.has(row.set));
-    const sorted = visible.sort((a, b) => compare(a, b, sortKey) * sortDir);
+    const sorted = sortRows(visible, sortKey, sortDir);
     tableBody.replaceChildren(...sorted.map(row => {
         const tr = document.createElement("tr");
+        const title = titleCell(row);
+        if (row.kMark) title.title = row.kMark;
         tr.append(
-            titleCell(row),
+            title,
             cell(row.set),
             cell(fmt(row.n, 0)),
             cell(fmt(row.slope, 4)),
             cell(fmt(row.rSquared, 4)),
             cell(row.p == null ? "" : Number(row.p).toExponential(3)),
-            cell(row.negLog10 == null ? "" : Number(row.negLog10).toFixed(2))
+            cell(row.negLog10 == null ? "" : Number(row.negLog10).toFixed(2)),
+            markedStat(row, "aicc"),
+            deltaCell(row),
+            markedStat(row, "bic"),
+            statCell(row.q)
         );
         return tr;
     }));
+}
+
+function markedStat(row, key) {
+    const td = statCell(row[key]);
+    if (row.kMark) td.title = row.kMark;
+    return td;
+}
+
+function deltaCell(row) {
+    const td = document.createElement("td");
+    const value = fitStatValue(row.deltaAicc, 2);
+    td.textContent = row.groupLetter ? `${value} · ${row.groupLetter}` : value;
+    td.title = row.deltaTooltip || "";
+    return td;
+}
+
+function statCell(value) {
+    return cell(fitStatValue(value, 2));
+}
+
+function sortRows(list, key, dir) {
+    const copy = list.slice();
+    if (key === "aicc" || key === "deltaAicc" || key === "bic") {
+        copy.sort((a, b) => groupCompare(a, b, key, dir));
+        return copy;
+    }
+    copy.sort((a, b) => compare(a, b, key) * dir);
+    return copy;
+}
+
+function groupCompare(a, b, key, dir) {
+    const dep = String(a.dependent || "").localeCompare(String(b.dependent || ""));
+    if (dep) return dep;
+    const reg = String(a.regressor || "").localeCompare(String(b.regressor || ""));
+    if (reg) return reg;
+    const set = String(a.set || "").localeCompare(String(b.set || ""));
+    if (set) return set;
+    const group = String(a.groupId || "").localeCompare(String(b.groupId || ""));
+    if (group) return group;
+    return compareFit(a[key], b[key], dir);
+}
+
+function compareFit(av, bv, dir) {
+    const a = fitNumber(av);
+    const b = fitNumber(bv);
+    const aBad = !Number.isFinite(a);
+    const bBad = !Number.isFinite(b);
+    if (aBad && bBad) return 0;
+    if (aBad) return 1;
+    if (bBad) return -1;
+    return (a - b) * dir;
 }
 
 function titleCell(row) {
@@ -387,8 +449,14 @@ function titleCell(row) {
     const link = document.createElement("a");
     link.href = `scatter.html?title=${encodeURIComponent(row.title)}&set=${encodeURIComponent(row.set)}`;
     link.textContent = row.title;
-    link.title = `Scatter plot, ${row.set}`;
+    link.title = row.kMark ? `${row.kMark}. Scatter plot, ${row.set}` : `Scatter plot, ${row.set}`;
     td.append(link);
+    if (row.kMark) {
+        const mark = document.createElement("div");
+        mark.className = "hint";
+        mark.textContent = row.kMark;
+        td.append(mark);
+    }
     return td;
 }
 
@@ -399,6 +467,8 @@ function cell(text) {
 }
 
 function compare(a, b, key) {
+    if (key === "q" || key === "aicc" || key === "deltaAicc" || key === "bic")
+        return compareFit(a[key], b[key], 1);
     const av = a[key];
     const bv = b[key];
     if (av == null && bv == null) return 0;
