@@ -60,7 +60,7 @@ Decided (Jill, Dec 30, 2026): follow the library spec (`spec-fit-likelihood-comp
 
 - **Default** \(k = 3\) (\(k = 3L\) for a stack). An offset that was fixed in advance is not an estimated parameter and adds nothing.
 - **Tuned offsets** add 1 per tuned axis through `extraParameters`: an \(x\) offset counts even though it changes only RSS. A tuned offset shared by a stack adds 1 once, not once per level.
-- **Mining presets** decide what is tuned. In a mining run, an axis is tuned for a model when the run's fit preset contains two or more distinct offsets on that axis for that model (for example, a decade sweep of `fit=power +ax:100` tunes \(x\); a full `+ax:ay` grid tunes both). The run records this per model, and every fit from that run uses it, so a row's \(k\) does not change when other runs add titles.
+- **The session decides what is tuned.** A GoldMine session is everything mined since the application started or Clear was last pressed; Start/Stop only drains the title queue and has no statistical meaning. An axis is tuned for a pair of title expressions and a model when the session holds two or more distinct offsets on that axis for that pair and model (for example, a decade sweep of `fit=power +ax:100` on one pair tunes \(x\); a full `+ax:ay` grid tunes both). Adding titles to the session can therefore raise a row's \(k\), the same way it changes q (section 6); Clear starts a new study.
 - **Typed one-off titles**, and fits with no offset (`linear`, plain `log`, `exp`, `power`), use \(k = 3\). A scatter page opened from a mining row carries that row's \(k\).
 - **The offset report** (section 4) always counts the profiled axis, or the one shared offset, as tuned.
 - Rows that carry a tuning penalty are marked in the mining table and on the cards ("k = 4: x offset tuned").
@@ -132,10 +132,10 @@ Recomputing at display time costs one refit per displayed saved record. If that 
 ## 6. Multiple testing
 
 - The mining table's **q (BH)** column comes from one call to `RegressionQValue.BenjaminiHochberg(pValues)`.
-- The family is every distinct fit (`Dust.Key`) mined in the current GoldMine session, across all 8 sets of `MultiSetEmitter`, until the session is cleared. It is computed before filtering and limiting, so filtering by p or choosing a set does not make q smaller. The count of valid p-values used appears in the column heading's tooltip.
+- The family is every distinct fit (`Dust.Key`) mined in the current GoldMine session (from application start or the last Clear), across all sets `MultiSetEmitter` evaluates (currently 8), until Clear is pressed. It is computed before filtering and limiting, so filtering by p or choosing a set does not make q smaller. The count of valid p-values used appears in the column heading's tooltip.
 - NaN p-values get NaN q from the library and stay in the table.
 - Keep the raw p column. The other pages do not show q.
-- Later mining runs and earlier sessions are not part of the family. The sets overlap and many fits share subjects, so BH is approximate here; the library also provides Benjamini–Yekutieli, which this note does not add.
+- Earlier sessions (before the last Clear) are not part of the family; Start/Stop of the queue is not a boundary. The sets overlap and many fits share subjects, so BH is approximate here; the library also provides Benjamini–Yekutieli, which this note does not add.
 - AICc is not a p-value and is not adjusted. The slope p-value of a fit whose offset was chosen on the same data remains exploratory even after BH.
 
 ## Non-goals
@@ -173,7 +173,7 @@ Recomputing at display time costs one refit per displayed saved record. If that 
 
 1. ~~Parameter count~~ Decided: follow the library; tuned offsets in mining presets add 1 per tuned axis (section 3).
 2. ~~Separate point sets~~ Decided: each distinct retained point set is its own labelled comparison group; nothing is hidden, because understanding the data is the researcher's job (Jill, Dec 30, 2026).
-3. **BH family**: the whole GoldMine session, as proposed, or each mining run separately, or each set separately?
+3. ~~BH family~~ Decided: the whole GoldMine session, from application start or Clear to the next Clear (section 6). Start/Stop of the queue is not a boundary.
 4. ~~Offset report location~~ Decided: both, a simple console report and the full GoldMine page, sharing one report builder (section 4).
 
 ## References
