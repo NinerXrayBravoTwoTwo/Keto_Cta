@@ -181,6 +181,10 @@ Recomputing at display time costs one refit per displayed saved record. If that 
 Primary sources for the methods this note uses. The formulas themselves are specified in the library documents linked at the top.
 
 - Texas Instruments Incorporated (1977). *Applied Statistics: Using the power of your Solid State Software module*. TI Programmable 58/59. The calculator statistics library this project descends from, including its linear regression and "Bivariate Data Transforms" (section III, p. 3-14).
+  Its "References for Further Study" (p. 1-7), as TI listed them:
+  - Data evaluation and mathematical statistics: Brunk, H. D. (1965), *An Introduction to Mathematical Statistics*, Blaisdell, Waltham, Mass.; Chou, Ya-lun (1975), *Statistical Analysis*, Holt, Rinehart and Winston, New York; DeGroot, Morris H. (1975), *Probability and Statistics*, Addison-Wesley, Reading, Mass.; Hoel, Paul G. (1962), *Introduction to Mathematical Statistics*, John Wiley and Sons, New York; Hoel, Paul G., Port, Sidney C., and Stone, Charles J. (1971), *Introduction to Probability Theory* and *Introduction to Statistical Theory*, Houghton Mifflin, Boston.
+  - Sample sizing, random sampling, stratified sampling: Cochran, William G. (1963), *Sampling Techniques*, John Wiley and Sons, New York.
+  - Synthetic sampling and Monte Carlo simulation: Naylor, Thomas J., et al. (1966), *Computer Simulation Techniques*, John Wiley and Sons, New York.
 - Akaike, H. (1974). "A new look at the statistical model identification." *IEEE Transactions on Automatic Control* 19(6), 716–723. AIC.
 - Hurvich, C. M., and Tsai, C.-L. (1989). "Regression and time series model selection in small samples." *Biometrika* 76(2), 297–307. AICc.
 - Schwarz, G. (1978). "Estimating the dimension of a model." *Annals of Statistics* 6(2), 461–464. BIC.
