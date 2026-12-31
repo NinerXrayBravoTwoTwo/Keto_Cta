@@ -175,3 +175,16 @@ Recomputing at display time costs one refit per displayed saved record. If that 
 2. ~~Separate point sets~~ Decided: each distinct retained point set is its own labelled comparison group; nothing is hidden, because understanding the data is the researcher's job (Jill, Dec 30, 2026).
 3. **BH family**: the whole GoldMine session, as proposed, or each mining run separately, or each set separately?
 4. ~~Offset report location~~ Decided: both, a simple console report and the full GoldMine page, sharing one report builder (section 4).
+
+## References
+
+Primary sources for the methods this note uses. The formulas themselves are specified in the library documents linked at the top.
+
+- Texas Instruments Incorporated (1977). *Applied Statistics: Using the power of your Solid State Software module*. TI Programmable 58/59. The calculator statistics library this project descends from, including its linear regression and "Bivariate Data Transforms" (section III, p. 3-14).
+- Akaike, H. (1974). "A new look at the statistical model identification." *IEEE Transactions on Automatic Control* 19(6), 716–723. AIC.
+- Hurvich, C. M., and Tsai, C.-L. (1989). "Regression and time series model selection in small samples." *Biometrika* 76(2), 297–307. AICc.
+- Schwarz, G. (1978). "Estimating the dimension of a model." *Annals of Statistics* 6(2), 461–464. BIC.
+- Box, G. E. P., and Cox, D. R. (1964). "An analysis of transformations." *Journal of the Royal Statistical Society, Series B* 26(2), 211–252. Likelihood of a transformed response, including the Jacobian term.
+- Benjamini, Y., and Hochberg, Y. (1995). "Controlling the false discovery rate: a practical and powerful approach to multiple testing." *Journal of the Royal Statistical Society, Series B* 57(1), 289–300.
+- Burnham, K. P., and Anderson, D. R. (2002). *Model Selection and Multimodel Inference*, 2nd ed. Springer. The AICc guideline for \(n/k < 40\).
+- Library reading list: [linear-regression-pvalues `docs/academic-references.md`](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/docs/academic-references.md).
