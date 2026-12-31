@@ -170,6 +170,6 @@ Recomputing at display time costs one refit per displayed saved record. If that 
 ## Open questions for Jill
 
 1. **Parameter count**: keep \(k = 3\) for every explicit title and apply the tuning penalty only in the offset report, as proposed, or also treat mined sweeps and presets as tuned?
-2. **Separate point sets**: show each point set as its own labelled group, as proposed, or show only **not comparable** for rows outside the largest group?
+2. ~~Separate point sets~~ Decided: each distinct retained point set is its own labelled comparison group; nothing is hidden, because understanding the data is the researcher's job (Jill, Dec 30, 2026).
 3. **BH family**: the whole GoldMine session, as proposed, or each mining run separately, or each set separately?
 4. ~~Offset report location~~ Decided: both, a simple console report and the full GoldMine page, sharing one report builder (section 4).
