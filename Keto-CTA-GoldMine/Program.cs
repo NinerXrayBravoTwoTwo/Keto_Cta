@@ -107,6 +107,18 @@ app.MapPost("/api/miner/clear", (BackgroundMinerSession miner) =>
 
 app.MapGet("/api/miner/status", (BackgroundMinerSession miner) => Results.Ok(miner.Status()));
 
+app.MapGet("/api/offset-report", (string title, string set, string? axis, double? min, double? max, BackgroundMinerSession miner) =>
+{
+    try
+    {
+        return Results.Ok(miner.OffsetReport(title, set, axis, min, max));
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
 app.MapGet("/api/scatter", (string title, string set, double? level, string? axes, string? compactTicks, BackgroundMinerSession miner) =>
 {
     try

@@ -78,6 +78,43 @@ public sealed class RegressionEvaluator
         return regression.DataPointsCount() < 3 ? null : new Dust(setName, chartTitle, regression, selector.DependentRank, selector.RegressorRank, keyTitle);
     }
 
+    /// <summary>
+    /// Finite (id, x, y) rows for one set and title, using the same
+    /// <see cref="CreateSelector"/> and finite-value filter as <see cref="Evaluate"/>.
+    /// </summary>
+    public List<(string id, double x, double y)>? FinitePoints(SetName setName, string chartTitle)
+    {
+        ArgumentNullException.ThrowIfNull(chartTitle);
+        var data = _dataset.SetMembers(setName);
+        if (data.Length == 0)
+            return null;
+
+        CreateSelector selector;
+        try
+        {
+            selector = new CreateSelector(chartTitle);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+
+        IEnumerable<(string id, double x, double y)> selectedData;
+        if (selector.IsDepRegByRank)
+        {
+            var mv = new RankSelector(selector, data);
+            selectedData = mv.DataPoints.Select(t => (t.id, t.x, t.y));
+        }
+        else
+        {
+            selectedData = data.Select(selector.Selector);
+        }
+
+        return selectedData.Where(t =>
+            !double.IsNaN(t.x) && !double.IsNaN(t.y) &&
+            !double.IsInfinity(t.x) && !double.IsInfinity(t.y)).ToList();
+    }
+
     public void ClearCache() => _selectorCache.Clear();
 
     /// <summary>

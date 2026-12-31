@@ -235,6 +235,22 @@ async function plot() {
     history.replaceState(null, "", "scatter.html?" + query.toString());
     const summary = errors.length ? errors.join(" ") : series.map(item => `${item.set}: N=${item.fit.n}`).join(" · ");
     messageEl.textContent = logMessage ? summary + " · " + logMessage : summary;
+    paintProfileLinks(series);
+}
+
+function paintProfileLinks(series) {
+    let box = document.getElementById("profileLinks");
+    if (!box) {
+        box = document.createElement("p");
+        box.id = "profileLinks";
+        box.className = "hint";
+        messageEl.after(box);
+    }
+    const links = series.filter(item => item.model && item.model !== "linear").map(item => {
+        const href = `offset-report.html?title=${encodeURIComponent(item.title)}&set=${encodeURIComponent(item.set)}`;
+        return `<a href="${href}">Profile offset, ${item.set}</a>`;
+    });
+    box.innerHTML = links.length ? links.join(" · ") : "";
 }
 
 async function loadSlopes(series) {

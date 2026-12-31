@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Keto-CTA offset profile</title>
+    <script>
+        try {
+            if (localStorage.getItem("keto-theme") === "light")
+                document.documentElement.dataset.theme = "light";
+        } catch (error) { /* private mode */ }
+    </script>
+    <link rel="stylesheet" href="site.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <header>
+        <div class="top">
+            <div>
+                <h1>Offset profile</h1>
+                <p class="links"><a href="index.html">Mining</a><a href="scatter.html">Scatter plot</a><a href="stacked.html">Stacked regressions</a><a href="stereo.html">Stereo pair</a></p>
+            </div>
+            <button type="button" id="theme" class="secondary">Light theme</button>
+        </div>
+    </header>
+    <main>
+        <section class="panel">
+            <form id="form" class="filters">
+                <label>Title <input id="title" type="text" required autocomplete="off"></label>
+                <label>Set <select id="set"></select></label>
+                <label>Axis <select id="axis"></select></label>
+                <label>Min <input id="min" type="number" step="any" value="1"></label>
+                <label>Max <input id="max" type="number" step="any" value="1000"></label>
+                <button type="submit">Profile</button>
+            </form>
+            <p class="hint">The range is prefilled 1 to 1000. The report runs only when you ask. Nothing is mined or stored.</p>
+            <p id="message"></p>
+        </section>
+        <section class="panel" id="report" hidden>
+            <h2 id="heading"></h2>
+            <dl id="summary" class="scatter-stat"></dl>
+            <p id="suggestion"></p>
+            <p id="scatterLink"></p>
+            <div class="chart-box"><canvas id="chart"></canvas></div>
+            <div class="table-wrap">
+                <table id="grid">
+                    <thead><tr><th>Offset</th><th>Log likelihood</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script src="fit-stats.js?v=fit-offset-report"></script>
+    <script src="offset-report.js?v=fit-offset-report"></script>
+</body>
+</html>
