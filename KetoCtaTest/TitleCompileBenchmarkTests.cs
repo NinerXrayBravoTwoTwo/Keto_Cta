@@ -5,6 +5,7 @@ using KetoCtaTest.TitleCharacterization;
 namespace KetoCtaTest;
 
 [Collection("TitleCompilerCache")]
+[Trait("Category", "Integration")]
 public class TitleCompileBenchmarkTests(ITestOutputHelper output)
 {
     [Fact]

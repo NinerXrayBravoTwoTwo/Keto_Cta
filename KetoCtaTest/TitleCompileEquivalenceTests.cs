@@ -6,6 +6,7 @@ using KetoCtaTest.TitleCharacterization;
 namespace KetoCtaTest;
 
 [Collection("TitleCompilerCache")]
+[Trait("Category", "Integration")]
 public class TitleCompileEquivalenceTests(ITestOutputHelper output)
 {
     private static readonly Lazy<GoldMiner> Miner = new(TitleCharacterizationPipeline.LoadMiner);

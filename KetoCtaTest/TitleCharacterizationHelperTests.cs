@@ -3,6 +3,7 @@ using KetoCtaTest.TitleCharacterization;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class TitleCharacterizationHelperTests
 {
     [Fact]

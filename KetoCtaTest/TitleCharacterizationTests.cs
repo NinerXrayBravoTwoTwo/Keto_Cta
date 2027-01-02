@@ -4,6 +4,7 @@ using KetoCtaTest.TitleCharacterization;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class TitleCharacterizationTests
 {
     private static readonly Lazy<GoldMiner> Miner = new(TitleCharacterizationPipeline.LoadMiner);

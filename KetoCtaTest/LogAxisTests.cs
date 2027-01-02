@@ -6,6 +6,7 @@ using MineReports;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class LogAxisTests
 {
     private static readonly string Quant = Path.GetFullPath(Path.Combine(

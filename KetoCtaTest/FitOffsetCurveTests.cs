@@ -7,6 +7,7 @@ using MineReports;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class FitOffsetCurveTests
 {
     private static readonly string Quant = Path.GetFullPath(Path.Combine(

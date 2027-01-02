@@ -7,6 +7,7 @@ namespace KetoCtaTest;
 /// Dual-offset titles hash their canonical form. Equal offsets fold to +a;
 /// unequal pairs are distinct from that shared offset and from each other.
 /// </summary>
+[Trait("Category", "Integration")]
 public class DustKeyDualOffsetTests
 {
     private static readonly string Quant = Path.GetFullPath(Path.Combine(

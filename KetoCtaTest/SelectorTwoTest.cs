@@ -5,6 +5,7 @@ using LinearRegression;
 
 namespace KetoCtaTest
 {
+    [Trait("Category", "Integration")]
     public class SelectorTwoTest(ITestOutputHelper testOutputHelper)
     {
         [Fact]
