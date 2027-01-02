@@ -2,6 +2,7 @@ using DataMiner.Store;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class StoreJsonLinesTests
 {
     [Fact]

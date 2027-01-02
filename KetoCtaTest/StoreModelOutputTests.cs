@@ -4,6 +4,7 @@ using LinearRegression;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class StoreModelOutputTests
 {
     private static readonly string Quant = Path.GetFullPath(Path.Combine(

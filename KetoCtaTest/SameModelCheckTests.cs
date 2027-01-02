@@ -3,6 +3,7 @@ using MineReports;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class SameModelCheckTests
 {
     private static readonly string Quant = Path.GetFullPath(Path.Combine(

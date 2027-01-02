@@ -3,6 +3,7 @@ using DataMiner.Store;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class StoreVisitAwareTests
 {
     private static readonly string Quant = Path.GetFullPath(Path.Combine(

@@ -4,6 +4,7 @@ using System.Text;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class ParseKetoCtaTest(ITestOutputHelper testOutputHelper)
 {
     [Fact]

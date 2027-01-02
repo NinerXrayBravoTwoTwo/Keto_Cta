@@ -4,6 +4,7 @@ using Keto_Cta;
 
 namespace KetoCtaTest;
 
+[Trait("Category", "Integration")]
 public class DatasetLoaderTests
 {
     private static readonly string Quant = Path.GetFullPath(Path.Combine(

@@ -7,6 +7,7 @@ namespace KetoCtaTest;
 /// Offset titles hash their canonical form, so spellings of the same offset are one dust.
 /// Titles without an offset keep hashing as typed; DustKeyGoldenTests guards those keys.
 /// </summary>
+[Trait("Category", "Integration")]
 public class DustKeyOffsetTests
 {
     private static readonly string Quant = Path.GetFullPath(Path.Combine(

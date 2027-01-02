@@ -3,6 +3,7 @@ using Keto_Cta;
 
 namespace KetoCtaTest
 {
+    [Trait("Category", "Integration")]
     public class GoldMinerTest(ITestOutputHelper testOutputHelper)
     {
         //private readonly SelectorTest _selectorTest = new SelectorTest(testOutputHelper);

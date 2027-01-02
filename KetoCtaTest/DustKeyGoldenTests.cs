@@ -8,6 +8,7 @@ namespace KetoCtaTest;
 /// plain, Ln, rank, and curve-fit titles on every analysis set. Keys must
 /// stay identical so stored mining runs still match after the GoldMiner split.
 /// </summary>
+[Trait("Category", "Integration")]
 public class DustKeyGoldenTests
 {
     private static readonly string Quant = Path.GetFullPath(Path.Combine(

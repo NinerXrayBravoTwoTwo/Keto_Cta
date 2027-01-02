@@ -4,6 +4,7 @@ using LinearRegression;
 
 namespace KetoCtaTest
 {
+    [Trait("Category", "Integration")]
     public class RankRegDepTest(ITestOutputHelper testOutputHelper)
     {
         [Fact]
